@@ -27828,3 +27828,14 @@ at-work.net
 pocket.com
 joe.io
 hauler.ai
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+inductive-automation.de
+oritain.com
+playerzero.io
+tolmo.com
+jack.org
+beauhurst.com
+ag.de
+manifest-os.com
+hanover.io
