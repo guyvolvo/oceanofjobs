@@ -16,7 +16,8 @@ data "archive_file" "precompute" {
 }
 
 resource "aws_iam_role" "precompute_lambda" {
-  name = "${var.project_name}-precompute-lambda"
+  name                 = "${var.project_name}-precompute-lambda"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

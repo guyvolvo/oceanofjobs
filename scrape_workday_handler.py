@@ -73,6 +73,7 @@ import gzip
 import json
 import os
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -227,11 +228,27 @@ def _remember(known, described, polled, results, now: str) -> None:
         polled[domain] = now
         if r.get("unchanged"):
             continue
-        ids = {j["external_id"] for j in r["jobs"]}
+        ids = r["ids"]
         known[domain] = ids
         # A job skipped for being described already comes back with no text.
-        described[domain] = ((described.get(domain) or set()) & ids) | {
-            j["external_id"] for j in r["jobs"] if j.get("description")}
+        described[domain] = ((described.get(domain) or set()) & ids) | r["described_ids"]
+
+
+def _spill(fh, r: dict) -> dict:
+    """Write one company's full read to the run's file and keep only what
+    the counts, the poll state and _remember need, so a run holds one
+    company's jobs at a time instead of every tenant's."""
+    fh.write(json.dumps(r, separators=(",", ":")) + "\n")
+    jobs = r.get("jobs") or []
+    return {**{k: v for k, v in r.items() if k != "jobs"},
+            "ids": {j["external_id"] for j in jobs},
+            "described_ids": {j["external_id"] for j in jobs if j.get("description")}}
+
+
+def _replay(fh):
+    fh.seek(0)
+    for line in fh:
+        yield json.loads(line)
 
 
 def _save_known(s3, known, described, polled) -> bool:
@@ -454,6 +471,9 @@ def lambda_handler(event, context):
     _write_status(s3, "scraping", f"re-checking {len(due)} Workday tenants and {len(big_tech)} big-tech companies")
 
     sess = probe.session()
+    # Every read goes to disk as it lands and comes back one company at a
+    # time for the fragment writer. /tmp is 3GB on this Lambda.
+    spill = tempfile.TemporaryFile("w+", encoding="utf-8")
     results = []
     reached = 0
     with ThreadPoolExecutor(max_workers=TENANT_WORKERS) as pool:
@@ -474,7 +494,7 @@ def lambda_handler(event, context):
                 break
             done = next(as_completed(pending))
             pending.discard(done)
-            results.append(done.result())
+            results.append(_spill(spill, done.result()))
     changed = sum(1 for r in results if r["ats"] and not r.get("unchanged"))
     unchanged = sum(1 for r in results if r.get("unchanged"))
     failed = sum(1 for r in results if not r["ats"])
@@ -490,12 +510,12 @@ def lambda_handler(event, context):
             continue
         if context is not None and context.get_remaining_time_in_millis() < BIG_TECH_TIME_RESERVE_MS:
             print(f"{domain}: out of time this run, first in line next run")
-            results.append({"domain": domain, "ats": None, "token": None, "job_count": 0, "tried": 0,
-                            "error": "out of time this run", "retryable": True, "jobs": []})
+            results.append(_spill(spill, {"domain": domain, "ats": None, "token": None, "job_count": 0, "tried": 0,
+                                          "error": "out of time this run", "retryable": True, "jobs": []}))
             continue
         r = _poll_big_tech(sess, ats, domain, pin, described.get(domain, set()), known_ids.get(domain))
         print(f"{domain}: {ats} {'%d jobs' % r['job_count'] if r['ats'] else r['error']}")
-        results.append(r)
+        results.append(_spill(spill, r))
 
     hits = [r for r in results if r["ats"]]
     n_jobs = sum(r["job_count"] for r in hits)
@@ -513,7 +533,8 @@ def lambda_handler(event, context):
     # served snapshot all carried the previous day's last_seen while this
     # Lambda ran every 30 minutes without an error.
     _write_status(s3, "loading", f"delivering {n_jobs} Workday and big-tech jobs")
-    fragments = put_fragment(BUCKET, results)
+    with spill:
+        fragments = put_fragment(BUCKET, _replay(spill))
     print(f"delta fragments: {len(fragments)} written"
           if fragments else "delta fragments: (nothing to apply, none written)")
 

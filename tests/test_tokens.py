@@ -391,6 +391,31 @@ check("the signed-in account's delete removes the profile, history and queue",
       resp["statusCode"] == 204 and not any(k[0] == "u-ext" and k[1].startswith(("#apply_profile", "#applied#", "#queue#")) for k in table.items))
 
 print()
+# A never-expiring extension token reads the stored secrets, so only a
+# fresh sign-in mints one. auth_time is the sign-in, kept across refreshes.
+import time  # noqa: E402
+
+
+def mint(auth_time, scope="extension"):
+    claims = {"sub": "u-mint", "token_use": "id", "email": "m@example.com"}
+    if auth_time is not None:
+        claims["auth_time"] = str(int(auth_time))
+    event = {"version": "2.0", "rawPath": "/api/me/tokens", "rawQueryString": "", "headers": {},
+             "body": json.dumps({"name": "Chrome extension", "expires_in_days": None, "scope": scope}),
+             "requestContext": {"http": {"method": "POST", "sourceIp": "1.2.3.4"}, "authorizer": {"jwt": {"claims": claims}}}}
+    r = handler.lambda_handler(event, None)
+    return r["statusCode"], json.loads(r["body"] or "null")
+
+
+status, body = mint(time.time() - 3600)
+check("a sign-in from an hour ago can't mint an extension token", status == 403 and body.get("code") == "reauth_required", repr((status, body)))
+status, body = mint(None)
+check("nor a session with no sign-in time", status == 403 and body.get("code") == "reauth_required", repr((status, body)))
+status, body = mint(time.time() - 60)
+check("a sign-in from a minute ago can", status == 201 and body.get("token", "").startswith("ooj_"), repr((status, body)))
+status, body = mint(time.time() - 3600, scope="mcp")
+check("an MCP token still needs no fresh sign-in", status == 201, repr((status, body)))
+
 if failures:
     print("%d failed:" % len(failures))
     for f in failures:

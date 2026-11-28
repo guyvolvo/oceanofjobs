@@ -14,7 +14,8 @@ data "archive_file" "github_auth" {
 }
 
 resource "aws_iam_role" "github_auth_lambda" {
-  name = "${var.project_name}-github-auth-lambda"
+  name                 = "${var.project_name}-github-auth-lambda"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

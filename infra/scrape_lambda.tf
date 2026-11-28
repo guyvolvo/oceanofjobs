@@ -14,7 +14,8 @@ data "archive_file" "scrape_fast" {
 }
 
 resource "aws_iam_role" "scrape_fast_lambda" {
-  name = "${var.project_name}-scrape-fast-lambda"
+  name                 = "${var.project_name}-scrape-fast-lambda"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

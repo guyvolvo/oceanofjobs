@@ -37,19 +37,22 @@ def check(name, ok, detail=""):
 
 
 class Table:
-    def __init__(self):
-        self.updates = []
+    def __init__(self, fail=0):
+        self.updates, self.fail = [], fail
 
     def update_item(self, **kw):
+        if self.fail:
+            self.fail -= 1
+            raise RuntimeError("AccessDenied")
         self.updates.append(kw["Key"]["alert_id"])
 
 
-def run(send):
-    table = Table()
+def run(send, table=None, ids=("a1",)):
+    table = table or Table()
     alerts.ALERTS_TABLE = "test-alerts"
     alerts._dynamodb = type("D", (), {"Table": lambda self, name: table})()
-    alerts._scan_active_alerts = lambda t: [{"user_id": "u1", "alert_id": "a1", "created_at": "2026-01-01T00:00:00+00:00",
-                                             "last_notified_at": "2026-01-01T00:00:00+00:00"}]
+    alerts._scan_active_alerts = lambda t: [{"user_id": "u1", "alert_id": i, "created_at": "2026-01-01T00:00:00+00:00",
+                                             "last_notified_at": "2026-01-01T00:00:00+00:00"} for i in ids]
     alerts._profiles = lambda t, ids: {}
     alerts._find_new_matches = lambda conn, alert: [{"id": "j1"}]
     alerts.is_fresh = lambda m, now: True
@@ -80,6 +83,13 @@ check("any other send failure keeps the watermark, so the digest is retried", up
       f"{updates} {out}")
 updates, out = run(lambda alert, matches: None)
 check("a sent digest moves the watermark", updates == ["a1"] and out["digests_sent"] == 1, f"{updates} {out}")
+mailed = []
+updates, out = run(lambda alert, matches: mailed.append(alert["alert_id"]), Table(fail=1), ("a1", "a2"))
+check("a watermark write that fails once is tried again", updates == ["a1", "a2"] and mailed == ["a1", "a2"], f"{updates} {mailed} {out}")
+mailed = []
+updates, out = run(lambda alert, matches: mailed.append(alert["alert_id"]), Table(fail=2), ("a1", "a2"))
+check("a watermark that can't be saved stops the run, so no more digests go out", updates == [] and mailed == ["a1"]
+      and "run stopped" in out["errors"][0], f"{updates} {mailed} {out}")
 
 print()
 if failures:

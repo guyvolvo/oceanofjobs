@@ -113,8 +113,13 @@ def customer_for(table, user_id: str, email: str, send=None) -> str:
         return row["customer_id"]
     made = _call("POST", "/customers", {"email": email, "name": email.split("@")[0], "metadata": {"user_id": user_id}}, send)
     cid = made["customer_id"]
+    # Two tabs at once each make a customer; the first to save wins, the other's stays unused at Dodo.
+    try:
+        table.put_item(Item={"user_id": user_id, "alert_id": BILLING_ROW, "customer_id": cid},
+                       ConditionExpression="attribute_not_exists(alert_id)")
+    except table.meta.client.exceptions.ConditionalCheckFailedException:
+        return table.get_item(Key={"user_id": user_id, "alert_id": BILLING_ROW}, ConsistentRead=True)["Item"]["customer_id"]
     table.put_item(Item={"user_id": CUSTOMERS, "alert_id": cid, "owner": user_id})
-    table.put_item(Item={"user_id": user_id, "alert_id": BILLING_ROW, "customer_id": cid})
     return cid
 
 

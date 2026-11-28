@@ -40,6 +40,7 @@ ISSUER = "https://oceanofjobs.com"
 RESOURCE = ISSUER + "/mcp"
 SCOPE = "account"
 CODE_TTL_S = 300
+CODE_ROW = "#oauthcode#"  # shortcut: one row per app sign-in, never deleted; add a TTL if sign-ins reach the thousands
 TOKEN_DAYS = 90
 MAX_REDIRECTS = 5
 # Hosts that send sign-ins here on their own; any other redirect gets a
@@ -155,8 +156,11 @@ def client(client_id, redirect_uri) -> dict:
         raise OAuthError("invalid_client", "unknown client_id; register again", 401)
     if not isinstance(redirect_uri, str) or not any(_same_redirect(r, redirect_uri) for r in c["r"]):
         raise OAuthError("invalid_request", "redirect_uri is not one this client registered")
-    host = urlsplit(redirect_uri).hostname or urlsplit(redirect_uri).scheme
-    known = host in ("localhost", "127.0.0.1", "::1") or any(host == h or host.endswith("." + h) for h in KNOWN_HOSTS)
+    u = urlsplit(redirect_uri)
+    host = u.hostname or u.scheme
+    # Only a web host is checked against the names; any app can register a custom scheme like claude.ai://.
+    known = ((u.scheme == "http" and host in ("localhost", "127.0.0.1", "::1"))
+             or (u.scheme == "https" and any(host == h or host.endswith("." + h) for h in KNOWN_HOSTS)))
     return {"name": str(c.get("n") or "An app"), "host": host, "known": known}
 
 
@@ -223,8 +227,12 @@ def token(table, form: dict) -> dict:
     # One token per code: its id comes from the code, and the row is written once.
     token_id = hmac.new(_key(b"code-id"), code.encode(), hashlib.sha256).hexdigest()[:8]
     user_id = grant["u"]
-    if table.get_item(Key={"user_id": user_id, "alert_id": tokens.ROW + token_id}).get("Item"):
-        raise OAuthError("invalid_grant", "the code was already used")
+    # The marker outlives the token, so a code can't be traded again after its token is revoked.
+    try:
+        table.put_item(Item={"user_id": user_id, "alert_id": CODE_ROW + token_id, "used_at": int(time.time())},
+                       ConditionExpression="attribute_not_exists(alert_id)")
+    except table.meta.client.exceptions.ConditionalCheckFailedException:
+        raise OAuthError("invalid_grant", "the code was already used") from None
     try:
         made = tokens.create(table, user_id, grant.get("n"), TOKEN_DAYS, email=grant.get("e"), permissions=_perms_of(grant.get("p")),
                              client=True, token_id=token_id)

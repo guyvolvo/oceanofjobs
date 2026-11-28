@@ -50,11 +50,13 @@ class FakeTable:
     def put_item(self, Item=None, ConditionExpression=None, ExpressionAttributeValues=None):
         key = (Item["user_id"], Item["alert_id"])
         old = self.items.get(key)
+        if ConditionExpression == "attribute_not_exists(alert_id)" and old:
+            raise CondFailed()
         if ConditionExpression and old and old.get("event_at") and old["event_at"] > ExpressionAttributeValues[":at"]:
             raise CondFailed()
         self.items[key] = dict(Item)
 
-    def get_item(self, Key=None):
+    def get_item(self, Key=None, ConsistentRead=False):
         item = self.items.get((Key["user_id"], Key["alert_id"]))
         return {"Item": dict(item)} if item else {}
 
@@ -184,6 +186,15 @@ check("the customer is remembered both ways", t.items[("u1", "#billing")]["custo
       and t.items[(dodo.CUSTOMERS, "cus_new")]["owner"] == "u1")
 dodo.checkout(t, "u1", "a@b.c", "basic", fake)
 check("a second checkout reuses the customer", [c[1] for c in fake.calls].count("/customers") == 1)
+class OtherTabFirst(FakeDodo):
+    """Another tab saves its customer while this one waits on Dodo."""
+    def __call__(self, req):
+        if req.full_url.endswith("/customers"):
+            t.items[("u7", "#billing")] = {"user_id": "u7", "alert_id": "#billing", "customer_id": "cus_first"}
+        return super().__call__(req)
+check("two tabs at once end up on the customer saved first",
+      dodo.customer_for(t, "u7", "a@b.c", OtherTabFirst({("POST", "/customers"): {"customer_id": "cus_second"}})) == "cus_first"
+      and (dodo.CUSTOMERS, "cus_second") not in t.items)
 check("an unknown plan isn't sold", dodo.checkout(t, "u1", "a@b.c", "gold", fake).get("code") == "unknown_plan")
 check("no confirmed email, no checkout", dodo.checkout(FakeTable(), "u2", None, "pro", fake).get("code") == "no_email")
 class Refusing(FakeDodo):

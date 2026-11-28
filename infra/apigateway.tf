@@ -62,7 +62,8 @@ resource "aws_apigatewayv2_stage" "api" {
 # managed policy, not a hand-rolled one: this is exactly the standard,
 # documented shape for it.
 resource "aws_iam_role" "api_gateway_cloudwatch" {
-  name = "${var.project_name}-apigateway-cloudwatch"
+  name                 = "${var.project_name}-apigateway-cloudwatch"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

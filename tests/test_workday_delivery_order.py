@@ -145,6 +145,7 @@ check("a caller that passes no version writes none", "version" not in plain["wiz
 # The handler end to end, with S3, the fragment write and the loader faked.
 events = []
 delivered = []
+delivered_jobs = []
 
 
 class FakeS3:
@@ -181,7 +182,9 @@ def fragment_writer(fail=None):
             raise fail
         # Same filter deltas.put_fragment applies: an unchanged company
         # carries no jobs, so it is not written at all.
-        sent = [r["domain"] for r in results if r.get("ats") and not r.get("unchanged")]
+        sent = [r for r in results if r.get("ats") and not r.get("unchanged")]
+        delivered_jobs.extend(j for r in sent for j in r["jobs"])
+        sent = [r["domain"] for r in sent]
         delivered.extend(sent)
         return ["deltas/20260922T000000-000-abcd1234.json"] if sent else []
     return put_fragment
@@ -189,7 +192,7 @@ def fragment_writer(fail=None):
 
 def run_once(state_obj, put_fragment=None, sess=None, fail_known=False):
     """One lambda_handler invocation against one fake tenant."""
-    del events[:], delivered[:]
+    del events[:], delivered[:], delivered_jobs[:]
     s3 = FakeS3(state_obj, fail_known=fail_known)
     sess = sess or Sess(POSTINGS)
     saved = (handler.boto3, handler.put_fragment, handler._load_known, handler._workday_entries, probe.session)
@@ -208,6 +211,8 @@ def run_once(state_obj, put_fragment=None, sess=None, fail_known=False):
 s3, out = run_once({"acme.com": {"content_hash": FP, "interval_s": 14400}})
 check("a stranded tenant is delivered on the first run after the version bump",
       delivered == ["acme.com"] and out["fragments"] == 1, repr((delivered, out)))
+check("the fragment carries the full jobs, read back from the run's file",
+      len(delivered_jobs) == 45 and all("external_id" in j for j in delivered_jobs), repr(len(delivered_jobs)))
 check("the fragment goes out before the poll state is committed",
       events.index("deliver") < events.index("state"), repr(events))
 check("the known state is saved after delivery too, with the open ids and the read time",
@@ -239,11 +244,11 @@ check("and the run reports idle, because delivery is what the status is about",
 # What a run remembers. A failed read keeps the old ids and read time, so
 # the company stays due; a described job skipped this run stays described.
 known, described, polled = {"a.com": {"1", "2"}, "b.com": {"9"}}, {"a.com": {"1", "2"}}, {"b.com": "old"}
-handler._remember(known, described, polled, [
+handler._remember(known, described, polled, [handler._spill(io.StringIO(), r) for r in [
     {"domain": "a.com", "ats": "workday", "jobs": [{"external_id": "2", "description": None},
                                                  {"external_id": "3", "description": "text"}]},
     {"domain": "b.com", "ats": None, "error": "timeout", "jobs": []},
-], "now")
+]], "now")
 check("a read replaces the open ids, keeps described ones still open, adds newly described",
       known["a.com"] == {"2", "3"} and described["a.com"] == {"2", "3"} and polled["a.com"] == "now",
       repr((known, described, polled)))

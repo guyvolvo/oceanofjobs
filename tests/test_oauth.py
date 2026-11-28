@@ -50,7 +50,7 @@ class Table:
     def query(self, KeyConditionExpression=None, **kw):
         expr = KeyConditionExpression.get_expression()
         user = expr["values"][0].get_expression()["values"][1]
-        return {"Items": [dict(v) for (u, _), v in self.items.items() if u == user]}
+        return {"Items": [dict(v) for (u, k), v in self.items.items() if u == user and k.startswith(tokens.ROW)]}
 
     def get_item(self, Key=None, **kw):
         item = self.items.get((Key["user_id"], Key["alert_id"]))
@@ -110,6 +110,9 @@ check("a loopback redirect may use any port", oauth.client(local, "http://localh
 check("but not another path", raises(lambda: oauth.client(local, "http://localhost:51234/other"), "invalid_request"))
 other = oauth.register({"redirect_uris": ["https://agent.example/cb"], "client_name": "Claude"})["client_id"]
 check("an unknown host is flagged", oauth.client(other, "https://agent.example/cb")["known"] is False)
+for uri in ("claude.ai:/cb", "evil://claude.ai/cb"):
+    fake = oauth.register({"redirect_uris": [uri], "client_name": "Claude"})["client_id"]
+    check(f"a custom scheme named like a known host is flagged: {uri}", oauth.client(fake, uri)["known"] is False)
 
 # Authorize, then trade the code
 table = Table()
@@ -137,6 +140,8 @@ check("with the permissions the user chose", found and found["permissions"] == {
 listed = tokens.list_tokens(table, "user-1")
 check("listed as the app's, named after it", len(listed) == 1 and listed[0]["name"] == "Claude" and listed[0].get("app") is True, listed)
 check("a code works once", raises(lambda: oauth.token(table, form), "invalid_grant"))
+tokens.revoke(table, "user-1", listed[0]["id"])
+check("and still once after its token is revoked", raises(lambda: oauth.token(table, form), "invalid_grant"))
 check("only authorization_code", raises(lambda: oauth.token(table, {**form, "grant_type": "refresh_token"}), "unsupported_grant_type"))
 real_time = time.time
 v3, c3 = pkce()

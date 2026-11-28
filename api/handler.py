@@ -846,6 +846,12 @@ def lambda_handler(event, context):
                 return _response(200, json.dumps({"tokens": tokens.list_tokens(_alerts_table, user_id)}))
             if method == "POST":
                 body = json.loads(event.get("body") or "{}")
+                # An extension token never expires and reads the stored secrets,
+                # so it needs a sign-in from the last 10 minutes. auth_time survives
+                # refresh, so an old or stolen session can't mint one.
+                if body.get("scope") == "extension" and time.time() - int(claims.get("auth_time") or 0) > 600:
+                    return _response(403, json.dumps({"error": "Sign in again to connect the extension.",
+                                                      "code": "reauth_required"}))
                 made = tokens.create(_alerts_table, user_id, body.get("name"), body.get("expires_in_days"),
                                      scope=body.get("scope") or "mcp",
                                      email=claims.get("email") if email_is_verified(claims) else None,
