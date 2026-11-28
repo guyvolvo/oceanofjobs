@@ -30698,5 +30698,15 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-11-28"
+ },
+ {
+  "domain": "cerberus.com",
+  "tenant": "cerberus",
+  "wd": "wd1",
+  "site": "CerberusCareers",
+  "jobs_seen": 3,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
  }
 ]

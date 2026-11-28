@@ -27875,3 +27875,21 @@ demelza.org.uk
 amii.com
 aspennature.org
 anufamilyservices.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+treasuryprime.com
+cointracker.net
+doe.io
+heymilo.com
+bitstack.fr
+gs-personeel.com
+zesty.co
+minerva.com
+cigcommunities.com
+artis-llc.com
+betterpool.com
+lmh.ox.ac.uk
+surrealdb.com
+tacocomfort.com
+broadfutures.org
+earthrightsinternational.com
