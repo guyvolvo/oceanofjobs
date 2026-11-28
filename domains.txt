@@ -27893,3 +27893,17 @@ surrealdb.com
 tacocomfort.com
 broadfutures.org
 earthrightsinternational.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+allthings.io
+alabamapublictv.com
+mm.org
+hbstudios.co
+candidly.com
+bovenizerandbakerorthodontics.com
+sisu.io
+blockhouse.com
+credo.ai
+gelt.com
+caramoorcenterformusicandtheartsllc.com
+conservation.co

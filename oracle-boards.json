@@ -4326,5 +4326,61 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-11-28"
+ },
+ {
+  "domain": "citizens.com",
+  "token": "eeab.fa.us2.oraclecloud.com:CItizensCareers",
+  "jobs_seen": 3,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "cenomiretail.com",
+  "token": "ehkp.fa.em2.oraclecloud.com:CX",
+  "jobs_seen": 3,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "cityoffredericton.com",
+  "token": "eihe.fa.ca2.oraclecloud.com:CX_1",
+  "jobs_seen": 3,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "qia.com",
+  "token": "fa-esgr-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 3,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "apc-overnight.com",
+  "token": "fa-esvb-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 3,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "sans.com.sa",
+  "token": "fa-esti-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 3,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "scic.com",
+  "token": "fa-etoy-saasfaprod1.fa.ocs.oraclecloud.com:CX_4001",
+  "jobs_seen": 3,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
  }
 ]
