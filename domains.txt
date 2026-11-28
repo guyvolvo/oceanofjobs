@@ -27804,3 +27804,9 @@ signalfire.com
 shinvestmentsllc.com
 arrivelogistics.de
 cooplands-bakery.co.uk
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+assurity.de
+terrafirma.org
+vadella.co.uk
+thoughtlogic.com
