@@ -4110,5 +4110,77 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-11-28"
+ },
+ {
+  "domain": "mbc.net",
+  "token": "ehff.fa.em2.oraclecloud.com:CX_2001",
+  "jobs_seen": 5,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "ejwt.fa.em2.oraclecloud.com",
+  "token": "ejwt.fa.em2.oraclecloud.com:CX",
+  "jobs_seen": 5,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "findhistoricenvironmentscotland.com",
+  "token": "ekov.fa.em3.oraclecloud.com:CX_2001",
+  "jobs_seen": 5,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "alkhorayef.com",
+  "token": "eocn.fa.em3.oraclecloud.com:CX_3001",
+  "jobs_seen": 5,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "posteitaliane.it",
+  "token": "fa-emza-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+  "jobs_seen": 5,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "shourachemicals.com",
+  "token": "fa-eqar-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+  "jobs_seen": 5,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "bahri.sa",
+  "token": "fa-eqhm-saasfaprod1.fa.ocs.oraclecloud.com:CX_2",
+  "jobs_seen": 5,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "departmentofaffairs.com",
+  "token": "fa-eqqg-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+  "jobs_seen": 5,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "wmfs.com",
+  "token": "fa-ertg-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 5,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
  }
 ]

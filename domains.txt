@@ -27861,3 +27861,17 @@ o.co
 jerseypost.com
 armira.com
 adeptid.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+zus.com
+fortifyhealth.global
+one-pass.com
+projectsbyif.com
+fastino.ai
+flowhub.com
+acadia.com
+thebulwark.com
+demelza.org.uk
+amii.com
+aspennature.org
+anufamilyservices.com
