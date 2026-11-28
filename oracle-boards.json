@@ -4382,5 +4382,125 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-11-28"
+ },
+ {
+  "domain": "esec.com",
+  "token": "ebfi.fa.em2.oraclecloud.com:CX_1001",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "newapplicants.com",
+  "token": "ebtw.fa.us2.oraclecloud.com:CX_1",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "irena.com",
+  "token": "eexh.fa.em3.oraclecloud.com:CX_1",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "banconacionaldecostarica.com",
+  "token": "ehuk.fa.us2.oraclecloud.com:CX_1",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "monrovia.com",
+  "token": "ejbi.fa.us2.oraclecloud.com:CX",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "neenah.com",
+  "token": "ejff.fa.us6.oraclecloud.com:CX_1",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "imdaad.com",
+  "token": "ekkz.fa.em2.oraclecloud.com:CX_5001",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "statsperform.com",
+  "token": "eobe.fa.em2.oraclecloud.com:CX_1001",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "seapeak.com",
+  "token": "evml.fa.us6.oraclecloud.com:CX_1001",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "fiera-milano.com",
+  "token": "fa-eofo-saasfaprod1.fa.ocs.oraclecloud.com:CX_2001",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "ugandairlines.com",
+  "token": "fa-eptm-saasfaprod1.fa.ocs.oraclecloud.com:CX_3001",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "fa-eozq-saasfaprod1.fa.ocs.oraclecloud.com",
+  "token": "fa-eozq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "blog.iimb.ac.in",
+  "token": "fa-erno-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "new.cst.gov.sa",
+  "token": "fa-etnq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "workplacenl.com",
+  "token": "fa-etna-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
  }
 ]
