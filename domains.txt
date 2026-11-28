@@ -27839,3 +27839,13 @@ beauhurst.com
 ag.de
 manifest-os.com
 hanover.io
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+aeon.io
+magic.ai
+carnot.com
+hiring.io
+capellaspace.com
+verne.ai
+protocol.com
+climate-finance.de

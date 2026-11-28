@@ -30678,5 +30678,15 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-10-07"
+ },
+ {
+  "domain": "coverys.com",
+  "tenant": "coverys",
+  "wd": "wd1",
+  "site": "External_Site",
+  "jobs_seen": 8,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
  }
 ]
