@@ -27817,3 +27817,8 @@ trowers.com
 nen.org
 calljustice.com
 pyrotek.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+interface.ai
+artelia.de
+pivotal.de
