@@ -56,8 +56,11 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Resolve names
+        # Through env, never spliced into the script: an input is text, not shell.
+        env:
+          LIMIT: ${{ github.event.inputs.limit || '0' }}
         run: |
           python resolve_company_names.py \
             --bucket ${{ vars.DATA_BUCKET }} \
-            --limit ${{ github.event.inputs.limit || '0' }} \
+            --limit "$LIMIT" \
             ${{ github.event.inputs.refresh == 'true' && '--refresh' || '' }}

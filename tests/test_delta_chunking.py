@@ -122,6 +122,21 @@ check("unchanged companies are still filtered out",
       deltas.put_fragment("bucket", [{"domain": "x.com", "ats": "greenhouse", "unchanged": True}]) == [])
 check("and no bucket means no writes", deltas.put_fragment("", small) == [])
 
+
+# The maintenance applier deletes only what it read: a fragment that
+# failed to read was never applied, and deleting it loses its listings.
+class FlakyS3:
+    def get_object(self, Bucket, Key):
+        if Key == "b":
+            raise RuntimeError("read timed out")
+        return {"Body": type("B", (), {"read": lambda self: json.dumps([{"domain": Key + ".com"}] if Key == "a" else []).encode()})()}
+
+
+deltas.boto3 = type("m", (), {"client": staticmethod(lambda *a, **k: FlakyS3())})()
+results, read = deltas.read_fragments("bucket", ["a", "b", "c"])
+check("an unreadable fragment is left out of the keys that were read, an empty one isn't",
+      read == ["a", "c"] and results == [{"domain": "a.com"}], f"{read!r} {results!r}")
+
 print()
 if failures:
     print("%d failed:" % len(failures))

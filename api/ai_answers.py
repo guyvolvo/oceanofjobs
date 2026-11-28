@@ -45,6 +45,8 @@ NEURONS_PER_M_OUT = 0.30 / 0.011 * 1000
 # gets enough for its 10 applications, so a first application works
 # without the user's own AI key.
 CAPS = {"free": 50, "basic": 300, "pro": 3000}
+# Model calls a month, refused ones included, per answer the plan allows.
+CALLS_PER_CAP = 3
 SYSTEM_USER = "#system"
 # Per user: model calls a minute, counted on one row that restarts each
 # minute (the table has no TTL, so per-minute rows would pile up).
@@ -185,17 +187,17 @@ def _month_row(now: datetime) -> str:
     return MONTH_ROW + now.strftime("%Y-%m")
 
 
-def _count(table, user_id: str, row: str, n: float, cap: int | None = None) -> float:
-    """Adds n to the row's total. With a cap, only while the total is under
-    it, in the same write, so two answers at once can't both pass at 299."""
+def _count(table, user_id: str, row: str, n: float, cap: int | None = None, attr: str = "n") -> float:
+    """Adds n to the row's total (attr). With a cap, only while the total is
+    under it, in the same write, so two answers at once can't both pass at 299."""
     values = {":n": Decimal(str(n))}
     kw = {}
     if cap is not None:
         values[":cap"] = Decimal(str(cap))
-        kw["ConditionExpression"] = "attribute_not_exists(n) OR n < :cap"
-    resp = table.update_item(Key={"user_id": user_id, "alert_id": row}, UpdateExpression="ADD n :n",
+        kw["ConditionExpression"] = f"attribute_not_exists({attr}) OR {attr} < :cap"
+    resp = table.update_item(Key={"user_id": user_id, "alert_id": row}, UpdateExpression=f"ADD {attr} :n",
                              ExpressionAttributeValues=values, ReturnValues="UPDATED_NEW", **kw)
-    return float(resp["Attributes"]["n"])
+    return float(resp["Attributes"][attr])
 
 
 def _rate(table, user_id: str, now: datetime) -> None:
@@ -337,6 +339,14 @@ def draft(table, user_id: str, body: dict, prefs: dict, run=workers_ai, report=_
     except RateLimited:
         raise
     except Exception as e:  # noqa: BLE001
+        raise NotConfigured(f"AI answers are unavailable right now ({e.__class__.__name__})") from None
+    # Every model call, refused ones too, on the month's row: refusals cost
+    # the user no answer but spend the service's shared daily budget.
+    try:
+        _count(table, user_id, _month_row(now), 1, cap=CALLS_PER_CAP * CAPS[plan], attr="calls")
+    except Exception as e:  # noqa: BLE001
+        if _conditional_failed(e):
+            raise CapReached(f"You've used this month's {CAPS[plan]} AI answers.") from None
         raise NotConfigured(f"AI answers are unavailable right now ({e.__class__.__name__})") from None
     day = "#ai_neurons#" + now.strftime("%Y-%m-%d")
     # The most this call can cost: every input character a token, and the full output.

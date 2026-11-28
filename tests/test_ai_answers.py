@@ -55,14 +55,15 @@ class FakeTable:
             return {}
         n = ExpressionAttributeValues[":n"]
         assert isinstance(n, Decimal), "DynamoDB takes Decimal, not float"
+        attr = UpdateExpression.split()[1]  # "ADD <attr> :n"
         cap = ExpressionAttributeValues.get(":cap")
-        if cap is not None and self.items.get((Key["user_id"], Key["alert_id"]), {}).get("n", Decimal(0)) >= cap:
+        if cap is not None and self.items.get((Key["user_id"], Key["alert_id"]), {}).get(attr, Decimal(0)) >= cap:
             err = Exception("ConditionalCheckFailedException")
             err.response = {"Error": {"Code": "ConditionalCheckFailedException"}}
             raise err
         row = self.items.setdefault((Key["user_id"], Key["alert_id"]), dict(Key))
-        row["n"] = row.get("n", Decimal(0)) + n
-        return {"Attributes": {"n": row["n"]}}
+        row[attr] = row.get(attr, Decimal(0)) + n
+        return {"Attributes": {attr: row[attr]}}
 
 
 NOW = datetime(2026, 10, 20, 12, 0, tzinfo=timezone.utc)
@@ -115,6 +116,21 @@ except ai_answers.CantAnswer:
 check("and saves nothing", not any(a["question"] == "Have you worked at Google?" for a in apply.get_profile(t, "u")["answers"]))
 check("and costs no AI answer: only answers produced count", t.items[("u", "#ai#2026-10")]["n"] == 2)
 check("though the service's own cost is still recorded", len(reported) == 3, repr(reported))
+check("and the call is counted on the month's row", t.items[("u", "#ai#2026-10")]["calls"] == 3, repr(t.items[("u", "#ai#2026-10")]))
+# 2026-11-27 audit: refusals were free, so one account looping a question
+# the model can't answer spent the whole service's daily budget.
+tr = FakeTable()
+apply.put_profile(tr, "r", {"contact": {"first_name": "Cy"}})
+calls = 0
+try:
+    for _ in range(ai_answers.CALLS_PER_CAP * ai_answers.CAPS["free"] + 1):
+        try:
+            ai_answers.draft(tr, "r", {"question": "What is your favourite colour?"}, {}, run=run("UNKNOWN"), report=lambda n: None, now=NOW)
+        except ai_answers.CantAnswer:
+            calls += 1
+    check("refused answers stop at 3x the plan's cap", False, str(calls))
+except ai_answers.CapReached:
+    check("refused answers stop at 3x the plan's cap", calls == ai_answers.CALLS_PER_CAP * ai_answers.CAPS["free"], str(calls))
 
 t.items[("u", "#ai#2026-10")]["n"] = Decimal(300)
 check("a saved answer is still free at the cap", ai_answers.draft(t, "u", body, {}, run=run("x"), report=reported.append, now=NOW)["source"] == "saved")

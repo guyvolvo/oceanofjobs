@@ -20,8 +20,12 @@ reads them) and a #plan summary of them for the account page and the CRM,
 with Dodo's statuses in the words that row has always used. Keyed by
 subscription because one account can hold two: an upgrade bought through
 /pricing starts a new subscription, and cancelling the old one must not
-end the new plan. A succeeded refund
-cancels its subscription now, as the refund policy says. Events can
+end the new plan. When the new one is active, the old ones are set to
+cancel at their next billing date, so they are never charged again; a
+checkout for a plan the account already pays for (or a lower one) is
+refused. A succeeded refund cancels its subscription now, as the refund
+policy says. A call to Dodo that fails during a notification answers 503,
+so Dodo sends it again; both calls are safe to repeat. Events can
 arrive out of order: one older than the event the row was written from
 is ignored.
 
@@ -61,6 +65,20 @@ class DodoError(Exception):
     def __init__(self, message: str, status: int = 0):
         super().__init__(message)
         self.status = status
+
+
+class Retry(Exception):
+    """A notification's call to Dodo failed; answer 503 so Dodo sends it again."""
+
+
+def _rank(plan) -> int:
+    return list(apply.LIMITS).index(plan) if plan in apply.LIMITS else -1
+
+
+def _paid(table, user_id: str) -> list[dict]:
+    """The account's Dodo subscriptions in force."""
+    return [r for r in apply.query_all(table, user_id, SUB_ROW)
+            if r.get("status") in apply.PAID_STATUSES and r.get("provider") == "dodo" and r.get("subscription_id")]
 
 
 def _host() -> str:
@@ -107,6 +125,8 @@ def checkout(table, user_id: str, email: str | None, plan: str, send=None) -> di
         return {"error": "That plan isn't for sale.", "code": "unknown_plan"}
     if not email:
         return {"error": "Your account needs a confirmed email address to buy a plan.", "code": "no_email"}
+    if any(_rank(r.get("plan")) >= _rank(plan) for r in _paid(table, user_id)):
+        return {"error": "You already have this plan or a higher one. You can change it under Billing in your account.", "code": "has_plan"}
     body = {"product_cart": [{"product_id": product, "quantity": 1}],
             "customer": {"customer_id": customer_for(table, user_id, email, send)},
             "metadata": {"user_id": user_id},
@@ -178,15 +198,30 @@ def _summary(rows: list[dict]) -> dict:
     return {**pick, "alert_id": PLAN_ROW, "event_at": max(r.get("event_at") or "" for r in rows)}
 
 
-def cancel(subscription_id: str, send=None) -> bool:
-    """Cancels a subscription now. Dodo then sends subscription.cancelled,
-    which is what moves the user to free."""
+def _patch(subscription_id: str, change: dict, send=None) -> None:
+    """Changes a subscription during a notification. Dodo refusing it (a
+    4xx: already cancelled, unknown) is logged for a person; anything else
+    raises Retry."""
     try:
-        _call("PATCH", f"/subscriptions/{subscription_id}", {"status": "cancelled"}, send)
-        return True
+        _call("PATCH", f"/subscriptions/{subscription_id}", change, send)
     except DodoError as e:
-        print(f"dodo cancel of {subscription_id} failed: {e}")
-        return False
+        if 400 <= e.status < 500:
+            print(f"REFUND/UPGRADE: Dodo refused {change} on {subscription_id} ({e}); check it in Dodo by hand")
+            return
+        raise Retry(str(e)) from e
+
+
+def _end_replaced(table, user_id: str, row: dict, send=None) -> None:
+    """row is active: the account's other subscriptions on a lower plan (or
+    the same plan, keeping the one with the larger id, so two events never
+    cancel each other) stop at their next billing date."""
+    if row["status"] != "active" or row["plan"] not in apply.LIMITS:
+        return
+    for r in _paid(table, user_id):
+        if r["subscription_id"] != row["subscription_id"] and (
+                _rank(r.get("plan")) < _rank(row["plan"])
+                or (_rank(r.get("plan")) == _rank(row["plan"]) and r["subscription_id"] < row["subscription_id"])):
+            _patch(r["subscription_id"], {"cancel_at_next_billing_date": True}, send)
 
 
 def apply_event(table, event: dict, send=None) -> str:
@@ -218,6 +253,7 @@ def apply_event(table, event: dict, send=None) -> str:
             return f"{kind}: older than the stored event, ignored"
         summary = _summary(apply.query_all(table, user_id, SUB_ROW))
         table.put_item(Item=summary)
+        _end_replaced(table, user_id, row, send)
         return f"{kind}: {user_id} is {summary['plan']} ({summary['status']})"
     if kind == "refund.succeeded":
         # Dodo refunds a payment and leaves its subscription running: left
@@ -226,14 +262,14 @@ def apply_event(table, event: dict, send=None) -> str:
         try:
             sub = _call("GET", f"/payments/{pay}", None, send).get("subscription_id") or ""
         except DodoError as e:
+            if not 400 <= e.status < 500:
+                raise Retry(str(e)) from e
             print(f"REFUND: payment {pay} not read ({e}); cancel its subscription in Dodo by hand")
             return f"{kind}: {pay} not read, cancel by hand"
         if not sub:
             return f"{kind}: {pay} has no subscription"
-        if cancel(sub, send):
-            return f"{kind}: refund for {sub}, canceled in Dodo"
-        print(f"REFUND: cancel subscription {sub} in Dodo by hand")
-        return f"{kind}: refund for {sub}, cancel it in Dodo"
+        _patch(sub, {"status": "cancelled"}, send)
+        return f"{kind}: refund for {sub}, canceled in Dodo"
     return f"{kind}: not handled"
 
 
@@ -248,5 +284,9 @@ def handle(table, headers: dict, body: str, send=None) -> tuple[int, dict]:
         event = json.loads(body)
     except ValueError:
         return 400, {"error": "not JSON"}
-    print(f"dodo {headers.get('webhook-id', '')}: {apply_event(table, event, send)}")
+    try:
+        print(f"dodo {headers.get('webhook-id', '')}: {apply_event(table, event, send)}")
+    except Retry as e:
+        print(f"dodo {headers.get('webhook-id', '')}: Dodo call failed, asking for a retry: {e}")
+        return 503, {"error": "try again"}
     return 200, {"ok": True}

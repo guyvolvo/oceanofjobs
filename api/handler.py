@@ -494,8 +494,10 @@ def lambda_handler(event, context):
             # copy is an hour of documenting an API that has moved.
             return _response(200, json.dumps(openapi_spec()), cache_seconds=300)
         if path == "/jobs":
-            # A sort on a column with no index is a full pass, like a search.
+            # A sort on a column with no index is a full pass, like a search;
+            # so are q (LIKE '%x%') and location (no index).
             if ((params.get("search") or "").strip() or (params.get("keywords") or "").strip()
+                    or (params.get("q") or "").strip() or params.get("location")
                     or params.get("sort") in ("company", "title", "location", "ats")):
                 with expensive.guard("search"):
                     return _response(200, json.dumps(route_jobs(params), default=str), cache_seconds=60)
@@ -992,10 +994,17 @@ def route_apply(user_id: str, method: str, sub: str, event: dict, params: dict) 
 
     if sub == "" and method == "DELETE":
         # Account deletion: the profile, the applied history and the queue.
+        # Usage counts (ledgers, AI meters, the period's time zone) and job
+        # locks stay: they hold no personal data, and deleting them gave a
+        # fresh allowance on the same plan. An attempt still in progress
+        # stays until it settles, so its held credit is released.
+        if _token_origin(event):
+            return ok(403, {"error": "this personal access token cannot use this route"})
         for r in apply.query_all(_alerts_table, user_id):
-            if r["alert_id"] in (apply.PROFILE_ROW, apply.ONBOARDED_ROW, attempts.TZ_ROW) or r["alert_id"].startswith(
-                    (apply.APPLIED, apply.QUEUE, apply.OUTCOME, apply.ORIGIN, attempts.ATTEMPT, attempts.JOBLOCK, attempts.LEDGER_MONTH, attempts.LEDGER_DAY,
-                     agent.AGENT, agent.RESUME, ai_answers.RATE_ROW, ai_answers.MONTH_ROW)):
+            if r["alert_id"].startswith(attempts.ATTEMPT) and r.get("state") in attempts.OPEN:
+                continue
+            if r["alert_id"] in (apply.PROFILE_ROW, apply.ONBOARDED_ROW) or r["alert_id"].startswith(
+                    (apply.APPLIED, apply.QUEUE, apply.OUTCOME, apply.ORIGIN, attempts.ATTEMPT, agent.AGENT, agent.RESUME)):
                 _alerts_table.delete_item(Key={"user_id": user_id, "alert_id": r["alert_id"]})
         return ok(204)
     origin = _token_origin(event)

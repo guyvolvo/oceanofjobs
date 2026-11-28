@@ -203,6 +203,12 @@ for path, method in (("/api/me/tokens", "GET"), ("/api/me/tokens", "POST"), ("/a
                      ("/api/me/savedx", "GET"), ("/api/me/alertsx", "GET"), ("/api/me/profilex", "GET")):
     status, _ = call(path, method, auth=live)
     check(f"a token is refused at {method} {path}", status.startswith("403"), status)
+# 2026-11-27 audit: the handler also routes /me/* without /api, which skipped every token check.
+before = len(table.items)
+for path, method in (("/me/tokens", "POST"), ("/me/saved", "GET"), ("/me", "GET")):
+    status, _ = call(path, method, live, {"permissions": {}} if method == "POST" else None)
+    check(f"{method} {path} without /api is not found", status.startswith("404"), status)
+check("and made no token", len(table.items) == before)
 
 # Alerts and search preferences, for an AI agent working on the user's behalf.
 status, body = call("/api/me/profile", "PUT", live, {"skills": ["Python", "Go"], "workplace": ["remote"], "cadence": "daily"})
@@ -378,6 +384,8 @@ status2, body = call("/api/me/apply/queue", auth=ext)
 check("queues and lists a job", status.startswith("204") and json.loads(body)["queue"][0]["job_id"] == "fedcba9876543210", status + status2)
 status, _ = call("/api/me/apply", "DELETE", ext)
 check("an extension token cannot wipe the auto-apply record", status.startswith("403"), status)
+status, _ = call("/api/me/apply/", "DELETE", ext)
+check("not with a trailing slash either", status.startswith("403") and ("u-ext", "#queue#fedcba9876543210") in table.items, status)
 resp = handler.route_apply("u-ext", "DELETE", "", {}, {})
 check("the signed-in account's delete removes the profile, history and queue",
       resp["statusCode"] == 204 and not any(k[0] == "u-ext" and k[1].startswith(("#apply_profile", "#applied#", "#queue#")) for k in table.items))

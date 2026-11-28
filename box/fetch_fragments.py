@@ -152,7 +152,11 @@ def main() -> int:
     # What landed, plus what will never land. A download that failed for
     # any other reason is left out so the next run retries it.
     remember = [k for k, size, settled in results if size or settled]
-    SEEN.write_text(json.dumps((seen + remember)[-REMEMBER:]), encoding="utf-8")
+    # Whole or not at all: a half-written file reads as empty, and the next
+    # run would fetch a week of fragments again.
+    tmp = SEEN.with_suffix(".tmp")
+    tmp.write_text(json.dumps((seen + remember)[-REMEMBER:]), encoding="utf-8")
+    os.replace(tmp, SEEN)
     print(f"fetched {len(got)} of {len(wanted)} new fragments ({took / 1048576:.0f}MB) "
           f"in {time.monotonic() - started:.1f}s, spool now {_spool_bytes() / 1048576:.0f}MB"
           + (f", {missed} missed" if missed else ""))

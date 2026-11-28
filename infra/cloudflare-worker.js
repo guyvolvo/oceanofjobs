@@ -40,6 +40,11 @@ const BOX = "https://box.oceanofjobs.com";
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // The route is /api/*, but the URL parser resolves dot segments
+    // ("/api/%2e%2e/me/tokens" is "/me/tokens"); never forward those.
+    if (!url.pathname.startsWith("/api/")) {
+      return new Response('{"error": "not found"}', { status: 404, headers: { "Content-Type": "application/json" } });
+    }
 
     // Sign-in stays where it is.
     if (url.pathname.startsWith("/api/auth/")) {

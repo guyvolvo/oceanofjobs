@@ -30,6 +30,10 @@ test('confirmation text is counted, so a posting that already says thanks does n
   assert.equal(g.sentCount('Your application has been received.'), 1);
   assert.equal(g.sentCount('Application submitted successfully'), 1);
   assert.equal(g.sentCount('Thank you for your interest in Acme. About the role...'), 1);
+  assert.equal(g.sentCount('Thank you for your interest in Acme. About the role...', true), 0, 'strict: a closed posting says it too');
+  assert.equal(g.sentCount("Thank you for applying! We'll be in touch.", true), 1);
+  assert.equal(g.notSentCount('Thank you for your interest. Unfortunately this position is no longer accepting applications.'), 2);
+  assert.equal(g.notSentCount('Your application has been received.'), 0);
   assert.equal(g.sentCount('Vielen Dank für Ihre Bewerbung'), 1);
   assert.equal(g.sentCount('Merci pour votre candidature'), 1);
   assert.equal(g.sentCount('Gracias por tu postulación'), 1);

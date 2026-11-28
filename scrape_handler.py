@@ -110,7 +110,12 @@ def _stream_results(path: Path, meta: list):
         for line in fh:
             if not line.strip():
                 continue
-            r = json.loads(line)
+            try:
+                r = json.loads(line)
+            except ValueError:
+                # probe.py was killed mid-write; that board is polled again next run.
+                print(f"skipped a cut-off line in {path.name}: {line[:80]!r}")
+                continue
             meta.append({k: v for k, v in r.items() if k != "jobs"})
             yield r
 

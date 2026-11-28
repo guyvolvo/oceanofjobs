@@ -46,5 +46,32 @@ test('a token for another account gets none of what this browser saved', async (
   store.storageUser = 'u1';
   await ctx.syncStorage();
   assert.deepEqual(sent.filter((r) => r.method === 'PUT'), []);
-  assert.equal(store.storageMode, 'account');
+  assert.equal(store.storageUser, 'u1', 'the owner never moves by itself');
+  assert.equal(store.storageOther, 'stranger');
+  assert.equal(store.cv.data, CV.data, 'nothing comes down from it either');
+  assert.equal(store.workday.password, 'Xk7!mP2#qR9$');
+});
+
+test('with both in account mode, a planted token still takes nothing, and saves stay on this computer', async () => {
+  const { ctx, store, sent } = account('stranger');
+  Object.assign(store, { storageUser: 'u1', storageMode: 'account' });
+  await ctx.syncStorage();
+  assert.equal(store.storageUser, 'u1');
+  await ctx.saveCv({ ...CV, name: 'new.pdf' });
+  await ctx.saveSecrets({ ai: { provider: 'openai', key: 'sk-x' } });
+  assert.deepEqual(sent.filter((r) => r.method === 'PUT'), []);
+  assert.equal(store.cv.name, 'new.pdf');
+  assert.equal(store.ai.key, 'sk-x');
+  assert.match((await ctx.setStorageMode('account', true)).error, /Another account is connected/);
+});
+
+test('"Use them with this account" makes the connected account the owner and uploads as a first sync', async () => {
+  const { ctx, store, box } = account('u2');
+  store.storageUser = 'u1';
+  await ctx.syncStorage();
+  assert.equal((await ctx.storageState()).other, true);
+  await ctx.adoptStorage();
+  assert.equal(store.storageUser, 'u2');
+  assert.equal(store.storageOther, undefined);
+  assert.equal(box.cv.name, CV.name);
 });

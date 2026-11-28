@@ -183,6 +183,11 @@ def app(environ, start_response):
         start_response("503 Service Unavailable", [("Content-Type", "application/json"), ("Retry-After", "30")])
         return [b'{"error": "Couldn\'t check your token. Try again in a minute."}']
     path = event["rawPath"]
+    # The handler also routes /me/* without /api; the checks below only
+    # see /api/me/*, so that spelling would skip them.
+    if path == "/me" or path.startswith("/me/"):
+        start_response("404 Not Found", [("Content-Type", "application/json")])
+        return [b'{"error": "not found"}']
     if path.startswith("/api/me/") and "authorizer" not in event["requestContext"]:
         start_response("401 Unauthorized", [("Content-Type", "application/json")])
         return [b'{"error": "unauthorized"}']

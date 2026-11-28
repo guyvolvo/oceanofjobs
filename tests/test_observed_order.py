@@ -32,10 +32,10 @@ def check(name: str, ok: bool, detail: str = "") -> None:
         failures.append(name)
 
 
-def board(ids, polled=None):
-    entry = {"domain": "acme.com", "ats": "greenhouse", "token": "acme", "job_count": len(ids), "tried": 1,
-             "jobs": [{"ats": "greenhouse", "token": "acme", "external_id": str(i), "title": f"Engineer {i}",
-                       "url": f"https://boards.greenhouse.io/acme/jobs/{i}"} for i in ids]}
+def board(ids, polled=None, ats="greenhouse"):
+    entry = {"domain": "acme.com", "ats": ats, "token": "acme", "job_count": len(ids), "tried": 1,
+             "jobs": [{"ats": ats, "token": "acme", "external_id": str(i), "title": f"Engineer {i}",
+                       "url": f"https://{ats}.example/acme/jobs/{i}"} for i in ids]}
     if polled:
         entry["observed_at"] = polled
     return entry
@@ -62,12 +62,19 @@ def main() -> int:
         load(conn, board([1, 2, 3], "2026-11-02T10:01:00+00:00"), tmp)
         check("an older poll arriving later is skipped: 3 stays closed and 4 stays open",
               open_ids(conn) == {"1", "2", "4"}, repr(open_ids(conn)))
-        stored = conn.execute("SELECT observed_at FROM companies WHERE domain = 'acme.com'").fetchone()[0]
-        check("the company keeps the newer poll time", stored == "2026-11-02T10:05:00+00:00", stored)
+        stored = conn.execute("SELECT observed_at FROM board_observed WHERE domain = 'acme.com' AND ats = 'greenhouse'").fetchone()[0]
+        check("the board keeps the newer poll time", stored == "2026-11-02T10:05:00+00:00", stored)
         load(conn, board([1, 2, 4, 5], "2026-11-02T10:10:00+00:00"), tmp)
         check("a newer poll after that applies", open_ids(conn) == {"1", "2", "4", "5"}, repr(open_ids(conn)))
         load(conn, board([1, 2, 4]), tmp)
         check("an entry with no stamp (an older producer) applies as before", open_ids(conn) == {"1", "2", "4"}, repr(open_ids(conn)))
+        # Two ATSs at one company (Accenture: Workday and Pinpoint). The
+        # Workday poll at 10:03 lands after the Pinpoint poll at 10:08; it
+        # is the newest read of its own board and must apply.
+        load(conn, board([1, 2, 4], "2026-11-02T10:08:00+00:00"), tmp)
+        load(conn, board([90, 91], "2026-11-02T10:03:00+00:00", ats="workday"), tmp)
+        check("another ATS's older poll time doesn't skip this board's read",
+              {"90", "91"} <= open_ids(conn), repr(open_ids(conn)))
         conn.close()
     print(f"\n{len(failures)} failed" if failures else "\nall passed")
     return 1 if failures else 0

@@ -48,7 +48,8 @@ async function body(request) {
 // of those only the ones with the newsletter on. An account notice (terms
 // and privacy updates) goes to every member, newsletter or not.
 async function recipients(env, campaign) {
-  const { contacts } = await S.contacts(env);
+  const { contacts, complete } = await S.contacts(env);
+  if (!complete) throw Object.assign(new Error("Not every member loaded, so this can't be sent yet. Try again in a few minutes."), { status: 409 });
   if (campaign.kind === "notice") return contacts.filter((c) => c.enabled && c.email).sort((a, b) => a.id.localeCompare(b.id));
   const picked = campaign.to && campaign.to.length ? new Set(campaign.to) : null;
   const seg = !picked && campaign.segment ? await S.get(env, "segment", campaign.segment) : null;
@@ -363,8 +364,17 @@ async function api(request, env, who, path) {
           if (e.type && e.type.includes("ConditionalCheckFailed")) continue;
           throw e;
         }
-        await sesSend(env, await message(env, { to: r.email, userId: r.id, subject: c.subject, md: c.body, image: c.image,
-          kind: c.kind === "notice" ? "account" : "newsletter" }));
+        try {
+          await sesSend(env, await message(env, { to: r.email, userId: r.id, subject: c.subject, md: c.body, image: c.image,
+            kind: c.kind === "notice" ? "account" : "newsletter" }));
+        } catch (e) {
+          // Not sent: free the member for the retry, and keep the count of the ones that went.
+          await S.del(env, "sent#" + sub, r.id).catch(() => {});
+          day.count += sent;
+          await S.put(env, day).catch(() => {});
+          if (sent) await S.putCampaign(env, { ...c, status: "sending", sent: (c.sent || 0) + sent }).catch(() => {});
+          throw e;
+        }
         sent++;
       }
       day.count += sent;
@@ -638,7 +648,13 @@ export async function receive(msg, env) {
       subject, text: text.slice(0, 30000), attachments,
       message_id: (msg.headers.get("message-id") || "").slice(0, 500), references: (msg.headers.get("references") || "").slice(0, 2000),
       to: String(msg.to || "").slice(0, 200), contact: c ? c.id : "", read: false });
-    await A.fire(env, "inbox_received", c || { email: from.email, tags: [], waiting: {} },
+    // An auto-reply never starts a flow (an auto-answering flow would loop
+    // with it), and a Reply-To address is only what someone typed into the
+    // contact form, so it runs as a stranger, not as the member it names.
+    const auto = (msg.headers.get("auto-submitted") || "no").trim().toLowerCase();
+    if (auto !== "no") return;
+    const member = c && !(replyTo && from.email !== address(sender).email) ? c : null;
+    await A.fire(env, "inbox_received", member || { email: from.email, tags: [], waiting: {} },
       { from: from.name ? `${from.name} <${from.email}>` : from.email, subject, message: text.slice(0, 3000) });
   } catch (e) {
     console.log("saving mail failed", e && e.message);

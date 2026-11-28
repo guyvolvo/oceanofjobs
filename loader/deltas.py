@@ -183,30 +183,32 @@ def list_fragments_sized(bucket: str, limit: int = MAX_FRAGMENTS_PER_RUN) -> lis
     return sorted(out)[:limit]
 
 
-def read_fragments(bucket: str, keys: list[str]) -> list[dict]:
-    """Every result across these fragments, in key order.
+def read_fragments(bucket: str, keys: list[str]) -> tuple[list[dict], list[str]]:
+    """Every result across these fragments, in key order, and the keys
+    that were read. Only those may be deleted after the apply: one that
+    failed to read was never applied.
 
     Concatenated rather than merged: load_resolved is an upsert keyed on
     job id, so replaying an older entry before a newer one for the same
     company lands on the newer one, which is what key order guarantees.
     """
     if not keys:
-        return []
+        return [], []
     s3 = boto3.client("s3")
 
-    def read(key: str) -> tuple[str, list[dict]]:
+    def read(key: str) -> tuple[str, list[dict] | None]:
         try:
             return key, json.loads(unpack(s3.get_object(Bucket=bucket, Key=key)["Body"].read()))
         except Exception as e:
             print(f"couldn't read {key} (skipped): {e!r}", file=sys.stderr)
-            return key, []
+            return key, None
 
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         by_key = dict(pool.map(read, keys))
     out: list[dict] = []
     for key in keys:            # keys are already sorted; preserve that order
-        out.extend(by_key.get(key) or [])
-    return out
+        out.extend(by_key[key] or [])
+    return out, [k for k in keys if by_key[k] is not None]
 
 
 def delete_fragments(bucket: str, keys: list[str]) -> int:

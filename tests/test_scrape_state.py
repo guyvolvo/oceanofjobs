@@ -234,6 +234,8 @@ class NoListS3(FakeS3):
 
 check("so does the AccessDenied S3 sends for a missing key to a role that cannot list the bucket",
       scrape_state.load_claim("b", NoListS3()) == {})
+check("a deleted poll state read by such a role loads empty, so the sweep can write a new one",
+      scrape_state.load("b", NoListS3()) == ({}, None))
 try:
     scrape_state.load_claim("b", ThrottledS3())
     check("a throttled claim read raises rather than handing the worker's boards to the Lambda", False)
