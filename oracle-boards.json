@@ -2030,5 +2030,477 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-11-28"
+ },
+ {
+  "domain": "lucy.ai",
+  "token": "hdga.fa.em3.oraclecloud.com:Lucyelectric",
+  "jobs_seen": 84,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "fab.com",
+  "token": "ehjd.fa.em2.oraclecloud.com:fabCareers",
+  "jobs_seen": 83,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "bank-of.de",
+  "token": "fa-enlf-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+  "jobs_seen": 83,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "ibs.com",
+  "token": "fa-etbm-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 83,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "novotech.com",
+  "token": "fa-euzi-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 83,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "egvc.fa.ap1.oraclecloud.com",
+  "token": "egvc.fa.ap1.oraclecloud.com:CX_1001",
+  "jobs_seen": 79,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "ehth.fa.em2.oraclecloud.com",
+  "token": "ehth.fa.em2.oraclecloud.com:CX_2001",
+  "jobs_seen": 79,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "hus-urasivusto.com",
+  "token": "ejnv.fa.em2.oraclecloud.com:CX_1",
+  "jobs_seen": 79,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "southerncompany.com",
+  "token": "emje.fa.us6.oraclecloud.com:SouthernCompanyJobs",
+  "jobs_seen": 79,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "centrus.com",
+  "token": "eese.fa.us8.oraclecloud.com:CentrusEnergyCareers",
+  "jobs_seen": 78,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "awg.com",
+  "token": "fa-etwq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 78,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "alithya.com",
+  "token": "effx.fa.ca2.oraclecloud.com:AlithyaCareersCarrieres",
+  "jobs_seen": 77,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "damac.fr",
+  "token": "ejwe.fa.em2.oraclecloud.com:CX_1",
+  "jobs_seen": 77,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "uisce.com",
+  "token": "elyx.fa.em2.oraclecloud.com:careers",
+  "jobs_seen": 77,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "acc.net",
+  "token": "fa-ernw-dev7-saasfaprod1.fa.ocs.oraclecloud.com:CX_2001",
+  "jobs_seen": 77,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "ediu-test.fa.em2.oraclecloud.com",
+  "token": "ediu-test.fa.em2.oraclecloud.com:CX",
+  "jobs_seen": 73,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "staff.com",
+  "token": "ehwy.fa.us2.oraclecloud.com:CX_1",
+  "jobs_seen": 73,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "mattson.com",
+  "token": "eidg.fa.us6.oraclecloud.com:CX_2",
+  "jobs_seen": 73,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "dexa.com",
+  "token": "fa-esfy-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 73,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "ebuddev1-test.fa.us2.oraclecloud.com",
+  "token": "ebuddev1-test.fa.us2.oraclecloud.com:CX_1",
+  "jobs_seen": 72,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "sedgman.com",
+  "token": "elgl.fa.ap1.oraclecloud.com:CX_2004",
+  "jobs_seen": 72,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "south.io",
+  "token": "fa-euuc-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 71,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "forward.com",
+  "token": "eguq.fa.us2.oraclecloud.com:MovingYouForward",
+  "jobs_seen": 70,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "new-river.net",
+  "token": "fa-euwx-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 70,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "schroders.com",
+  "token": "ekbq.fa.em2.oraclecloud.com:CX_2",
+  "jobs_seen": 69,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "harrahs-cherokee-casino.com",
+  "token": "epgr.fa.us6.oraclecloud.com:CX_1002",
+  "jobs_seen": 69,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "omega.ai",
+  "token": "fa-equm-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+  "jobs_seen": 69,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "bbb.com",
+  "token": "fa-euha-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 69,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "archrock.com",
+  "token": "edva.fa.us2.oraclecloud.com:CX_1",
+  "jobs_seen": 68,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "elxw-dev4.fa.em3.oraclecloud.com",
+  "token": "elxw-dev4.fa.em3.oraclecloud.com:CX_1001",
+  "jobs_seen": 68,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "hbl.com",
+  "token": "hdcs.fa.ap1.oraclecloud.com:CX_12005",
+  "jobs_seen": 66,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "edyy-dev3.fa.us2.oraclecloud.com",
+  "token": "edyy-dev3.fa.us2.oraclecloud.com:CX_2002",
+  "jobs_seen": 65,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "tpi.com",
+  "token": "fa-elwc-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+  "jobs_seen": 65,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "tru.net",
+  "token": "fa-eomj-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+  "jobs_seen": 65,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "outwood.com",
+  "token": "fa-eqvg-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 65,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "twe.co",
+  "token": "ebpm.fa.us2.oraclecloud.com:CX_1",
+  "jobs_seen": 64,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "crs.com",
+  "token": "eipn.fa.us2.oraclecloud.com:CX_1",
+  "jobs_seen": 64,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "mission-support.com",
+  "token": "ewij.fa.us8.oraclecloud.com:CX_2",
+  "jobs_seen": 64,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "city.com",
+  "token": "ehxr.fa.us2.oraclecloud.com:City-of-Atlanta-Careers",
+  "jobs_seen": 63,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "urus.ai",
+  "token": "hdjm.fa.ca2.oraclecloud.com:CX_5",
+  "jobs_seen": 63,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "egcu.fa.us6.oraclecloud.com",
+  "token": "egcu.fa.us6.oraclecloud.com:CX",
+  "jobs_seen": 60,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "allegheny.com",
+  "token": "einj.fa.us6.oraclecloud.com:CX_1",
+  "jobs_seen": 60,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "university.com",
+  "token": "elxw.fa.em3.oraclecloud.com:CX_1001",
+  "jobs_seen": 60,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "kandidaatervaring.com",
+  "token": "fa-eopd-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+  "jobs_seen": 60,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "emqh-dev3.fa.ocs.oraclecloud.com",
+  "token": "emqh-dev3.fa.ocs.oraclecloud.com:CX_1001",
+  "jobs_seen": 58,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "opex.com",
+  "token": "cbcz.fa.us2.oraclecloud.com:CX_1",
+  "jobs_seen": 58,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "corsair.com",
+  "token": "edix.fa.us2.oraclecloud.com:CX_1",
+  "jobs_seen": 57,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "ooba.io",
+  "token": "ejuu.fa.em2.oraclecloud.com:CX_1",
+  "jobs_seen": 57,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "american.net",
+  "token": "fa-epvs-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 57,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "telenet.de",
+  "token": "ebza.fa.em2.oraclecloud.com:CX",
+  "jobs_seen": 56,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "king-ranch.com",
+  "token": "eeof.fa.us6.oraclecloud.com:King-Ranch",
+  "jobs_seen": 56,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "bank-street.com",
+  "token": "fa-emlm-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+  "jobs_seen": 56,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "camden.com",
+  "token": "ehap-dev5.fa.us2.oraclecloud.com:CX",
+  "jobs_seen": 55,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "rcsd.com",
+  "token": "fa-euum-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 55,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "hoya.com",
+  "token": "fa-esta-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+  "jobs_seen": 54,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "definity.com",
+  "token": "hdks.fa.ca2.oraclecloud.com:CX_1",
+  "jobs_seen": 54,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "budimex.de",
+  "token": "ekjk.fa.em2.oraclecloud.com:CX_1",
+  "jobs_seen": 52,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "guidewell.com",
+  "token": "fa-etum-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 52,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
+ },
+ {
+  "domain": "ku.com",
+  "token": "egny.fa.ap1.oraclecloud.com:KUCareers",
+  "jobs_seen": 51,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
  }
 ]

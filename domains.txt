@@ -27799,3 +27799,8 @@ helpinghandshomecare.co.uk
 # Common Crawl discovery batch (merge_discovered_batch.py)
 hims-and-hers.de
 signalfire.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+shinvestmentsllc.com
+arrivelogistics.de
+cooplands-bakery.co.uk
