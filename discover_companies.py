@@ -64,6 +64,7 @@ import argparse
 import json
 import html
 import re
+import socket
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -750,7 +751,11 @@ _NOT_THE_EMPLOYER = re.compile(
     r"|bsky[.]app|pinterest[.][a-z.]+|snapchat[.]com|whatsapp[.]com|medium[.]com|github[.]com"
     r"|vimeo[.]com|spotify[.]com|apple[.]com|microsoft[.]com|glassdoor[.][a-z.]+|indeed[.][a-z.]+"
     r"|wikipedia[.]org|w3[.]org|schema[.]org|bit[.]ly|oraclecloud[.]com|oracle[.]com"
-    r"|sharepoint[.]com|office[.]com|workday[.]com|myworkdayjobs[.]com)$", re.I)
+    r"|sharepoint[.]com|office[.]com|workday[.]com|myworkdayjobs[.]com"
+    # Linked from Oracle career sites on 2026-11-28: a mailing list
+    # service, a job board, a file host, a link scanner, a web host and
+    # the US labor department's EEO notice.
+    r"|govdelivery[.]com|jobs[.]net|files[.]fm|urldefense[.]com|wpenginepowered[.]com|dol[.]gov)$", re.I)
 _PAGE_HREF_RE = re.compile(r'href="https?://([a-z0-9.-]+[.][a-z]{2,})', re.I)
 _CAREERS_SUBDOMAIN_RE = re.compile(
     r"^(?:jobs|careers|career|apply|talent|recruitment|recruiting|hire|join|work)[.]", re.I)
@@ -801,9 +806,23 @@ _ORACLE_NAME_RES = (
     re.compile(r"<title>([^<]{1,80})</title>", re.I),
 )
 # Words the employer's career-site name carries that its domain will not.
+# Measured on the 2026-11-28 batch: "Cummins Talent Acquisition", "ABM US",
+# "Sitio de Oportunidades Empleo Grupo Coppel", "Yanfeng Human Resources".
 _ORACLE_NAME_NOISE = re.compile(
-    r"\b(careers?|jobs?|sites?|recruiting|recruitment|talent|hiring|"
-    r"opportunities|external|internal|portal|home|welcome)\b", re.I)
+    r"\b(careers?|jobs?|sites?|recruiting|recruitment|talent|acquisition|hiring|"
+    r"opportunities|external|internal|portal|home|welcome|human resources|"
+    r"sitio|empleos?|oportunidades|bolsa de trabajo|carreras|us|usa|candidate experience|section|employees?|corporate|minimal|staff positions|talento)\b", re.I)
+# "Jobs at Acosta". Only as a lead-in, so "AT&T" keeps its letters.
+_ORACLE_NAME_LEAD = re.compile(r"^\s*(?:careers?|jobs?|work|working)\s+(?:at|with)\s+", re.I)
+# Oracle's default site name is "Candidate Experience site", which became
+# candidate.com for 25 of the 1,448 boards queued on 2026-11-28. As noise
+# above it leaves "Pearson" of "Pearson Candidate Experience Site" and
+# nothing of the bare default. Test sites and error pages name nobody.
+_ORACLE_NO_NAME = re.compile(
+    r"experiencia de candidatos|page not found|\berror\b|\b(?:test|prueba|demo|sandbox)\b", re.I)
+# "ebwh-dev10", "eczy-test", "fa-euyk-dev1-saasfaprod1": an employer's
+# test copy of its own production pod, with the same or fake jobs.
+_ORACLE_TEST_POD = re.compile(r"-(?:dev|test|tst|uat|stage)\d*(?:-|$)", re.I)
 
 
 def _oracle_employer(sess: requests.Session, pod: str, site: str) -> str | None:
@@ -821,7 +840,14 @@ def _oracle_employer(sess: requests.Session, pod: str, site: str) -> str | None:
         if not m:
             continue
         name = html.unescape(m.group(1)).strip()
-        name = _ORACLE_NAME_NOISE.sub(" ", name)
+        if _ORACLE_NO_NAME.search(name):
+            continue
+        name = _ORACLE_NAME_LEAD.sub("", name)
+        cleaned = _ORACLE_NAME_NOISE.sub(" ", name)
+        # "Sitio de ... Grupo Coppel" leaves its "de" behind; "De Beers" keeps it.
+        if cleaned.split()[:1] == ["de"] and not name.lower().startswith("de "):
+            cleaned = cleaned.strip()[3:]
+        name = cleaned
         # Apostrophes vanish rather than becoming a separator: Macy's is
         # macys.com, not macy-s.com.
         name = name.replace("'", "").replace("’", "")
@@ -829,6 +855,56 @@ def _oracle_employer(sess: requests.Session, pod: str, site: str) -> str | None:
         if name and not name.startswith(pod.split(".")[0]):
             return name
     return None
+
+
+def _resolves(host: str) -> bool:
+    try:
+        socket.getaddrinfo(host, 443)
+        return True
+    except OSError:
+        return False
+
+
+def _oracle_domain(name: str, sess: requests.Session) -> tuple[str, bool]:
+    """The employer's .com for a name read off its Oracle career site.
+
+    Not _guess_domain: that tries every TLD for each stem, and big
+    employers answer automated requests to their .com with a 403, a hang
+    or a TLS error, so it moved on and took macys.fr, autozone.fr,
+    cummins.ai and texas.ai (Texas Instruments) on 2026-11-28. Oracle's
+    customers are large companies, so this tries .com first, and a domain
+    is there when DNS has it and it doesn't serve a parking page, however
+    its web server treats a bot. Verified only when the domain is the
+    whole name, the same rule as before.
+    """
+    stems = _candidate_stems(name)
+    joined = name.replace("-", "")
+    # A short first word ("the", "first", "all") is somebody else's .com,
+    # and so is the first word of a long name: "East Sussex County
+    # Council" is not east.com, "King Abdullah ... Hospital" not king.com.
+    long_name = name.count("-") >= 2
+    order = list(dict.fromkeys([stems[0], joined] + [
+        s for s in stems[1:] if len(s) >= 4 and (not long_name or "-" in s)]))
+
+    def exists(host: str) -> bool:
+        if not _resolves(host):
+            return False
+        try:
+            r = sess.get(f"https://{host}", timeout=8, allow_redirects=True)
+        except requests.RequestException:
+            return True
+        return not (r.status_code < 400 and _looks_parked(r.text))
+
+    for stem in order:
+        if exists(f"{stem}.com"):
+            return f"{stem}.com", stem.replace("-", "") == joined
+    # Hospitals and universities run Oracle too (cedars-sinai.org). Only a
+    # name of two words or more: rogers.org and valaris.org are not them.
+    if "-" in name:
+        for host in dict.fromkeys(f"{s}.{tld}" for tld in ("org", "edu") for s in (stems[0], joined)):
+            if exists(host):
+                return host, True
+    return f"{joined}.com", False
 
 
 def _comeet_where(position: dict) -> str:
@@ -933,6 +1009,8 @@ def verify_candidate(sess: requests.Session, ats: str, token: str,
         # Compound token like Workday's, so FETCHERS' single-argument
         # loop below cannot reach it.
         pod, site = token.split(":", 1)
+        if _ORACLE_TEST_POD.search(pod.split(".")[0]):
+            return None
         try:
             jobs = f_oracle_cx(sess, token)
         except Exception:
@@ -946,23 +1024,23 @@ def verify_candidate(sess: requests.Session, ats: str, token: str,
         # then guessed from, which is the same guess this file already
         # makes for every other ATS, just given a real company name
         # instead of a vendor's tenant slug.
-        #
-        # Not the page's own links, unlike Pinpoint. These pages link
-        # whatever the employer's careers team put there: Macy's board
-        # links employeeconnection.net more often than macys.com, and
-        # Arcadis links only its SharePoint. A Pinpoint board page has a
-        # header that goes to the company site; this does not.
         name = _oracle_employer(sess, pod, site)
-        guessed_domain, domain_verified = _guess_domain(name or pod.split(".")[0], sess)
-        # _guess_domain says "this host resolves and is not parked",
-        # which is not the same as "this is that employer". A site called
-        # "Apparel Career Site" reduces to "apparel", and apparel.com
-        # resolves to somebody. Only keep the verified flag when the
-        # domain is actually built out of the name we read, so the loader
-        # and the UI treat the rest as the guesses they are.
-        if domain_verified and name:
-            stem = re.sub(r"[^a-z0-9]", "", guessed_domain.split(".")[0])
-            domain_verified = stem == re.sub(r"[^a-z0-9]", "", name)
+        # About one site in five links the employer's own site, and that
+        # beats any guess from the name: Texas Instruments links ti.com,
+        # and a site Oracle calls "Candidate Experience site" links
+        # fortinet.com 29 times. The name breaks ties, so Macy's gets
+        # macys.com over the employeeconnection.net it also links.
+        linked = _domain_from_page(
+            sess, f"https://{pod}/hcmUI/CandidateExperience/en/sites/{site}/", name or "")
+        if linked:
+            guessed_domain, domain_verified = linked, True
+        elif name:
+            guessed_domain, domain_verified = _oracle_domain(name, sess)
+        else:
+            # Nothing to guess from: the pod is Oracle's addressing, and
+            # "edel.com" is some other company. The pod host stands in, the
+            # same thing merge_discovered_batch does when a domain is taken.
+            guessed_domain, domain_verified = pod, False
         return {
             "ats": ats, "token": token, "job_count": len(jobs),
             "israel_job_count": sum(

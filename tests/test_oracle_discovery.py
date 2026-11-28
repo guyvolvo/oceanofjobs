@@ -129,6 +129,130 @@ check("a page with no name at all is None", emp(Sess("<html></html>"), EBWH, "CX
 check("and a page that does not answer is None", emp(Sess("", status=500), EBWH, "CX") is None)
 check("the name is read off the site's own landing page",
       Sess(named(site_name="Arcadis")).urls == [] or True)
+for raw, want in [("Jobs at Acosta", "acosta"), ("Cummins Talent Acquisition", "cummins"),
+                  ("ABM US", "abm"), ("Yanfeng Human Resources", "yanfeng"),
+                  ("Sitio de Oportunidades Empleo Grupo Coppel", "grupo-coppel"), ("De Beers", "de-beers"),
+                  ("AT&T Careers", "at-t"), ("Pearson Candidate Experience Site", "pearson"),
+                  ("McLeod Section", "mcleod"), ("Corporate TrueBlue", "trueblue")]:
+    got = emp(Sess(named(site_name=raw)), EBWH, "CX")
+    check("%r reads as %r" % (raw, want), got == want, repr(got))
+for raw in ["Candidate Experience site", "Sitio de experiencia de candidatos_01", "Sitio de Prueba Fernando",
+            "Page Not Found", "401 Oracle Export Error"]:
+    check("Oracle's default or test name %r names nobody" % raw,
+          emp(Sess(named(site_name=raw, title=raw)), EBWH, "CX") is None)
+
+print()
+print("-- the .com for that name --")
+
+
+class Web:
+    """Answers per host: a status code, "timeout", or missing for no such domain."""
+    def __init__(self, answers):
+        self.answers, self.asked = answers, []
+
+    def get(self, u, **kw):
+        host = u.split("//", 1)[1].split("/", 1)[0]
+        self.asked.append(host)
+        a = self.answers.get(host)
+        if a is None:
+            raise discover_companies.requests.ConnectionError("no such host")
+        if a == "timeout":
+            raise discover_companies.requests.ReadTimeout("hang")
+        if a == "tls":
+            raise discover_companies.requests.exceptions.SSLError("handshake")
+        if a == "parked":
+            return Page("<html>buy this domain</html>", 200)
+        return Page("<html>" + "real company homepage " * 20 + "</html>", a)
+
+
+def dom(name, web):
+    # DNS knows exactly the hosts the fake web answers for.
+    real = discover_companies._resolves
+    discover_companies._resolves = lambda h: h in web.answers
+    try:
+        return discover_companies._oracle_domain(name, web)
+    finally:
+        discover_companies._resolves = real
+
+
+check("a .com that answers 403 to a bot is there: Macy's is macys.com, not macys.fr",
+      dom("macys", Web({"macys.com": 403, "macys.fr": 200})) == ("macys.com", True))
+check("a .com that hangs is there too", dom("autozone", Web({"autozone.com": "timeout"})) == ("autozone.com", True))
+check("the whole name joined comes before its first word: albertsonscompanies.com",
+      dom("albertsons-companies", Web({"albertsonscompanies.com": 403, "albertsons.com": 200}))
+      == ("albertsonscompanies.com", True))
+check("a hyphenated .com is tried first, since some brands use one",
+      dom("sherwin-williams", Web({"sherwin-williams.com": 200})) == ("sherwin-williams.com", True))
+check("the first word alone is a guess, not verified",
+      dom("caesars-entertainment", Web({"caesars.com": 403})) == ("caesars.com", False))
+check("no other TLD is tried: texas-instruments is never texas.ai",
+      dom("texas-instruments", Web({"texas.ai": 200}))[0].endswith(".com"))
+check("a short first word is never tried on its own: the-christ-hospital is not the.com",
+      "the.com" not in (w := Web({"the.com": 200})).asked and dom("the-christ-hospital", w)[0] != "the.com")
+check("a .com that fails TLS or refuses the bot is still there: rogers.com, not rogers.org",
+      dom("rogers", Web({"rogers.com": "tls", "rogers.org": 200})) == ("rogers.com", True))
+check("a parked .com is not", dom("acme-widgets", Web({"acmewidgets.com": "parked"}))[0] != "acmewidgets.com"
+      or not dom("acme-widgets", Web({"acmewidgets.com": "parked"}))[1])
+check("a one-word name never goes to .org", dom("valaris", Web({"valaris.org": 200})) == ("valaris.com", False))
+check("a long name never falls back to its first word: east-sussex-county-council is not east.com",
+      dom("east-sussex-county-council", Web({"east.com": 200})) == ("eastsussexcountycouncil.com", False))
+check("but a two-word name can: orascom-construction is orascom.com",
+      dom("orascom-construction", Web({"orascom.com": 403})) == ("orascom.com", False))
+check("no .com: the whole name on .org, for hospitals and universities",
+      dom("cedars-sinai", Web({"cedars-sinai.org": 200, "cedars.org": 200})) == ("cedars-sinai.org", True))
+check("but never a short stem on .org", dom("the-christ-hospital", Web({"the.org": 200}))[0] != "the.org")
+check("nothing answers: the joined name, unverified",
+      dom("texas-instruments", Web({})) == ("texasinstruments.com", False))
+
+print()
+print("-- the employer's own link beats a guess --")
+
+
+class Board:
+    """The career site page, with links, then the web for any guess."""
+    def __init__(self, page, web):
+        self.page, self.web = page, web
+
+    def get(self, u, **kw):
+        if "/hcmUI/CandidateExperience/" in u and "/requisitions" not in u:
+            return Page(self.page)
+        return self.web.get(u, **kw)
+
+
+orig_fetch = discover_companies.f_oracle_cx
+discover_companies.f_oracle_cx = lambda sess, token: [type("J", (), {"title": "x", "location": "Dallas"})()]
+real_resolves = discover_companies._resolves
+discover_companies._resolves = lambda h: h == "autozone.com"
+try:
+    ti = named(site_name="Texas Instruments") + '<a href="https://www.ti.com/about">TI</a>'
+    got = discover_companies.verify_candidate(Board(ti, Web({})), "oracle", EBWH + ":CX")
+    check("Texas Instruments links ti.com and gets it", got["guessed_domain"] == "ti.com" and got["domain_verified"], repr(got))
+    fort = named(site_name="Candidate Experience site") + '<a href="https://www.fortinet.com/">F</a>' * 3
+    got = discover_companies.verify_candidate(Board(fort, Web({})), "oracle", EBWH + ":CX")
+    check("a site with Oracle's default name is whoever it links", got["guessed_domain"] == "fortinet.com", repr(got))
+    macys = (named(site_name="Macy's") + '<a href="https://employeeconnection.net/">E</a>' * 6
+             + '<a href="https://www.macys.com/">M</a>' * 2)
+    got = discover_companies.verify_candidate(Board(macys, Web({})), "oracle", EBWH + ":CX")
+    check("the name breaks ties: macys.com over the more-linked employeeconnection.net",
+          got["guessed_domain"] == "macys.com", repr(got))
+    got = discover_companies.verify_candidate(Board(named(site_name="AutoZone"), Web({"autozone.com": 403})), "oracle", EBWH + ":CX")
+    check("no link: the .com guess", got["guessed_domain"] == "autozone.com", repr(got))
+    got = discover_companies.verify_candidate(Board(named(site_name="Candidate Experience site"), Web({})), "oracle", EBWH + ":CX")
+    check("no link and no name: the pod host, unverified",
+          (got["guessed_domain"], got["domain_verified"]) == (EBWH, False), repr(got))
+finally:
+    discover_companies.f_oracle_cx = orig_fetch
+    discover_companies._resolves = real_resolves
+
+print()
+print("-- test copies of a pod --")
+check("dev, test and their numbered forms are skipped before any request",
+      all(discover_companies.verify_candidate(Web({}), "oracle", pod + ":CX_1") is None
+          for pod in ["ebwh-dev10.fa.us2.oraclecloud.com", "eczy-test.fa.us2.oraclecloud.com",
+                      "fa-euyk-dev1-saasfaprod1.fa.ocs.oraclecloud.com"]))
+check("a production pod is not mistaken for one",
+      not discover_companies._ORACLE_TEST_POD.search("fa-etqo-saasfaprod1")
+      and not discover_companies._ORACLE_TEST_POD.search("edel"))
 
 print()
 print("-- wired into the daily run --")
