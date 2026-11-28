@@ -27810,3 +27810,10 @@ assurity.de
 terrafirma.org
 vadella.co.uk
 thoughtlogic.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+idtus.com
+trowers.com
+nen.org
+calljustice.com
+pyrotek.com
