@@ -30688,5 +30688,15 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-11-28"
+ },
+ {
+  "domain": "connexuscu.com",
+  "tenant": "connexuscu",
+  "wd": "wd1",
+  "site": "ConnexusCareers",
+  "jobs_seen": 7,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-28"
  }
 ]

@@ -27849,3 +27849,15 @@ capellaspace.com
 verne.ai
 protocol.com
 climate-finance.de
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+intelligence-security.com
+leighton.com
+ruttermills.com
+lunar.ai
+atalanta.com
+hifi.com
+o.co
+jerseypost.com
+armira.com
+adeptid.com
