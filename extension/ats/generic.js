@@ -856,12 +856,21 @@
   // A confirmation, in a few languages. Counted, since a posting can say
   // "thank you for your interest" before anything is sent.
   const SENT = /thank(s| you)( so much)? for (applying|your application|your interest|submitting)|application (was |has been )?(successfully )?(received|submitted|sent)|we('ve| have) received your application|we.?ll be in touch|vielen dank für ihre bewerbung|ihre bewerbung (wurde|ist) (erfolgreich )?(eingegangen|versendet|übermittelt|gesendet)|bedankt voor (je|uw) sollicitatie|(je|uw) sollicitatie is (verzonden|ontvangen)|merci (pour|de) votre candidature|votre candidature a (bien )?été (envoyée|reçue|transmise)|gracias por (tu|su) (postulación|candidatura|solicitud)|(tu|su) (candidatura|solicitud|postulación) (ha sido|fue) (enviada|recibida)|תודה על (פנייתך|הגשת|מועמדותך|ההגשה)|מועמדותך (נשלחה|התקבלה)|קורות החיים (נשלחו|התקבלו)/giu;
-  const sentCount = (text) => (String(text || '').match(SENT) || []).length;
+  // strict (an automatic run): "thank you for your interest" and "we'll be
+  // in touch" alone are also what a closed posting says, so they don't count.
+  const WEAK = /thank(s| you)( so much)? for your interest|we.?ll be in touch/giu;
+  const count = (re, text) => (String(text || '').match(re) || []).length;
+  const sentCount = (text, strict = false) => count(SENT, text) - (strict ? count(WEAK, text) : 0);
+  // Said next to a thank-you when the site didn't take it: the job closed,
+  // or an error. That one is unconfirmed, never Submitted.
+  const NOT_SENT = /no longer (accepting|available|open)|(position|job|role|posting) (has been |is )?(closed|filled)|unfortunately|already applied|an error|went wrong|try again/gi;
+  const notSentCount = (text) => count(NOT_SENT, text);
   // A human check refusing the click: "session verification failed due to
   // a human check error" (Comeet, 2026-10-20).
   const REFUSED = /human check|verification failed|captcha (error|failed)|(confirm|verify) (that )?you('re| are) (a )?human|are you a robot/gi;
   const refusedCount = (text) => (String(text || '').match(REFUSED) || []).length;
-  const SENT_URL = /thank|success|confirm|submitted|applied/i;
+  // Not "confirm": a wizard's review step ("/confirm") still needs a click.
+  const SENT_URL = /thank|success|submitted|applied/i;
 
   // Presses submitButton(); what it returns is what outcome() compares with.
   function submit() {
@@ -872,7 +881,9 @@
     // The browser itself holds back a form with an empty required field.
     const checked = b.type === 'submit' && b.form && !b.form.noValidate && !b.formNoValidate;
     const held = checked ? [...b.form.querySelectorAll(':invalid')].filter((el) => el.matches(CONTROLS) && usable(el)).map((el) => tidy(labelOf(el, b.form))) : [];
-    const before = { url: doc.defaultView.location.href, sent: sentCount(doc.body.innerText), refused: refusedCount(doc.body.innerText), errors: fieldErrors(f), held };
+    const text = doc.body.innerText;
+    const before = { url: doc.defaultView.location.href, sent: sentCount(text), strong: sentCount(text, true), notSent: notSentCount(text),
+      refused: refusedCount(text), errors: fieldErrors(f), held };
     b.click();
     return before;
   }
@@ -908,9 +919,11 @@
       const doc = f ? f.ownerDocument : document;
       const href = doc.defaultView.location.href;
       const u = new URL(href);
-      if (before.url && href !== before.url && SENT_URL.test(u.pathname + u.hash)) return 'submitted';
-      if (sentCount(doc.body ? doc.body.innerText : '') > (before.sent || 0)) return 'submitted';
-      if (refusedCount(doc.body ? doc.body.innerText : '') > (before.refused || 0)) return { failed: 'captcha: human check refused the click' };
+      const text = doc.body ? doc.body.innerText : '';
+      const said = (before.url && href !== before.url && SENT_URL.test(u.pathname + u.hash))
+        || (strict ? sentCount(text, true) > (before.strong ?? before.sent ?? 0) : sentCount(text) > (before.sent || 0));
+      if (said) return notSentCount(text) > (before.notSent || 0) ? { failed: 'unconfirmed: the site may not have taken the application' } : 'submitted';
+      if (refusedCount(text) > (before.refused || 0)) return { failed: 'captcha: human check refused the click' };
       // A form can hide while it sends and come back; a sent one stays gone.
       const there = f && f.isConnected && shown(f);
       if (f && !there) {
@@ -989,5 +1002,5 @@
   const evidenceOf = (box) => { const f = box || markedForm() || findForm(); return f ? evidence(f) : null; };
   root.oojAts.generic = { matches, onSite, read, fill, submit, outcome, formHere, postingHere, submitButton, submitInfo, next, nextOutcome, wall, watchSend, sentHere,
     evidence: evidenceOf };
-  if (typeof module === 'object' && module.exports) module.exports = { buttonKind, sentCount, contactOnly, weigh };
+  if (typeof module === 'object' && module.exports) module.exports = { buttonKind, sentCount, notSentCount, contactOnly, weigh };
 })(globalThis);

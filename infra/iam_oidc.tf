@@ -25,6 +25,37 @@ locals {
   github_oidc_sub   = "repo:${local.github_owner_name}@${var.github_owner_id}/${local.github_repo_name}@${var.github_repo_id}:ref:refs/heads/${var.github_deploy_branch}"
 }
 
+# Permissions boundary on every role infra-deploy creates or edits: the
+# most any of them can ever do, whatever their own policy says. Covers the
+# actions the roles in this directory use. No iam, so no role can grant
+# itself more. infra-deploy itself has none and is edited only locally.
+resource "aws_iam_policy" "role_boundary" {
+  name = "${var.project_name}-role-boundary"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ProjectServices"
+        Effect = "Allow"
+        Action = ["s3:*", "dynamodb:*", "logs:*", "cloudwatch:*", "ses:SendEmail", "ses:SendRawEmail",
+          "ssm:GetParameter", "ssm:SendCommand", "ssm:GetCommandInvocation", "ssm:ListCommandInvocations",
+          "ssm:ListCommands", "kms:Decrypt", "cognito-idp:AdminGetUser", "cognito-idp:AdminCreateUser",
+          "cognito-idp:AdminSetUserPassword", "cognito-idp:AdminInitiateAuth", "cognito-idp:AdminRespondToAuthChallenge",
+          "cognito-idp:ListUserPools", "cognito-idp:ListUserPoolClients", "lambda:UpdateFunctionCode",
+          "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:PublishVersion",
+        "cloudfront:CreateInvalidation", "ec2:DescribeRegions", "tag:GetResources"]
+        Resource = "*"
+      },
+      {
+        Sid      = "NoAccountControl"
+        Effect   = "Deny"
+        Action   = ["iam:*", "organizations:*", "account:*", "sts:AssumeRole"]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
 # infra-deploy: used by deploy-infra.yml (terraform plan/apply)
 
 resource "aws_iam_role" "infra_deploy" {
@@ -121,12 +152,44 @@ resource "aws_iam_role_policy" "infra_deploy" {
         Resource = "*"
       },
       {
-        Sid    = "ManageIamForLambda"
+        Sid    = "ReadIamForLambda"
         Effect = "Allow"
-        Action = ["iam:GetRole", "iam:CreateRole", "iam:DeleteRole", "iam:PutRolePolicy",
-          "iam:GetRolePolicy", "iam:DeleteRolePolicy", "iam:PassRole", "iam:TagRole",
-        "iam:ListRolePolicies", "iam:ListAttachedRolePolicies"]
+        Action = ["iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies",
+        "iam:PassRole", "iam:TagRole", "iam:DeleteRole"]
         Resource = "arn:aws:iam::*:role/${var.project_name}-*"
+      },
+      {
+        # Role writes only on roles that carry the boundary below, so a
+        # merge can't grant a role more than the boundary allows.
+        Sid    = "WriteIamWithBoundary"
+        Effect = "Allow"
+        Action = ["iam:CreateRole", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy", "iam:PutRolePermissionsBoundary"]
+        Resource  = "arn:aws:iam::*:role/${var.project_name}-*"
+        Condition = { StringEquals = { "iam:PermissionsBoundary" = aws_iam_policy.role_boundary.arn } }
+      },
+      {
+        Sid      = "ReadRoleBoundary"
+        Effect   = "Allow"
+        Action   = ["iam:GetPolicy", "iam:GetPolicyVersion", "iam:ListPolicyVersions"]
+        Resource = aws_iam_policy.role_boundary.arn
+      },
+      {
+        # This role's own grant and the boundary change only by a local
+        # apply with admin credentials.
+        Sid    = "DenySelfAndBoundaryEdits"
+        Effect = "Deny"
+        Action = ["iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:AttachRolePolicy", "iam:DetachRolePolicy",
+          "iam:PutRolePermissionsBoundary", "iam:DeleteRolePermissionsBoundary", "iam:UpdateAssumeRolePolicy",
+          "iam:DeleteRole", "iam:CreatePolicyVersion", "iam:DeletePolicyVersion", "iam:SetDefaultPolicyVersion",
+        "iam:DeletePolicy"]
+        Resource = [aws_iam_role.infra_deploy.arn, aws_iam_policy.role_boundary.arn]
+      },
+      {
+        Sid      = "NoBoundaryRemoval"
+        Effect   = "Deny"
+        Action   = ["iam:DeleteRolePermissionsBoundary"]
+        Resource = "*"
       },
       {
         Sid    = "ManageOidcProvider"
@@ -171,9 +234,14 @@ resource "aws_iam_role_policy" "infra_deploy" {
         # be scoped down to one specific pool the way the Lambda/DynamoDB
         # statements above are -- region + account is the narrowest this
         # can get before the pool exists.
-        Sid      = "ManageCognito"
-        Effect   = "Allow"
-        Action   = ["cognito-idp:*"]
+        Sid    = "ManageCognito"
+        Effect = "Allow"
+        # No Admin* or ListUsers: the deploy role manages the pool, never its users.
+        Action = ["cognito-idp:Describe*", "cognito-idp:Get*", "cognito-idp:ListTagsForResource",
+          "cognito-idp:TagResource", "cognito-idp:UntagResource", "cognito-idp:CreateUserPool",
+          "cognito-idp:UpdateUserPool", "cognito-idp:DeleteUserPool", "cognito-idp:SetUserPoolMfaConfig",
+          "cognito-idp:CreateUserPoolClient", "cognito-idp:UpdateUserPoolClient", "cognito-idp:DeleteUserPoolClient",
+        "cognito-idp:CreateIdentityProvider", "cognito-idp:UpdateIdentityProvider", "cognito-idp:DeleteIdentityProvider"]
         Resource = "arn:aws:cognito-idp:${var.aws_region}:*:userpool/*"
       },
       {
@@ -186,10 +254,12 @@ resource "aws_iam_role_policy" "infra_deploy" {
         Resource = "*"
       },
       {
-        Sid      = "ManageSes"
-        Effect   = "Allow"
-        Action   = ["ses:*", "sesv2:*"]
-        Resource = "*" # identity/DKIM/MAIL FROM verification state isn't consistently ARN-scopable across the v1/v2 API split this project's resources straddle
+        Sid    = "ManageSes"
+        Effect = "Allow"
+        # ses.tf's identities, DKIM and MAIL FROM (all SES v1). No Send*.
+        Action = ["ses:Get*", "ses:List*", "ses:Describe*", "ses:VerifyDomainIdentity", "ses:VerifyDomainDkim",
+        "ses:SetIdentityMailFromDomain", "ses:DeleteIdentity"]
+        Resource = "*"
       }
     ]
   })
@@ -198,7 +268,8 @@ resource "aws_iam_role_policy" "infra_deploy" {
 # data-deploy: used by both scrape workflows. jobs.db/known.json only, nothing else.
 
 resource "aws_iam_role" "data_deploy" {
-  name = "${var.project_name}-data-deploy"
+  name                 = "${var.project_name}-data-deploy"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -286,7 +357,8 @@ resource "aws_iam_role_policy" "data_deploy" {
 # api-deploy: used by deploy-api.yml. Update Lambda code, nothing else.
 
 resource "aws_iam_role" "api_deploy" {
-  name = "${var.project_name}-api-deploy"
+  name                 = "${var.project_name}-api-deploy"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -332,7 +404,8 @@ resource "aws_iam_role_policy" "api_deploy" {
 # a command id is only meaningful to whoever created it.
 
 resource "aws_iam_role" "box_deploy" {
-  name = "${var.project_name}-box-deploy"
+  name                 = "${var.project_name}-box-deploy"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -377,7 +450,8 @@ resource "aws_iam_role_policy" "box_deploy" {
 # nothing else.
 
 resource "aws_iam_role" "scrape_lambda_deploy" {
-  name = "${var.project_name}-scrape-lambda-deploy"
+  name                 = "${var.project_name}-scrape-lambda-deploy"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -410,7 +484,8 @@ resource "aws_iam_role_policy" "scrape_lambda_deploy" {
 # Update the github-auth Lambda's code, nothing else.
 
 resource "aws_iam_role" "github_auth_lambda_deploy" {
-  name = "${var.project_name}-github-auth-lambda-deploy"
+  name                 = "${var.project_name}-github-auth-lambda-deploy"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -443,7 +518,8 @@ resource "aws_iam_role_policy" "github_auth_lambda_deploy" {
 # frontend bucket, invalidate this one distribution. Nothing else.
 
 resource "aws_iam_role" "frontend_deploy" {
-  name = "${var.project_name}-frontend-deploy"
+  name                 = "${var.project_name}-frontend-deploy"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

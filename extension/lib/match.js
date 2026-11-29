@@ -339,18 +339,22 @@
 
   // Consent, terms and privacy wording, in English and Hebrew.
   // "certify", not "certif": "Do you hold a PMP certification?" is a question about the applicant.
-  const isStatement = (text) => /privacy|policy|acknowledg|consent|terms|\bcertify\b|agree|attest|\bi (hereby )?confirm\b|confirm that (the |all )?(information|details|above|statements?)\b|מדיניות|פרטיות|מאשר|מסכים|תנאי/i.test(text);
+  const isStatement = (text) => /privacy|policy|acknowledg|consent|terms|\bcertify\b|agree|attest|\bi understand\b|\bi have read\b|confirm (that )?(i have read|(the |all |my )?(information|details|above|statements?|answers))\b|מדיניות|פרטיות|מאשר|מסכים|תנאי/i.test(text);
 
   // What a required box or agreement gets so the form can be sent, or
-  // undefined. A lone box, or a group of one ("I agree"), is ticked: the
-  // form won't go without it. A required yes/no agreement is answered Yes,
+  // undefined. A lone box, or a group of one ("I agree"), is ticked when it
+  // is a consent statement: a box that claims a fact ("I am authorized to
+  // work in the US", "I have 5+ years of React") stays for the profile or
+  // the user. A required yes/no agreement is answered Yes,
   // except an opt-in to marketing or a talent pool, which is answered No:
   // either answer lets it through.
   const OPT_IN = /newsletter|marketing|talent (pool|community|network)|future (opportunit|role|position|vacanc|job)|other (role|position|opportunit|job)|keep (me|my|your)|job alerts?|updates|promotional|text messages|sms/i;
   function mustAnswer(field) {
     const options = field.options || [];
     if (!field.required || isEeo(field)) return undefined;
-    if (field.type === 'checkbox' && options.length <= 1) return options[0] || 'Yes';
+    if (field.type === 'checkbox' && options.length <= 1) {
+      return isStatement([field.label, ...options].join(' ')) && !OPT_IN.test(field.label) ? (options[0] || 'Yes') : undefined;
+    }
     const yesNo = options.length === 2 && pickOption(options, 'Yes') >= 0 && pickOption(options, 'No') >= 0;
     if (yesNo && isStatement(field.label)) return OPT_IN.test(field.label) ? 'No' : 'Yes';
     return undefined;

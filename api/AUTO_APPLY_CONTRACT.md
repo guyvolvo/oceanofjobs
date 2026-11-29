@@ -99,7 +99,7 @@ reserved. A later report, a delayed settle or a time zone change never
 moves the charge to another period.
 
 R14. **Limits.**
-- Free: 30 per calendar month. Basic: 100 per calendar month. Pro: 50 per
+- Free: 10 per calendar month. Basic: 100 per calendar month. Pro: 50 per
   day and no monthly limit.
 - The user's own daily maximum (Settings, optional) applies on every plan,
   on top of the plan's limit.
@@ -112,7 +112,9 @@ R14. **Limits.**
   below zero.
 
 R15. **AI answers are not applications.** They have their own monthly
-meter, counted only when an answer is produced. A job waiting on a question
+meter, counted only when an answer is produced. Model calls, refused ones
+too, have a separate monthly cap of 3 times the plan's answers, because a
+refusal still spends the service's daily budget. A job waiting on a question
 is paused as Needs input, so no generation runs again until the user
 answers.
 

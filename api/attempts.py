@@ -25,6 +25,7 @@ racing request can't charge, release or refund twice.
 
 import hashlib
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -208,15 +209,20 @@ class Attempts:
     def _transact(self, items: list[dict]) -> list[str] | None:
         """Runs the writes (plain Python values: the table's client
         converts them to DynamoDB types itself); on a failed condition returns each item's
-        cancellation code ("None" for those that weren't the cause)."""
-        try:
-            self.client.transact_write_items(TransactItems=items)
-            return None
-        except ClientError as e:
-            if e.response["Error"]["Code"] != "TransactionCanceledException":
-                raise
-            reasons = e.response.get("CancellationReasons") or []
-            return [r.get("Code", "None") for r in reasons] or ["Unknown"]
+        cancellation code ("None" for those that weren't the cause).
+        A clash with another transaction on the same rows wrote nothing,
+        so it is tried again, up to three times in all."""
+        for tries in range(3):
+            try:
+                self.client.transact_write_items(TransactItems=items)
+                return None
+            except ClientError as e:
+                if e.response["Error"]["Code"] != "TransactionCanceledException":
+                    raise
+                reasons = [r.get("Code", "None") for r in e.response.get("CancellationReasons") or []] or ["Unknown"]
+            if "TransactionConflict" not in reasons or "ConditionalCheckFailed" in reasons or tries == 2:
+                return reasons
+            time.sleep(0.05 * (tries + 1))
 
     def _ledger_update(self, user_id: str, alert_id: str, held: int, charged: int, limit: int | None = None,
                        disputes: int = 0, dispute_cap: int | None = None) -> dict:

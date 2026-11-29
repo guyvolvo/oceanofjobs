@@ -80,11 +80,14 @@ jobs:
           aws s3 cp "s3://${{ vars.DATA_BUCKET }}/company-logos.json" company-logos.json || true
 
       - name: Resolve logos
+        # Through env, never spliced into the script: an input is text, not shell.
+        env:
+          LIMIT: ${{ github.event.inputs.limit || '0' }}
         run: |
           python resolve_company_logos.py \
             --known known.json \
             --out company-logos.json \
-            --limit ${{ github.event.inputs.limit || '0' }} \
+            --limit "$LIMIT" \
             ${{ github.event.inputs.refresh == 'true' && '--refresh' || '' }}
 
       - name: Re-assume AWS credentials (the resolve above outlives them)

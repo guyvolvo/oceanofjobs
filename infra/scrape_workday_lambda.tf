@@ -13,7 +13,8 @@ data "archive_file" "scrape_workday" {
 }
 
 resource "aws_iam_role" "scrape_workday_lambda" {
-  name = "${var.project_name}-scrape-workday-lambda"
+  name                 = "${var.project_name}-scrape-workday-lambda"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

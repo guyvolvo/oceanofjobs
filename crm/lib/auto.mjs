@@ -143,7 +143,8 @@ const post = (url, payload) => fetch(url, { method: "POST", headers: { "Content-
 async function step(env, a, { contact: c, vars: v, flow, test }) {
   const plainText = (s) => fill(s, v);
   if (a.type === "email") {
-    if (!c || !c.email || (a.subscribers && !c.newsletter)) return "skipped";
+    // Only members get mail: an address without an account came from outside (the contact form) and is unverified.
+    if (!c || !c.email || (!c.id && !test) || (a.subscribers && !c.newsletter)) return "skipped";
     await sesSend(env, await message(env, { to: test ? env.OWNER_EMAIL : c.email, userId: c.id || "x", subject: (test ? "[Test] " : "") + fill(a.subject, v),
       md: fill(a.body, v), kind: a.subscribers ? "newsletter" : "account", image: a.image }));
   } else if (a.type === "notify") {
@@ -209,6 +210,8 @@ export async function runLogged(env, flow, contact, v, opts = {}) {
   }
 }
 
+const hasConditions = (c) => !!c && Object.values(c).some((v) => (Array.isArray(v) ? v.length : v !== undefined && v !== null && v !== ""));
+
 const enabledFlows = async (env) => (await S.list(env, "flow", { newest: false })).filter((f) => f.enabled && byId[f.trigger] && Array.isArray(f.actions));
 
 // An event the CRM saw happen: runs the matching flows now. A key makes it
@@ -219,7 +222,8 @@ export async function fire(env, trigger, contact, extra = {}, { key = "", flows 
   let n = 0;
   for (const f of (flows || await enabledFlows(env)).filter((x) => x.trigger === trigger)) {
     if (trigger === "tag_added" && f.tag !== extra.tag) continue;
-    if (contact && contact.id && !S.matches(contact, f.conditions || {})) continue;
+    // Someone without an account matches no conditions, only a flow that has none.
+    if (contact && !(contact.id ? S.matches(contact, f.conditions || {}) : !hasConditions(f.conditions))) continue;
     if (key) {
       try { await S.put(env, { pk: "flow-done", sk: `${f.sk}#${contact ? contact.id : ""}#${key}`, at: S.now() }, true); }
       catch (e) { if (e.type && e.type.includes("ConditionalCheckFailed")) continue; throw e; }
@@ -238,11 +242,13 @@ export async function run(env, { now = Date.now(), log = console.log } = {}) {
   if (env.SENDING !== "on") return { ran: 0, paused: true };
   const flows = await enabledFlows(env);
   if (!flows.length) return { ran: 0 };
-  const [{ contacts }, done, counts, pending] = await Promise.all([S.contacts(env, { fresh: true }),
+  const [{ contacts, complete }, done, counts, pending] = await Promise.all([S.contacts(env, { fresh: true }),
     all(env, "Query", { TableName: env.CRM_TABLE, KeyConditionExpression: "pk = :p", ExpressionAttributeValues: { ":p": { S: "flow-done" } },
       ProjectionExpression: "#k", ExpressionAttributeNames: { "#k": "sk" } }, 10),
     S.waitlistCounts(env),
     S.list(env, "flow-pending", { newest: false, limit: MAX_RUNS })]);
+  // A cut-short member list reads as "hasn't done it yet" for the members it left out.
+  if (!complete) { log("automatic emails skipped: the member list didn't load in full"); return { ran: 0, incomplete: true }; }
   let ran = 0;
   // Flows waiting out a Wait step, oldest due first.
   for (const p of pending) {

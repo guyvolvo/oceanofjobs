@@ -114,11 +114,20 @@ async function flushOutbox() {
   try {
     const { outbox = [] } = await chrome.storage.local.get('outbox');
     const left = [];
+    // An attempt's reports go in order: a "sent" sent before its "filled"
+    // landed would be refused as not_found and dropped, and the job never locked.
+    const waiting = new Set();
+    const idOf = (i) => (i.body && i.body.attempt_id) || (String(i.path).match(/\/attempts\/([^/]+)\//) || [])[1];
     for (const item of outbox) {
+      const id = idOf(item);
+      if (id && waiting.has(id)) { left.push(item); continue; }
       const r = await attemptCall(item.path, item.body, 1);
       // Acknowledged, or refused for good (already settled, expired, no such
       // attempt): either way, sending it again can't change anything.
-      if (r.transient) left.push(item);
+      if (r.transient) {
+        left.push(item);
+        if (id) waiting.add(id);
+      }
     }
     // Reports added while this ran are kept too.
     const sent = new Set(outbox.filter((i) => !left.includes(i)).map((i) => JSON.stringify(i)));
@@ -137,25 +146,38 @@ async function flushOutbox() {
 // Attempts this browser has started and not yet reported, so a crash or
 // restart can be reported on the next start: past the Submit gate it is
 // Submission unconfirmed (the click may have happened), before it a release.
-function track(attemptId, phase) {
+// extra.run marks an automatic run's attempt: no run can still hold one
+// when the next run starts, so that run reports it (a worker Chrome stopped).
+function track(attemptId, phase, extra = {}) {
   return serial(async () => {
     const { inflight = {} } = await chrome.storage.local.get('inflight');
-    if (phase) inflight[attemptId] = { phase, at: new Date().toISOString() };
+    if (phase) inflight[attemptId] = { ...inflight[attemptId], ...extra, phase, at: new Date().toISOString() };
     else delete inflight[attemptId];
     await chrome.storage.local.set({ inflight });
   });
 }
 
+// In the outbox before it leaves inflight: a stop in between reports it twice
+// (the server takes the first), never not at all.
 async function settle(attemptId, outcome, reason = '', questions) {
-  await track(attemptId, null);
   const body = { outcome, reason: oojMatch.reasonText(reason) };
   if (questions) body.questions = questions;
   await sendDurable(`/me/apply/attempts/${attemptId}/settle`, body);
+  await track(attemptId, null);
 }
 
-async function recoverInflight() {
+// runs: only a past run's attempts, at the start of the next run, and the
+// hidden tab it left open.
+async function recoverInflight(runs = false) {
   const { inflight = {} } = await chrome.storage.local.get('inflight');
-  for (const [id, { phase }] of Object.entries(inflight)) {
+  for (const [id, { phase, run }] of Object.entries(inflight)) {
+    if (runs && !run) continue;
+    if (runs) {
+      const key = 'runtab:' + id;
+      const tabId = (await chrome.storage.session.get(key))[key];
+      if (tabId) chrome.tabs.remove(tabId).catch(() => {});
+      await chrome.storage.session.remove(key);
+    }
     if (phase === 'started') await settle(id, 'unconfirmed', 'The browser closed while the application was being submitted.');
     else await settle(id, 'failed', 'The browser closed before the application was submitted.');
   }
@@ -605,8 +627,9 @@ async function walkPages(tabId, frameId, page, fillPage) {
   }
 }
 
-// One job, start to finish: 'submitted', 'skipped', 'failed', 'captcha'
-// or 'limit' (the plan has no credits left, nothing was claimed).
+// One job, start to finish: 'submitted', 'skipped', 'failed', 'captcha',
+// 'limit' (the plan has no credits left, nothing was claimed) or 'taken'
+// (another attempt holds the job; it stays queued for a later run).
 async function applyTo(job, ctx) {
   const ats = globalThis.oojAts[job.ats];
   const general = generalRun(job);
@@ -618,15 +641,16 @@ async function applyTo(job, ctx) {
   // settles the attempt; before the gate that always releases the credit.
   const held = await reserve(job);
   if (held.limit) return 'limit';
-  if (held.taken) {
-    await report(job.id, 'skipped', 'already applied');
-    return 'skipped';
-  }
+  // Held by an attempt still open, perhaps one a stopped worker left: not
+  // applied, so not reported as applied. A job applied before is screened out.
+  if (held.taken) return 'taken';
   if (!held.attemptId) return 'failed';
   const id = held.attemptId;
+  await track(id, 'reserved', { run: true });
   let clicked = false;
   const state = { clicked: false };
   const tab = await chrome.tabs.create({ url: !general && ats.formUrl ? ats.formUrl(job.url) : job.url, active: false });
+  await chrome.storage.session.set({ ['runtab:' + id]: tab.id });
   try {
     if (!(await waitForLoad(tab.id))) {
       await settle(id, 'failed', 'page did not load');
@@ -696,6 +720,7 @@ async function applyTo(job, ctx) {
     return clicked ? 'unconfirmed' : 'failed';
   } finally {
     chrome.tabs.remove(tab.id).catch(() => {});
+    chrome.storage.session.remove('runtab:' + id);
   }
 }
 
@@ -730,7 +755,7 @@ let running = false;
 // that is a copy, refreshed from the account here (syncStorage), and
 // every change made in Settings goes to both.
 async function storageState() {
-  const local = await chrome.storage.local.get(['token', 'authError', 'cv', 'cvSavedAt', 'cvLink', 'workday', 'ai', 'storageMode']);
+  const local = await chrome.storage.local.get(['token', 'authError', 'cv', 'cvSavedAt', 'cvLink', 'workday', 'ai', 'storageMode', 'storageOther']);
   let view = null;
   if (local.token && !local.authError) view = await api('/me/storage').catch((e) => ({ error: e.status || 0 }));
   return {
@@ -741,19 +766,24 @@ async function storageState() {
     cvLink: local.cvLink || null,
     workday: !!(local.workday && local.workday.password),
     ai: local.ai ? { provider: local.ai.provider, model: local.ai.model || '' } : null,
+    other: !!local.storageOther,
   };
 }
 
 async function syncStorage() {
   const view = await api('/me/storage');
   const { storageMode: before, storageUser } = await chrome.storage.local.get(['storageMode', 'storageUser']);
-  // storageUser: the account this browser's CV and secrets belong to. That
-  // is the first account it synced with, then the one "account" mode keeps
-  // in step with. A token another script on the site planted is a different
-  // account, and nothing saved here goes up to it.
+  // storageUser: the account this browser's CV and secrets belong to, the
+  // first one it synced with. It moves only when the user says so in
+  // Settings (adoptStorage): a token another script on the site planted is
+  // a different account, and nothing goes up to it or comes down from it.
   const owner = storageUser || view.user;
-  const next = view.mode === 'account' && before === 'account' ? view.user : owner;
-  await chrome.storage.local.set({ storageMode: view.mode, ...(next ? { storageUser: next } : {}) });
+  if (view.user && owner && view.user !== owner) {
+    await chrome.storage.local.set({ storageOther: view.user });
+    return view;
+  }
+  await chrome.storage.local.remove('storageOther');
+  await chrome.storage.local.set({ storageMode: view.mode, ...(owner ? { storageUser: owner } : {}) });
   if (view.mode !== 'account') return view;
   if (before !== 'account' && view.user && view.user === owner) {
     // Chosen elsewhere (a CV uploaded on the website, another computer):
@@ -793,7 +823,37 @@ async function syncStorage() {
 // holds goes up, then the account is the copy every browser reads.
 // To this computer: the account's copy comes down first, then the
 // account deletes it.
+const OTHER_ACCOUNT = "Another account is connected. Choose whether to use this browser's files with it first.";
+
+// Account mode, and the connected token is this browser's own account.
+async function ownAccount() {
+  const { storageMode, storageUser } = await chrome.storage.local.get(['storageMode', 'storageUser']);
+  if (storageMode !== 'account') return false;
+  const view = await api('/me/storage');
+  if (!storageUser || view.user === storageUser) return true;
+  await chrome.storage.local.set({ storageOther: view.user });
+  return false;
+}
+
+// "Use them with this account" in Settings: the connected account becomes
+// the owner, and this browser's files go up to it as on a first sync.
+async function adoptStorage() {
+  const { storageOther } = await chrome.storage.local.get('storageOther');
+  if (storageOther) {
+    await chrome.storage.local.set({ storageUser: storageOther, storageMode: 'local' });
+    await chrome.storage.local.remove('storageOther');
+    await syncStorage();
+  }
+  return storageState();
+}
+
 async function setStorageMode(mode, consent) {
+  const { storageUser, storageOther } = await chrome.storage.local.get(['storageUser', 'storageOther']);
+  const view = await api('/me/storage');
+  if (storageOther || (storageUser && view.user && view.user !== storageUser)) {
+    await chrome.storage.local.set({ storageOther: view.user });
+    return { error: OTHER_ACCOUNT };
+  }
   if (mode === 'account') {
     await api('/me/storage', { method: 'PUT', body: { mode: 'account', consent: consent === true } });
     const local = await chrome.storage.local.get(['cv', 'workday', 'ai']);
@@ -814,13 +874,13 @@ async function setStorageMode(mode, consent) {
 }
 
 async function saveCv(cv, savedAt = new Date().toISOString()) {
-  const { storageMode } = await chrome.storage.local.get('storageMode');
+  const mine = await ownAccount();
   if (!cv) {
-    if (storageMode === 'account') await api('/me/cv', { method: 'DELETE' });
+    if (mine) await api('/me/cv', { method: 'DELETE' });
     await chrome.storage.local.remove(['cv', 'cvSavedAt']);
     return storageState();
   }
-  if (storageMode === 'account') savedAt = (await api('/me/cv', { method: 'PUT', body: { ...cv, consent: true }, timeout: CV_TIMEOUT })).cv.uploaded_at;
+  if (mine) savedAt = (await api('/me/cv', { method: 'PUT', body: { ...cv, consent: true }, timeout: CV_TIMEOUT })).cv.uploaded_at;
   await chrome.storage.local.set({ cv, cvSavedAt: savedAt });
   return storageState();
 }
@@ -828,8 +888,7 @@ async function saveCv(cv, savedAt = new Date().toISOString()) {
 // {workday: string|null} and/or {ai: {provider, key, model}|null}; a field
 // left out stays as it is, null removes it.
 async function saveSecrets(change) {
-  const { storageMode } = await chrome.storage.local.get('storageMode');
-  if (storageMode === 'account') await api('/me/storage/secrets', { method: 'PUT', body: change });
+  if (await ownAccount()) await api('/me/storage/secrets', { method: 'PUT', body: change });
   if ('workday' in change) {
     if (change.workday) await chrome.storage.local.set({ workday: { password: change.workday } });
     else await chrome.storage.local.remove('workday');
@@ -955,7 +1014,7 @@ async function run() {
     if ((await chrome.storage.local.get('token')).token) await syncStorage().catch(() => {});
     const st = await chrome.storage.local.get(['token', 'paused', 'cv', 'ai']);
     if (!st.token) return;
-    await flushOutbox();
+    await recoverInflight(true);
     if (st.paused || !st.cv) return;
     const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
     const [{ profile, preferences }, summary, { applied: history }] = await Promise.all([
@@ -1006,7 +1065,7 @@ async function run() {
       }
       const outcome = await applyTo(job, ctx);
       if (outcome === 'limit') break;
-      if (queuedIds.has(job.id)) await api(`/me/apply/queue/${encodeURIComponent(job.id)}`, { method: 'DELETE' }).catch(() => {});
+      if (outcome !== 'taken' && queuedIds.has(job.id)) await api(`/me/apply/queue/${encodeURIComponent(job.id)}`, { method: 'DELETE' }).catch(() => {});
       if (outcome === 'captcha') break;
       if (outcome === 'submitted' || outcome === 'unconfirmed') {
         left--;
@@ -1143,11 +1202,13 @@ const SEND_WINDOW = 60 * 1000;
 async function watches() {
   return (await chrome.storage.session.get('sendWatch')).sendWatch || {};
 }
-async function setWatch(tabId, w) {
-  const all = await watches();
-  if (w) all[tabId] = w;
-  else delete all[tabId];
-  await chrome.storage.session.set({ sendWatch: all });
+function setWatch(tabId, w) {
+  return serial(async () => {
+    const all = await watches();
+    if (w) all[tabId] = w;
+    else delete all[tabId];
+    await chrome.storage.session.set({ sendWatch: all });
+  });
 }
 async function watchFor(tabId) {
   const w = (await watches())[tabId];
@@ -1509,8 +1570,10 @@ async function pageState(tabId) {
     const form = globalThis.oojAts[name].formUrl && globalThis.oojAts[name].formUrl(tab.url);
     if (form && form !== tab.url) return 'form';
   } catch { /* not a single job's page */ }
-  const page = await readForm(tabId, name).catch(() => null);
+  // Only looks: the generic read presses a page's Apply unless asked again, and opening the popup sends nothing.
+  const page = name === 'generic' ? await inTab(tabId, 'generic', 'read', [true]).catch(() => null) : await readForm(tabId, name).catch(() => null);
   if (page && !page.error && !page.frame && (page.openUrl || (page.fields && page.fields.length))) return 'form';
+  if (name === 'generic' && await inTab(tabId, 'generic', 'postingHere').catch(() => false)) return 'form';
   return (await frameWithForm(tabId, 0)) ? 'form' : 'none';
 }
 
@@ -1592,9 +1655,11 @@ async function assistHere(msg, sender) {
   // Full automatic too; a refused click comes back as not submitted.
   const out = { ...r, frameId, url, submit: submit && submit.application && r.filled > 0 && submit.text, botCheck: !!(submit && submit.botCheck) };
   // The card that asked went with the old page. detect.js on the new one
-  // may still be starting, so try for a few seconds.
+  // may still be starting, so try for a few seconds. On a page that only
+  // changed its address (Workday) the asking card is that same card: told
+  // delivered, it doesn't show the result, and press Submit, a second time.
   for (let i = 0; moved && i < 10; i++) {
-    if (await chrome.tabs.sendMessage(tabId, { type: 'filledHere', result: out }, { frameId: 0 }).catch(() => false)) break;
+    if (await chrome.tabs.sendMessage(tabId, { type: 'filledHere', result: out }, { frameId: 0 }).catch(() => false)) return { ...out, delivered: true };
     await new Promise((res) => setTimeout(res, 500));
   }
   return out;
@@ -1860,7 +1925,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   // The settings view (settings.js), in the popup or its tab.
   const storageCall = { storageState: () => storageState(), storageSync: () => syncStorage().then(storageState, storageState),
     storageMode: () => setStorageMode(msg.mode, msg.consent), storageCv: () => saveCv(msg.cv),
-    storageCvLink: () => saveCvLink(msg.url), storageCvFile: () => useCvFile(), storageSecrets: () => saveSecrets(msg.change) }[msg.type];
+    storageCvLink: () => saveCvLink(msg.url), storageCvFile: () => useCvFile(), storageSecrets: () => saveSecrets(msg.change),
+    storageAdopt: () => adoptStorage() }[msg.type];
   if (storageCall) {
     storageCall().then(reply, (e) => reply({ error: (e.body && e.body.error) || (e.status === 401 ? EXPIRED : UNEXPECTED) }));
     return true;

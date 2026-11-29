@@ -74,7 +74,7 @@ function fakeAws(state) {
     if (body.ProjectionExpression && body.ProjectionExpression.split(",").some((n) => !n.trim().startsWith("#"))) {
       return new Response(JSON.stringify({ __type: "ValidationException", message: "unaliased name in " + body.ProjectionExpression }), { status: 400 });
     }
-    if (target.endsWith("ListUsers")) return ok({ Users: state.users });
+    if (target.endsWith("ListUsers")) return ok({ Users: state.users, ...(state.endless ? { PaginationToken: "more" } : {}) });
     if (target.endsWith(".Scan")) { (state.scans ||= []).push(body); return ok({ Items: state.alerts }); }
     const members = body.TableName === "alerts";
     const sameRow = (k) => (i) => i.user_id.S === k.user_id.S && i.alert_id.S === k.alert_id.S;
@@ -123,7 +123,11 @@ function fakeAws(state) {
       state.crm = state.crm.filter((i) => !(i.pk.S === body.Key.pk.S && i.sk.S === body.Key.sk.S));
       return ok({});
     }
-    if (u.includes("/v2/email/outbound-emails")) { state.sent.push(body); return ok({ MessageId: "m" + state.sent.length }); }
+    if (u.includes("/v2/email/outbound-emails")) {
+      if (state.sesDown) return new Response('{"message":"Maximum sending rate exceeded."}', { status: 429 });
+      state.sent.push(body);
+      return ok({ MessageId: "m" + state.sent.length });
+    }
     return new Response("{}", { status: 404 });
   };
 }
@@ -168,6 +172,11 @@ test("the Worker: locked without Access, writes need the header, sending is off 
   const on = { ...env, SENDING: "on" };
   r = await call(`/api/campaigns/${campaign.sk}/send`, { method: "POST", headers: H, body: JSON.stringify({ confirm: 3 }) }, on);
   assert.equal(r.status, 409, "the typed count must match");
+  state.sesDown = true;
+  r = await call(`/api/campaigns/${campaign.sk}/send`, { method: "POST", headers: H, body: JSON.stringify({ confirm: 1 }) }, on);
+  assert.equal(r.status, 429, "SES refused it");
+  assert.ok(!state.crm.some((i) => i.pk.S === "sent#" + campaign.sk), "a member SES refused isn't marked sent, so the retry sends it");
+  state.sesDown = false;
   r = await call(`/api/campaigns/${campaign.sk}/send`, { method: "POST", headers: H, body: JSON.stringify({ confirm: 1 }) }, on);
   const out = await r.json();
   assert.equal(out.sent, 1);
@@ -180,6 +189,12 @@ test("the Worker: locked without Access, writes need the header, sending is off 
   assert.equal((await r.json()).sent, 0, "a member gets one copy, whatever is retried");
   r = await call(`/api/campaigns/${campaign.sk}`, { method: "DELETE", headers: H });
   assert.equal(r.status, 409, "a sent email stays in the record");
+  state.endless = true;
+  dropCache();
+  r = await call(`/api/campaigns/${campaign.sk}/recipients`);
+  assert.equal(r.status, 409, "a cut-short member list sends nothing");
+  state.endless = false;
+  dropCache();
 
   r = await call("/api/contacts.csv");
   const csv = await r.text();
@@ -395,6 +410,10 @@ test("flows: a baseline first, then each new match once; steps, waits, events an
     { type: "tag_add", tag: "pro-waitlist" },
     { type: "wait", days: 2 },
     { type: "email", subject: "Two days later", body: "Still there?" }] });
+  state.endless = true;
+  assert.equal((await A.run(env, { log: () => {} })).incomplete, true, "a cut-short member list runs nothing");
+  assert.ok(!state.crm.some((i) => i.pk.S === "flow" && i.baseline_at && i.baseline_at.S), "not even the baseline");
+  state.endless = false;
   assert.equal((await A.run(env)).ran, 0, "the first run only marks who already matches");
   assert.equal(state.sent.length + posts.length, 0);
   state.alerts.push(row("u3", "#waitlist#pro", { plan: { S: "pro" }, joined_at: { S: "2026-10-26T10:00:00Z" } }));
@@ -425,6 +444,23 @@ test("flows: a baseline first, then each new match once; steps, waits, events an
   await worker.email({ from: "z@example.com", to: "info@oceanofjobs.com", forward: async () => {},
     headers: new Headers({ from: "Zed <z@example.com>", subject: "Hello" }), raw: new Response("Content-Type: text/plain\n\nHi").body }, env);
   assert.deepEqual(posts.at(-1), { text: "Mail from Zed <z@example.com>: Hello" });
+
+  // The contact form's Reply-To runs as a stranger: conditions fail, no email to whatever address was typed in.
+  await save({ name: "Auto answer", trigger: "inbox_received", enabled: true, conditions: { tag: "customer" },
+    actions: [{ type: "email", subject: "Got it", body: "{{message}}" }] });
+  await save({ name: "Answer anyone", trigger: "inbox_received", enabled: true, actions: [{ type: "email", subject: "Got it", body: "{{message}}" }] });
+  const mailBefore = state.sent.length;
+  const postsBefore = posts.length;
+  await worker.email({ from: "alerts@oceanofjobs.com", to: "info@oceanofjobs.com", forward: async () => {},
+    headers: new Headers({ from: "Ocean of Jobs <alerts@oceanofjobs.com>", "reply-to": "b@example.com", subject: "Phish" }),
+    raw: new Response("Content-Type: text/plain\n\nclick here").body }, env);
+  assert.equal(state.sent.length, mailBefore, "no email goes to a typed-in address, a member's or not");
+  assert.equal(posts.length, postsBefore + 1, "the Slack alert still runs");
+  // An auto-reply starts nothing.
+  await worker.email({ from: "z@example.com", to: "info@oceanofjobs.com", forward: async () => {},
+    headers: new Headers({ from: "Zed <z@example.com>", subject: "Out of office", "auto-submitted": "auto-replied" }),
+    raw: new Response("Content-Type: text/plain\n\naway").body }, env);
+  assert.equal(posts.length, postsBefore + 1, "an auto-reply runs no flow");
   globalThis.fetch = realFetch;
 });
 

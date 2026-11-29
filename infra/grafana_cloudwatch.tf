@@ -46,8 +46,9 @@ variable "grafana_external_id" {
 }
 
 resource "aws_iam_role" "grafana_cloudwatch" {
-  name        = "${var.project_name}-grafana-cloudwatch"
-  description = "Read-only CloudWatch metrics for Grafana Cloud dashboards and alerts"
+  name                 = "${var.project_name}-grafana-cloudwatch"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
+  description          = "Read-only CloudWatch metrics for Grafana Cloud dashboards and alerts"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"

@@ -331,9 +331,13 @@ with mock_aws():
 
     # Account deletion removes the new rows too.
     table.put_item(Item={"user_id": "bob", "alert_id": "#ai#2026-10", "n": 3})
+    ledgers = len(rows("bob", "#ledger#"))
+    open_ids = {i["alert_id"] for i in rows("bob", "#attempt#") if i.get("state") in attempts.OPEN}
     s, _ = call("bob", "DELETE", "")
-    check("deleting the account's auto apply data removes attempts, ledgers, locks and AI counts",
-          s == 204 and not rows("bob", "#attempt#") and not rows("bob", "#ledger#") and not rows("bob", "#joblock#") and not rows("bob", "#ai#"))
+    # 2026-11-27 audit: deleting the counts too gave a fresh allowance on the same plan.
+    check("deleting the account's auto apply data removes settled attempts but keeps the usage counts and locks",
+          s == 204 and {i["alert_id"] for i in rows("bob", "#attempt#")} == open_ids
+          and len(rows("bob", "#ledger#")) == ledgers and ledgers > 0 and rows("bob", "#ai#"), repr((s, ledgers, open_ids)))
     s, _ = call("jay", "DELETE", "")
     check("account deletion past 1 MB removes every row", s == 204 and not rows("jay", "#attempt#"))
 

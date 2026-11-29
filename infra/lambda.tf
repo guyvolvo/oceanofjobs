@@ -14,7 +14,8 @@ data "archive_file" "api" {
 }
 
 resource "aws_iam_role" "api_lambda" {
-  name = "${var.project_name}-api-lambda"
+  name                 = "${var.project_name}-api-lambda"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

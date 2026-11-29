@@ -405,8 +405,8 @@ def lambda_handler(event, context):
               f"({total / 1048576:.0f}MB) this run")
 
     _write_status(s3, "merging", f"applying {len(keys)} of {pending} delta fragments to jobs-read.db")
-    results = read_fragments(BUCKET, keys)
-    if not results:
+    results, keys = read_fragments(BUCKET, keys)
+    if not keys:
         # Every fragment unreadable. Leave them alone rather than delete
         # what was never applied.
         _write_status(s3, "error", "delta fragments present but none readable")

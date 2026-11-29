@@ -20,6 +20,7 @@ for k, v in {"AWS_DEFAULT_REGION": "il-central-1", "AWS_ACCESS_KEY_ID": "testing
     os.environ[k] = v
 
 import boto3  # noqa: E402
+from botocore.exceptions import ClientError  # noqa: E402
 from moto import mock_aws  # noqa: E402
 
 import apply  # noqa: E402
@@ -393,6 +394,24 @@ with mock_aws():
     t.put_item(Item={"user_id": "u", "alert_id": apply.APPLIED + job(9)["job_id"], "job_id": job(9)["job_id"], "url": job(9)["url"],
                      "status": "submitted", "at": NOW.isoformat()})
     check("a job submitted through the old claim path can't be reserved", raises(lambda: A.reserve("u", "old-000001", job(9), NOW), at.JobTaken))
+
+    # A clash with another transaction is tried again; it isn't a refusal.
+    t, A = fresh_table()
+    real, clashes = A.client.transact_write_items, [2]
+
+    def clashing(**kw):
+        if clashes[0]:
+            clashes[0] -= 1
+            raise ClientError({"Error": {"Code": "TransactionCanceledException"},
+                               "CancellationReasons": [{"Code": "TransactionConflict"}] + [{"Code": "None"}] * (len(kw["TransactItems"]) - 1)},
+                              "TransactWriteItems")
+        return real(**kw)
+
+    A.client.transact_write_items = clashing
+    check("a reservation that clashes twice still goes through", A.reserve("u", "tc-0000001", job(1), NOW)["state"] == at.RESERVED
+          and counts(A)[0]["held"] == 1)
+    clashes[0] = 3
+    check("three clashes in a row fail instead of reading as a limit", raises(lambda: A.reserve("u", "tc-0000002", job(2), NOW), RuntimeError))
 
 print()
 if failures:

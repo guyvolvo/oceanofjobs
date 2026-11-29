@@ -95,11 +95,20 @@ def evaluate_alerts(jobs_db_path: Path) -> dict:
                     # the watermark moves, or it is retried forever.
                     errors.append(f"{alert['user_id']}/{alert['alert_id']}: {e}")
                 update += ", last_digest_at = :t"
-            table.update_item(
-                Key={"user_id": alert["user_id"], "alert_id": alert["alert_id"]},
-                UpdateExpression=update,
-                ExpressionAttributeValues={":t": now.isoformat()},
-            )
+            mark = dict(Key={"user_id": alert["user_id"], "alert_id": alert["alert_id"]},
+                        UpdateExpression=update, ExpressionAttributeValues={":t": now.isoformat()})
+            try:
+                table.update_item(**mark)
+            except Exception:
+                try:
+                    table.update_item(**mark)
+                except Exception as e:
+                    if not matches:
+                        raise
+                    # The digest went out but its watermark didn't move, so the next pass
+                    # would send it again; stop mailing until the writes work.
+                    errors.append(f"{alert['user_id']}/{alert['alert_id']}: watermark not saved, run stopped: {e}")
+                    break
         except Exception as e:
             # One user's bad filter or bounced address shouldn't stop
             # every other alert from being checked.

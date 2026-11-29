@@ -5,7 +5,9 @@
 // externally_connectable, so chrome.runtime.sendMessage reaches them
 // directly: ping for status, applyNext to open the next queued job.
 import { useCallback, useEffect, useState } from "react";
-import { api } from "./api";
+import { api, ApiError } from "./api";
+
+declare function signOut(): void;
 
 // The Web Store build's id. An unpacked copy has another one, which its
 // content script (1.9.2 on) writes to <html data-ooj-extension-id>.
@@ -77,9 +79,28 @@ export function useExtension(): Ext {
 // The account page's connect flow, moved here: mint an "extension" token
 // and hand it to the content script, which only listens on this origin.
 // The token is never shown or logged.
+// The server mints one only for a sign-in from the last few minutes
+// (reauth_required). Then the reader signs in again and /apply?connect=1
+// connects it, the same way the extension's "Log in instead" does. Once
+// per tab, so a second refusal is an error, not a loop.
+const REAUTH = "ooj_connect_reauth";
 export async function connectExtension() {
-  const made = await api<{ token: string }>("/me/tokens", {
-    method: "POST", body: JSON.stringify({ name: "Chrome extension", expires_in_days: null, scope: "extension" }),
-  });
+  let made: { token: string };
+  try {
+    made = await api<{ token: string }>("/me/tokens", {
+      method: "POST", body: JSON.stringify({ name: "Chrome extension", expires_in_days: null, scope: "extension" }),
+    });
+  } catch (e) {
+    if (!(e instanceof ApiError && e.code === "reauth_required") || sessionStorage.getItem(REAUTH)) {
+      sessionStorage.removeItem(REAUTH);
+      throw e;
+    }
+    sessionStorage.setItem(REAUTH, "1");
+    sessionStorage.setItem("ooj_auth_error", e.message); // /login shows it
+    signOut();
+    location.assign("/login?next=" + encodeURIComponent("/apply?connect=1"));
+    return new Promise<void>(() => {}); // leaving the page
+  }
+  sessionStorage.removeItem(REAUTH);
   window.postMessage({ type: "ooj:connect", token: made.token }, location.origin);
 }

@@ -159,8 +159,10 @@ def _parse(ts):
 
 
 def _missing(e: Exception) -> bool:
-    """S3's "no such object", from boto3 or a test's stand-in."""
-    return type(e).__name__ == "NoSuchKey" or "NoSuchKey" in str(e)
+    """S3's "no such object", from boto3 or a test's stand-in. The scrape
+    roles cannot list the bucket, so S3 answers them AccessDenied rather
+    than NoSuchKey for a key that isn't there."""
+    return type(e).__name__ == "NoSuchKey" or "NoSuchKey" in str(e) or "AccessDenied" in str(e)
 
 
 def load(bucket, s3, dynamo_table="", key=KEY):
@@ -268,9 +270,7 @@ def load_claim(bucket, s3, key=CLAIM_KEY):
     try:
         return json.loads(s3.get_object(Bucket=bucket, Key=key)["Body"].read())
     except Exception as e:
-        # The scrape-fast role cannot list the bucket, so S3 answers a
-        # missing claim with AccessDenied rather than NoSuchKey.
-        if _missing(e) or "AccessDenied" in str(e):
+        if _missing(e):
             return {}
         raise
 

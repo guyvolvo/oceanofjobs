@@ -102,8 +102,19 @@
           : account ? 'Saved to your account, encrypted.'
             : 'Saved only on this computer.';
       const c = $('s-confirm');
-      c.hidden = !confirming;
-      if (confirming === 'account') {
+      c.hidden = !confirming && !st.other;
+      if (!confirming && st.other) {
+        c.innerHTML = `<b>A different account is connected</b>
+          <p class="note">Your resume, Workday password and AI key here belong to another Ocean of Jobs account. They stay on this computer until you choose.</p>
+          <div class="row"><button type="button" class="btn sm primary" id="s-adopt">Use them with this account</button></div>`;
+        c.querySelector('#s-adopt').addEventListener('click', async (e) => {
+          e.target.disabled = true;
+          const r = await send({ type: 'storageAdopt' });
+          if (r && !r.error) st = r;
+          paint();
+          if (r && r.error) say('s-mode-note', r.error, true);
+        });
+      } else if (confirming === 'account') {
         c.innerHTML = `<b>Save your settings to cloud storage?</b>
           <label class="check"><input type="checkbox" id="s-agree"> <span>I agree to the <a href="https://oceanofjobs.com/privacy" target="_blank" rel="noopener">Privacy Policy</a>. My resume, Workday password and AI key are saved to my account, encrypted.</span></label>
           <div class="row"><button type="button" class="btn sm primary" id="s-yes" disabled>Save to cloud storage</button><button type="button" class="btn sm" id="s-no">Cancel</button></div>`;

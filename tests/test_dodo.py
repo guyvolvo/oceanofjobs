@@ -20,6 +20,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "api"))
 
 import dodo  # noqa: E402
+import urllib.request  # noqa: E402
+
+
+def _no_network(*a, **k):
+    raise AssertionError("a test reached the network")
+
+
+urllib.request.urlopen = _no_network
 
 failures = []
 
@@ -42,11 +50,13 @@ class FakeTable:
     def put_item(self, Item=None, ConditionExpression=None, ExpressionAttributeValues=None):
         key = (Item["user_id"], Item["alert_id"])
         old = self.items.get(key)
+        if ConditionExpression == "attribute_not_exists(alert_id)" and old:
+            raise CondFailed()
         if ConditionExpression and old and old.get("event_at") and old["event_at"] > ExpressionAttributeValues[":at"]:
             raise CondFailed()
         self.items[key] = dict(Item)
 
-    def get_item(self, Key=None):
+    def get_item(self, Key=None, ConsistentRead=False):
         item = self.items.get((Key["user_id"], Key["alert_id"]))
         return {"Item": dict(item)} if item else {}
 
@@ -130,7 +140,7 @@ check("an unknown product gives no paid plan", t.items[("u1", "#plan")]["plan"] 
 import apply  # noqa: E402
 t = FakeTable()
 dodo.apply_event(t, json.loads(sub_event(product="pdt_basic", sub="sub_b", at="2026-10-27T10:00:00Z")))
-dodo.apply_event(t, json.loads(sub_event(product="pdt_pro", sub="sub_p", at="2026-10-28T10:00:00Z")))
+dodo.apply_event(t, json.loads(sub_event(product="pdt_pro", sub="sub_p", at="2026-10-28T10:00:00Z")), FakeDodo({}))
 dodo.apply_event(t, json.loads(sub_event(status="cancelled", product="pdt_basic", sub="sub_b", at="2026-10-29T10:00:00Z")))
 check("cancelling the old Basic after buying Pro keeps Pro", apply.plan_of(t, "u1") == "pro"
       and t.items[("u1", "#plan")]["plan"] == "pro" and t.items[("u1", "#plan")]["status"] == "active", repr(t.items.get(("u1", "#plan"))))
@@ -176,6 +186,15 @@ check("the customer is remembered both ways", t.items[("u1", "#billing")]["custo
       and t.items[(dodo.CUSTOMERS, "cus_new")]["owner"] == "u1")
 dodo.checkout(t, "u1", "a@b.c", "basic", fake)
 check("a second checkout reuses the customer", [c[1] for c in fake.calls].count("/customers") == 1)
+class OtherTabFirst(FakeDodo):
+    """Another tab saves its customer while this one waits on Dodo."""
+    def __call__(self, req):
+        if req.full_url.endswith("/customers"):
+            t.items[("u7", "#billing")] = {"user_id": "u7", "alert_id": "#billing", "customer_id": "cus_first"}
+        return super().__call__(req)
+check("two tabs at once end up on the customer saved first",
+      dodo.customer_for(t, "u7", "a@b.c", OtherTabFirst({("POST", "/customers"): {"customer_id": "cus_second"}})) == "cus_first"
+      and (dodo.CUSTOMERS, "cus_second") not in t.items)
 check("an unknown plan isn't sold", dodo.checkout(t, "u1", "a@b.c", "gold", fake).get("code") == "unknown_plan")
 check("no confirmed email, no checkout", dodo.checkout(FakeTable(), "u2", None, "pro", fake).get("code") == "no_email")
 class Refusing(FakeDodo):
@@ -211,6 +230,60 @@ check("billing state: a plan given in the CRM, no customer",
       dodo.state(t, "u3") == {"paid": None, "license": {"plan": "basic", "until": "2026-12-31"}, "customer": False}, repr(dodo.state(t, "u3")))
 check("billing state: nothing at all is free", dodo.state(FakeTable(), "u9") == {"paid": None, "license": None, "customer": False})
 check("no customer, no portal", dodo.portal(FakeTable(), "u2", fake).get("code") == "no_customer")
+
+# One subscription at a time (2026-11-27 audit): a second checkout used to
+# start a second subscription, and both kept billing.
+class Failing(FakeDodo):
+    """Answers every PATCH (or, with every=True, every call) with status."""
+    def __init__(self, answers, status, every=False):
+        super().__init__(answers)
+        self.status, self.every = status, every
+
+    def __call__(self, req):
+        if self.every or req.get_method() == "PATCH":
+            self.calls.append((req.get_method(), req.full_url.split(".com", 1)[1], json.loads(req.data) if req.data else None))
+            raise urllib.error.HTTPError(req.full_url, self.status, "no", {}, io.BytesIO(b"{}"))
+        return super().__call__(req)
+
+
+t = FakeTable()
+fake = FakeDodo({("POST", "/customers"): {"customer_id": "cus_1"}, ("POST", "/checkouts"): {"checkout_url": "https://checkout.example/s"}})
+dodo.apply_event(t, json.loads(sub_event(product="pdt_basic", sub="sub_b")), fake)
+check("a Basic subscriber can't buy Basic again", dodo.checkout(t, "u1", "a@b.c", "basic", fake).get("code") == "has_plan")
+check("but can buy Pro", "url" in dodo.checkout(t, "u1", "a@b.c", "pro", fake))
+fake.calls.clear()
+dodo.apply_event(t, json.loads(sub_event(product="pdt_pro", sub="sub_p", at="2026-10-28T10:00:00Z")), fake)
+check("Pro going active stops the Basic at its next billing date",
+      fake.calls == [("PATCH", "/subscriptions/sub_b", {"cancel_at_next_billing_date": True})], repr(fake.calls))
+check("a Pro subscriber can't buy Basic", dodo.checkout(t, "u1", "a@b.c", "basic", fake).get("code") == "has_plan")
+fake.calls.clear()
+dodo.apply_event(t, json.loads(sub_event(product="pdt_basic", sub="sub_b", at="2026-10-29T10:00:00Z", kind="subscription.updated")), fake)
+check("an event on the old Basic doesn't touch the Pro", fake.calls == [], repr(fake.calls))
+
+t = FakeTable()
+dodo.apply_event(t, json.loads(sub_event(sub="sub_a")), fake)
+fake.calls.clear()
+dodo.apply_event(t, json.loads(sub_event(sub="sub_z", at="2026-10-28T10:00:00Z")), fake)
+dodo.apply_event(t, json.loads(sub_event(sub="sub_a", at="2026-10-29T10:00:00Z", kind="subscription.renewed")), fake)
+check("two Basics bought at once: one stops, and they never stop each other",
+      fake.calls == [("PATCH", "/subscriptions/sub_a", {"cancel_at_next_billing_date": True})], repr(fake.calls))
+
+t = FakeTable()
+dodo.apply_event(t, json.loads(sub_event(sub="sub_b")), fake)
+body = sub_event(product="pdt_pro", sub="sub_p", at="2026-10-28T10:00:00Z")
+check("Dodo down while stopping the old plan asks Dodo to send the event again",
+      dodo.handle(t, signed(body), body, Failing({}, 502))[0] == 503)
+check("and the retry goes through", dodo.handle(t, signed(body), body, fake)[0] == 200 and apply.plan_of(t, "u1") == "pro")
+check("Dodo refusing it (already cancelled) is not retried", dodo.handle(t, signed(body), body, Failing({}, 404))[0] == 200)
+
+# Refunds: a failed cancel is retried, not acknowledged.
+refund = json.dumps({"type": "refund.succeeded", "timestamp": "2026-10-27T10:00:00Z", "data": {"payment_id": "pay_1"}})
+paid = {("GET", "/payments/pay_1"): {"payment_id": "pay_1", "subscription_id": "sub_1"}}
+check("a refund whose cancel fails asks for the event again", dodo.handle(FakeTable(), signed(refund), refund, Failing(paid, 503))[0] == 503)
+check("a refund whose payment can't be read asks for the event again",
+      dodo.handle(FakeTable(), signed(refund), refund, Failing({}, 502, every=True))[0] == 503)
+check("a refund of an unknown payment is left for a person, not retried",
+      dodo.handle(FakeTable(), signed(refund), refund, Failing({}, 404, every=True))[0] == 200)
 
 print("\n%d failed" % len(failures) if failures else "\nall passed")
 sys.exit(1 if failures else 0)

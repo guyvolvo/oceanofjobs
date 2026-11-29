@@ -155,10 +155,16 @@ def _results(path, meta):
     """probe.py's --out file, one board at a time (see scrape_handler)."""
     with open(path, encoding="utf-8") as fh:
         for line in fh:
-            if line.strip():
+            if not line.strip():
+                continue
+            try:
                 r = json.loads(line)
-                meta.append({k: v for k, v in r.items() if k != "jobs"})
-                yield r
+            except ValueError:
+                # probe.py was killed mid-write; that board is polled again next run.
+                print(f"skipped a cut-off line in {Path(path).name}: {line[:80]!r}", flush=True)
+                continue
+            meta.append({k: v for k, v in r.items() if k != "jobs"})
+            yield r
 
 
 def _overdue(state, domains, now, failing_set):

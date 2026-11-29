@@ -14,7 +14,8 @@ data "archive_file" "github_auth" {
 }
 
 resource "aws_iam_role" "github_auth_lambda" {
-  name = "${var.project_name}-github-auth-lambda"
+  name                 = "${var.project_name}-github-auth-lambda"
+  permissions_boundary = aws_iam_policy.role_boundary.arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -60,6 +61,8 @@ resource "aws_iam_role_policy" "github_auth_lambda" {
         Effect   = "Allow"
         Action   = ["dynamodb:PutItem"]
         Resource = "arn:aws:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/ooj-crm"
+        # Only those rows: a public endpoint must not be able to write a flow.
+        Condition = { "ForAllValues:StringEquals" = { "dynamodb:LeadingKeys" = ["signin"] } }
       },
       {
         Sid      = "Logs"

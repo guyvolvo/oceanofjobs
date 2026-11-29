@@ -338,15 +338,24 @@ test('filledText counts in the singular and plural and leaves out zeros', () => 
     'Filled 7 fields. AI suggested 1 answer. Check the one outlined in amber. AI answered 2 questions on earlier pages. Check them on the review page.');
 });
 
-test('mustAnswer: every required box is ticked, a required agreement is a yes', () => {
+test('mustAnswer: a required consent box is ticked, a box that claims a fact is not, a required agreement is a yes', () => {
   const box = (label, extra = {}) => m.mustAnswer({ type: 'checkbox', options: [], required: true, label, ...extra });
   for (const label of [
     'I agree to the Privacy Policy',
     'I certify that the information I provided is true and complete',
     'I understand that AI-based tools may be used to assist in screening job applications',
-    'I would like to join the talent pool and hear about future opportunities',
+    'I hereby confirm that the information above is accurate',
   ]) assert.equal(box(label), 'Yes', label);
+  for (const label of [
+    'Are you legally authorized to work in the United States? Yes',
+    'I am legally authorized to work in the United States',
+    'I have 5+ years of React experience',
+    'I confirm I have 5+ years of Python',
+    'I would like to join the talent pool and hear about future opportunities',
+  ]) assert.equal(box(label), undefined, label);
   assert.equal(box('Terms', { options: ['I agree'] }), 'I agree', 'a group of one');
+  assert.equal(box('Work authorization', { options: ['Yes'] }), undefined, 'a group of one that claims a fact');
+  assert.equal(m.mustAnswer({ type: 'radio', options: ['Yes', 'No'], required: true, label: 'I confirm I have 5+ years of Python' }), undefined, 'a claim, not an agreement');
   assert.equal(box('Allow us to process your personal information.', { required: false }), undefined, 'optional');
   assert.equal(box('Which offices could you work from?', { options: ['London', 'Berlin'] }), undefined, 'a real question');
   const yn = (label) => m.mustAnswer({ type: 'radio', options: ['Yes', 'No'], required: true, label });

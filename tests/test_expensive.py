@@ -112,6 +112,8 @@ KNOWN_EXPENSIVE = [
     ("/api/jobs", "search=python"),
     ("/api/jobs", "keywords=python"),
     ("/api/jobs", "sort=title"),
+    ("/api/jobs", "q=zz1"),
+    ("/api/jobs", "location=Berlin"),
     ("/api/facets", "confidence=all&department=Software%20Engineering"),
     ("/api/stats", "country=IL"),
     ("/api/jobs/skill_counts", "skills=python"),

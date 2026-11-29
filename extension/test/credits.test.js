@@ -39,6 +39,37 @@ test('two settles at once both reach the outbox and both leave inflight', async 
   assert.deepEqual(Object.keys(store.inflight), []);
 });
 
+test("an attempt's later report waits in the outbox while an earlier one can't be sent", async () => {
+  const calls = [];
+  const { ctx, store } = worker(async (url) => {
+    calls.push(url);
+    return url.endsWith('/me/apply/filled') ? reply(503) : reply(404, { code: 'not_found', error: 'no' });
+  });
+  store.token = 'ooj_x';
+  store.outbox = [
+    { path: '/me/apply/filled', body: { attempt_id: 'att1', job_id: 'j' } },
+    { path: '/me/apply/attempts/att1/sent', body: { how: 'page' } },
+    { path: '/me/apply/attempts/att2/settle', body: { outcome: 'failed' } },
+  ];
+  await ctx.flushOutbox();
+  assert.deepEqual(store.outbox.map((i) => i.path), ['/me/apply/filled', '/me/apply/attempts/att1/sent'], 'sent waits for filled');
+  assert.ok(!calls.some((u) => u.endsWith('/att1/sent')), 'sent was not sent before filled');
+});
+
+test("the next run reports a stopped run's attempts and closes its tab; the card's are left alone", async () => {
+  const { ctx, store } = worker(async () => reply(200, {}));
+  store.token = 'ooj_x';
+  const closed = [];
+  ctx.chrome.tabs = { remove: async (id) => { closed.push(id); } };
+  await ctx.track('att-run', 'started', { run: true });
+  await ctx.track('att-card', 'started');
+  await ctx.chrome.storage.session.set({ 'runtab:att-run': 42 });
+  store.outbox = [];
+  await ctx.recoverInflight(true);
+  assert.deepEqual(Object.keys(store.inflight), ['att-card']);
+  assert.deepEqual(closed, [42]);
+});
+
 test("Apply to next's job id follows the job's pages, not every page on its host", async () => {
   const { ctx } = worker(async () => reply(200, {}));
   ctx.pageCompany = async () => '';

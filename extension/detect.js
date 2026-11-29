@@ -274,7 +274,7 @@
           go.textContent = 'Try again';
           return;
         }
-        filled(root, r, target);
+        if (!r.delivered) filled(root, r, target);
       });
       return;
     }

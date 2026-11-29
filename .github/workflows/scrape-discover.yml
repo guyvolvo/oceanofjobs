@@ -138,7 +138,10 @@ jobs:
       # different question than the one being asked.
       - name: Targeted probe (workflow_dispatch domains input)
         if: ${{ github.event.inputs.domains != '' }}
-        run: python probe.py --domain "${{ github.event.inputs.domains }}" --hints known.json --fetch-descriptions --out resolved.ndjson
+        # Through env, never spliced into the script: an input is text, not shell.
+        env:
+          DOMAINS: ${{ github.event.inputs.domains }}
+        run: python probe.py --domain "$DOMAINS" --hints known.json --fetch-descriptions --out resolved.ndjson
 
       # The credentials above are an OIDC session on a role capped at one
       # hour, and the sweep above outgrew that: it took 23 minutes on

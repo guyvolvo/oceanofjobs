@@ -302,6 +302,8 @@ _NEW_COMPANY_COLUMNS = {
     "logo_url": "TEXT",
     "logo_source": "TEXT",
     # When the board entry last applied was polled (probe.py observed_at).
+    # No longer written: board_observed keeps it per board. Kept for the
+    # one-time copy into that table.
     "observed_at": "TEXT",
 }
 
@@ -315,6 +317,13 @@ def _migrate(conn: sqlite3.Connection) -> None:
     for name, coltype in _NEW_COMPANY_COLUMNS.items():
         if name not in existing_companies:
             conn.execute(f"ALTER TABLE companies ADD COLUMN {name} {coltype}")
+    # When each board last applied was polled. Per (domain, ats), not per
+    # company: a company on two ATSs is polled by two sweeps, and one
+    # board's newer poll must not make the other board's read look stale.
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'board_observed'").fetchone():
+        conn.execute("CREATE TABLE board_observed (domain TEXT NOT NULL, ats TEXT NOT NULL, observed_at TEXT NOT NULL,"
+                     " PRIMARY KEY (domain, ats)) WITHOUT ROWID")
+        conn.execute("INSERT INTO board_observed SELECT domain, COALESCE(ats, ''), observed_at FROM companies WHERE observed_at IS NOT NULL")
     # Data, not schema. RedMatch activation times were stored as they
     # came, Israel's clock with no offset, until 2026-09-20; the probe
     # converts them now, but a board whose listings have not changed is
@@ -525,10 +534,12 @@ def load_resolved(conn: sqlite3.Connection, resolved_path: Path,
         # was applied. Entries without a stamp (older producers) apply as before.
         polled = r.get("observed_at")
         if polled:
-            row = conn.execute("SELECT observed_at FROM companies WHERE domain = ?", (domain,)).fetchone()
-            if row and row[0] and row[0] > polled:
+            polled_key = (domain, ats or "")
+            row = conn.execute("SELECT observed_at FROM board_observed WHERE domain = ? AND ats = ?", polled_key).fetchone()
+            if row and row[0] > polled:
                 continue  # still covered: the company is tracked, only this entry is stale
-            conn.execute("UPDATE companies SET observed_at = ? WHERE domain = ?", (polled, domain))
+            conn.execute("INSERT INTO board_observed VALUES (?, ?, ?)"
+                         " ON CONFLICT(domain, ats) DO UPDATE SET observed_at = excluded.observed_at", (*polled_key, polled))
 
         # "unchanged": probe.py's conditional re-poll got a 304 (or the
         # normalized content hash matched), so it deliberately did NOT
