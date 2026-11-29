@@ -109,6 +109,11 @@ you would lose, and the deltas that would have filled the gap have been
 deleted by the box. Hourly makes the worst case an hour. Daily is
 correct only once the Lambda is retired.
 
+The window ended on 2026-11-29: the override below was removed and the
+snapshot runs daily at 03:20 UTC again. Each hourly run rewrote the 2 GB
+database and uploaded it, about 8 minutes of disk every hour. Run these
+lines only for a new cutover.
+
     sudo mkdir -p /etc/systemd/system/otj-snapshot.timer.d
     printf '[Timer]\nOnCalendar=\nOnCalendar=hourly\n' | sudo tee /etc/systemd/system/otj-snapshot.timer.d/rollback-window.conf
     sudo systemctl daemon-reload
@@ -285,6 +290,10 @@ The one-minute sampler:
     printf '[Unit]\nDescription=Trial metrics every minute\n[Timer]\nOnBootSec=60\nOnUnitActiveSec=60\nAccuracySec=5\n[Install]\nWantedBy=timers.target\n' | sudo tee /etc/systemd/system/otj-trial.timer
     sudo install -d -o ubuntu -g ubuntu /var/lib/otj-trial
     sudo systemctl daemon-reload && sudo systemctl enable --now otj-trial.timer
+
+Disabled on 2026-11-29 (`systemctl disable --now otj-trial.timer`), since the
+trial ended on 2026-10-09. The samples it took are still in
+/var/lib/otj-trial/samples.csv. Enable it again for the next trial.
 
 The worker's own state object needs writing; everything else it reads
 or writes (known.json, the Lambda's state for seeding, deltas/) the box

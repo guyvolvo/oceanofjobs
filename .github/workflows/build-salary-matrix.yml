@@ -4,10 +4,11 @@ name: build-salary-matrix
 # estimator looks up. See build_salary_matrix.py for what a cell is and
 # salary_model.py for how one gets chosen.
 #
-# Daily rather than per-merge, on purpose. The cells move at the speed
+# Weekly rather than per-merge, on purpose. The cells move at the speed
 # employers post jobs, and a full table scan of the snapshot has no place
-# in the 5-minute apply that has to stay fast. A day-old median is
-# indistinguishable from a fresh one.
+# in the 5-minute apply that has to stay fast. A week-old median over
+# months of listings barely differs from a fresh one, and each run pulls
+# the 2 GB snapshot out of AWS (billed egress).
 #
 # Nothing here touches the live database. It reads jobs-read.db and
 # writes one small JSON object beside it, the same shape
@@ -16,14 +17,14 @@ name: build-salary-matrix
 # On the schedule: GitHub's own cron is unreliable on this repo (see
 # scrape_handler.py's docstring and community discussion 147369), and the
 # fix elsewhere was to trigger from EventBridge instead. Not done here,
-# deliberately. A missed run costs a day of freshness on a table whose
+# deliberately. A missed run costs a week of freshness on a table whose
 # inputs barely move, which is not worth another scheduled rule. If this
 # starts slipping by more than a couple of days, point the existing
 # dispatch Lambda at it rather than fighting the cron.
 
 on:
   schedule:
-    - cron: "17 5 * * *" # daily, off the hour and clear of the 04:41 name resolver
+    - cron: "17 5 * * 1" # Mondays, off the hour and clear of the 04:41 name resolver
   workflow_dispatch:
     inputs:
       dry_run:

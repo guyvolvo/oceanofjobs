@@ -48,7 +48,7 @@ name: scrape-discover
 
 on:
   schedule:
-    - cron: "17 3 */3 * *" # every 3 days: each run pulls the 5.5 GB DB out of AWS (billed egress)
+    - cron: "17 3 */3 * *" # every 3 days; the working DB comes from the Actions cache, not S3
   workflow_dispatch:
     inputs:
       domains:
@@ -221,6 +221,20 @@ jobs:
       # its only job is giving --prune-stale/export_known a working copy
       # to run against, same role jobs.db used to serve for this one
       # workflow specifically.
+      # The working DB is 5.5 GB and only this workflow writes it, so the
+      # Actions cache keeps it between runs instead of pulling it out of
+      # AWS every time (billed egress). s3_pull still compares the cached
+      # copy's .etag marker with S3 and downloads when they differ, so a
+      # stale or evicted cache costs only the old download.
+      - name: Restore the working DB from the Actions cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            jobs-full-discover.db
+            jobs-full-discover.db.etag
+          key: discover-db-${{ github.run_id }}
+          restore-keys: discover-db-
+
       - name: Load into jobs-full-discover.db, re-derive known.json, push both to S3
         run: |
           python loader/load_to_sqlite.py \
@@ -229,6 +243,15 @@ jobs:
             --bucket ${{ vars.DATA_BUCKET }} \
             --key jobs-full-discover.db \
             ${{ github.event.inputs.domains == '' && '--prune-stale --demote-empty-days 3 --known-baseline known-at-start.json' || '--skip-known' }}
+
+      # After the push, which is what writes the .etag marker the next run checks.
+      - name: Save the working DB to the Actions cache
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            jobs-full-discover.db
+            jobs-full-discover.db.etag
+          key: discover-db-${{ github.run_id }}
 
       # A targeted run still has to reach the fast poll, which reads only
       # known.json. --skip-known above stops the wholesale replace that
