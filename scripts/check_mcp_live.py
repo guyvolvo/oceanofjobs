@@ -48,6 +48,18 @@ def rpc(method: str, params=None, version="2025-11-25"):
     return status, headers, (json.loads(text) if text else None)
 
 
+def modern(method: str, params=None, version="2026-07-28", headers=None):
+    """One 2026-07-28 request: no initialize, the version in _meta and in the headers."""
+    global _id
+    _id += 1
+    params = {**(params or {}), "_meta": {"io.modelcontextprotocol/protocolVersion": version,
+                                          "io.modelcontextprotocol/clientInfo": {"name": "otj-mcp-check", "version": "1"},
+                                          "io.modelcontextprotocol/clientCapabilities": {}}}
+    h = {"MCP-Protocol-Version": version, "Mcp-Method": method, **({"Mcp-Name": params["name"]} if "name" in params else {}), **(headers or {})}
+    status, _, text = http(MCP, {"jsonrpc": "2.0", "id": _id, "method": method, "params": params}, headers=h)
+    return status, (json.loads(text) if text else None)
+
+
 def tool(name: str, args: dict):
     status, headers, body = rpc("tools/call", {"name": name, "arguments": args})
     return headers, body["result"]
@@ -93,6 +105,21 @@ def up(ttl: bool, burst: bool) -> None:
                     "get_auto_apply_settings", "update_auto_apply_settings", "get_ai_agent", "update_ai_agent"], str(names))
     status, _, _ = http(MCP)
     check("GET /mcp is 405", status == 405, str(status))
+
+    status, body = modern("server/discover")
+    check("2026-07-28 server/discover lists 2026-07-28 and 2025-11-25",
+          status == 200 and {"2026-07-28", "2025-11-25"} <= set(body["result"]["supportedVersions"]), json.dumps(body)[:200])
+    status, body = modern("tools/list")
+    check("2026-07-28 tools/list has the same tools, complete, with cache hints",
+          status == 200 and [t["name"] for t in body["result"]["tools"]] == names
+          and body["result"]["resultType"] == "complete" and body["result"]["cacheScope"] == "public", json.dumps(body)[:200])
+    status, body = modern("tools/call", {"name": "get_job", "arguments": {"id": "0000000000000000"}})
+    check("2026-07-28 tools/call answers", status == 200 and body["result"]["resultType"] == "complete", json.dumps(body)[:200])
+    status, body = modern("tools/list", version="2099-01-01")
+    check("an unknown version is a 400 that lists the supported ones",
+          status == 400 and body["error"]["code"] == -32022 and "2026-07-28" in body["error"]["data"]["supported"], json.dumps(body)[:200])
+    status, body = modern("tools/list", headers={"Mcp-Method": "tools/call"})
+    check("a header that differs from the body is a 400", status == 400 and body["error"]["code"] == -32020, json.dumps(body)[:200])
 
     args = {"query": "devops", "country": "IL", "limit": 3}
     h1, r1 = tool("search_jobs", args)
