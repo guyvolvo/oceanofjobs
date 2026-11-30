@@ -28005,3 +28005,8 @@ algorex.ai
 backerkit.com
 acumenllc.com
 a1.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+hrpathtalent.com
+agilesix.com
+commonlit.org
