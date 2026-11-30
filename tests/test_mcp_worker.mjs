@@ -91,8 +91,9 @@ async function call(name, args) {
 const realNow = Date.now;
 Date.now = () => clock;
 
-test("initialize echoes a supported revision and falls back to the newest", async () => {
-  for (const [asked, expected] of [["2025-06-18", "2025-06-18"], ["2025-03-26", "2025-03-26"], ["2099-01-01", "2025-11-25"]]) {
+test("initialize echoes a supported revision and falls back to the newest one that has initialize", async () => {
+  for (const [asked, expected] of [["2025-11-25", "2025-11-25"], ["2025-06-18", "2025-06-18"], ["2025-03-26", "2025-03-26"],
+    ["2099-01-01", "2025-11-25"], ["2026-07-28", "2025-11-25"]]) {
     const res = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: asked, capabilities: {}, clientInfo: { name: "t", version: "1" } } });
     const body = await res.json();
     assert.equal(body.result.protocolVersion, expected);
@@ -337,8 +338,13 @@ test("transport edges: GET, OPTIONS, bad JSON, batches, versions, paths, methods
   assert.equal((await post("{nope")).status, 400);
   assert.equal((await (await post("{nope")).json()).error.code, -32700);
   assert.equal((await post([{ jsonrpc: "2.0", id: 1, method: "ping" }])).status, 400);
-  assert.equal((await post({ jsonrpc: "2.0", id: 1, method: "ping" }, { "mcp-protocol-version": "1999-01-01" })).status, 400);
+  const old = await post({ jsonrpc: "2.0", id: 1, method: "ping" }, { "mcp-protocol-version": "1999-01-01" });
+  assert.equal(old.status, 400);
+  assert.deepEqual((await old.json()).error, { code: -32022, message: "Unsupported protocol version",
+    data: { supported: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"], requested: "1999-01-01" } });
   assert.equal((await post({ jsonrpc: "2.0", id: 1, method: "ping" }, { "mcp-protocol-version": "2025-06-18" })).status, 200);
+  const del = await worker.fetch(new Request("https://oceanofjobs.com/mcp", { method: "DELETE" }), env, ctx);
+  assert.equal(del.status, 405, "no sessions to end");
   assert.equal((await (await post({ jsonrpc: "2.0", id: 1, method: "resources/list" })).json()).error.code, -32601);
   assert.equal((await (await post({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "drop_db" } })).json()).error.code, -32602);
   const other = await worker.fetch(new Request("https://oceanofjobs.com/mcpx", { method: "POST", body: "{}" }), env, ctx);
@@ -610,5 +616,150 @@ test("the account tools added with the new permissions call the right routes, an
     assert.equal(bad.isError, true);
   } finally {
     globalThis.fetch = realFetch;
+  }
+});
+
+// Revision 2026-07-28: no initialize, the version and capabilities ride
+// in every request's _meta, and the headers repeat them.
+const META = {
+  "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+  "io.modelcontextprotocol/clientInfo": { name: "modern-client", version: "1" },
+  "io.modelcontextprotocol/clientCapabilities": {},
+};
+
+// A header given as null is left out.
+async function modern(method, params = {}, headers = {}, meta = META) {
+  const h = { "mcp-protocol-version": meta["io.modelcontextprotocol/protocolVersion"], "mcp-method": method,
+    ...(params.name ? { "mcp-name": params.name } : {}), ...headers };
+  const res = await post({ jsonrpc: "2.0", id: nextId++, method, params: { ...params, _meta: meta } },
+    Object.fromEntries(Object.entries(h).filter(([, v]) => v !== null && v !== undefined)));
+  return { res, body: res.status === 202 ? null : await res.json() };
+}
+
+test("2026-07-28: server/discover lists every version, the capabilities and the server, with cache hints", async () => {
+  const { res, body } = await modern("server/discover");
+  assert.equal(res.status, 200);
+  const r = body.result;
+  assert.equal(r.resultType, "complete");
+  assert.deepEqual(r.supportedVersions, ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"]);
+  assert.deepEqual(r.capabilities, { tools: {} });
+  assert.match(r.instructions, /first_seen/);
+  assert.ok(Number.isInteger(r.ttlMs) && r.ttlMs >= 0);
+  assert.equal(r.cacheScope, "public");
+  assert.equal(r._meta["io.modelcontextprotocol/serverInfo"].name, "oceanofjobs");
+  assert.equal(points.at(-1).blobs[3], "modern-client", "the client's name is counted from _meta");
+});
+
+test("2026-07-28: tools/list is the same 25 tools in the same order, with cache hints", async () => {
+  const legacy = (await (await post({ jsonrpc: "2.0", id: 3, method: "tools/list" })).json()).result;
+  const a = (await modern("tools/list")).body.result;
+  const b = (await modern("tools/list")).body.result;
+  assert.equal(a.resultType, "complete");
+  assert.equal(a.tools.length, 25);
+  assert.deepEqual(a.tools, legacy.tools);
+  assert.deepEqual(a.tools.map((t) => t.name), b.tools.map((t) => t.name), "deterministic order");
+  assert.ok(Number.isInteger(a.ttlMs) && a.ttlMs >= 0);
+  assert.equal(a.cacheScope, "public");
+  assert.equal(a._meta["io.modelcontextprotocol/serverInfo"].version, legacy._meta["io.modelcontextprotocol/serverInfo"].version);
+});
+
+test("2026-07-28: tools/call works with Mcp-Name plain or base64, and the result is complete", async () => {
+  route("/api/jobs?", 200, { jobs: [job()], total: 1 });
+  const plain = await modern("tools/call", { name: "search_jobs", arguments: { query: "backend" } });
+  assert.equal(plain.res.status, 200);
+  assert.equal(plain.body.result.resultType, "complete");
+  assert.equal(plain.body.result.isError, false);
+  assert.equal(plain.body.result.structuredContent.total, 1);
+  const b64 = await modern("tools/call", { name: "search_jobs", arguments: { query: "backend" } },
+    { "mcp-name": "=?base64?" + btoa("search_jobs") + "?=" });
+  assert.equal(b64.res.status, 200);
+  assert.deepEqual(b64.body.result.structuredContent, plain.body.result.structuredContent);
+  const err = await modern("tools/call", { name: "search_jobs", arguments: {} });
+  assert.equal(err.body.result.resultType, "complete", "a tool error is still a complete result");
+  assert.equal(err.body.result.isError, true);
+});
+
+test("2026-07-28: an unsupported version is a 400 listing the supported ones, and a retry with one of them works", async () => {
+  const future = { ...META, "io.modelcontextprotocol/protocolVersion": "2027-03-30" };
+  const { res, body } = await modern("tools/list", {}, {}, future);
+  assert.equal(res.status, 400);
+  assert.equal(body.error.code, -32022);
+  assert.deepEqual(body.error.data, { supported: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"], requested: "2027-03-30" });
+  const retry = await modern("tools/list", {}, {}, { ...future, "io.modelcontextprotocol/protocolVersion": body.error.data.supported[0] });
+  assert.equal(retry.res.status, 200);
+  assert.equal(retry.body.result.tools.length, 25);
+});
+
+test("2026-07-28: headers that are missing or differ from the body are refused before anything runs", async () => {
+  route("/api/jobs?", 200, { jobs: [], total: 0 });
+  const search = { name: "search_jobs", arguments: { query: "x" } };
+  for (const [why, params, headers] of [
+    ["no MCP-Protocol-Version", {}, { "mcp-protocol-version": null }],
+    ["MCP-Protocol-Version differs from _meta", {}, { "mcp-protocol-version": "2025-11-25" }],
+    ["no Mcp-Method", {}, { "mcp-method": null }],
+    ["Mcp-Method differs", {}, { "mcp-method": "tools/call" }],
+    ["no Mcp-Name on tools/call", search, { "mcp-name": null }],
+    ["Mcp-Name differs", search, { "mcp-name": "get_job" }],
+    ["Mcp-Name base64 of another name", search, { "mcp-name": "=?base64?" + btoa("get_job") + "?=" }],
+    ["Mcp-Name bad base64", search, { "mcp-name": "=?base64?%%%?=" }],
+  ]) {
+    const { res, body } = await modern(params.name ? "tools/call" : "tools/list", params, headers);
+    assert.equal(res.status, 400, why);
+    assert.equal(body.error.code, -32020, why);
+  }
+  assert.equal(calls.length, 0, "nothing reached the box");
+});
+
+test("2026-07-28: _meta without the version or the capabilities is invalid params", async () => {
+  const noCaps = { ...META };
+  delete noCaps["io.modelcontextprotocol/clientCapabilities"];
+  const a = await modern("tools/list", {}, {}, noCaps);
+  assert.equal(a.res.status, 400);
+  assert.equal(a.body.error.code, -32602);
+  const b = await post({ jsonrpc: "2.0", id: 5, method: "server/discover" }, { "mcp-protocol-version": "2026-07-28", "mcp-method": "server/discover" });
+  assert.equal(b.status, 400);
+  assert.equal((await b.json()).error.code, -32602);
+});
+
+test("2026-07-28: ping, initialize and unknown methods are a 404 method-not-found; the old revisions keep ping", async () => {
+  for (const m of ["ping", "initialize", "resources/list", "logging/setLevel"]) {
+    const { res, body } = await modern(m);
+    assert.equal(res.status, 404, m);
+    assert.equal(body.error.code, -32601, m);
+  }
+  assert.equal((await post({ jsonrpc: "2.0", id: 6, method: "ping" }, { "mcp-protocol-version": "2025-11-25" })).status, 200);
+});
+
+test("2026-07-28: account tools still ask for sign-in, by 401 or, for ChatGPT, in the result", async () => {
+  const claude = await modern("tools/call", { name: "list_saved_jobs", arguments: {} });
+  assert.equal(claude.res.status, 401);
+  assert.match(claude.res.headers.get("www-authenticate"), /resource_metadata="https:\/\/oceanofjobs\.com\/\.well-known\/oauth-protected-resource\/mcp", scope="account"$/);
+  const chatgpt = await modern("tools/call", { name: "list_saved_jobs", arguments: {} }, { "user-agent": "openai-mcp/1.0.0" });
+  assert.equal(chatgpt.res.status, 200);
+  const r = chatgpt.body.result;
+  assert.equal(r.resultType, "complete");
+  assert.equal(r.isError, true);
+  assert.match(r._meta["mcp/www_authenticate"][0], /^Bearer error="invalid_token"/);
+  assert.equal(r._meta["io.modelcontextprotocol/serverInfo"].name, "oceanofjobs");
+  assert.equal(calls.length, 0);
+});
+
+test("2026-07-28: a session id is ignored and never sent back, and notifications still get 202", async () => {
+  const { res } = await modern("tools/list", {}, { "mcp-session-id": "abc", "last-event-id": "7" });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("mcp-session-id"), null);
+  const note = await post({ jsonrpc: "2.0", method: "notifications/cancelled", params: { _meta: META } },
+    { "mcp-protocol-version": "2026-07-28", "mcp-method": "notifications/cancelled" });
+  assert.equal(note.status, 202);
+  const opt = await worker.fetch(new Request("https://oceanofjobs.com/mcp", { method: "OPTIONS" }), env, ctx);
+  assert.match(opt.headers.get("access-control-allow-headers"), /mcp-method, mcp-name/);
+});
+
+test("every tool has the title and explicit hints the Claude and ChatGPT directories check", async () => {
+  const tools = (await modern("tools/list")).body.result.tools;
+  for (const t of tools) {
+    assert.ok(t.title && t.annotations.title, t.name);
+    for (const h of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) assert.equal(typeof t.annotations[h], "boolean", `${t.name} ${h}`);
+    if (t.annotations.readOnlyHint) assert.equal(t.annotations.destructiveHint, false, t.name);
   }
 });

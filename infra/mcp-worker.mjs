@@ -8,10 +8,13 @@
 //     get_job       -> /api/jobs/{id}
 //     get_company   -> /api/companies/search, /api/companies/{domain}, /api/jobs
 //
-// Protocol: Streamable HTTP, stateless, revision 2025-11-25, also
-// answering clients on 2025-06-18 and 2025-03-26. A client POSTs one
-// JSON-RPC message and gets one JSON response back; no session id, no
-// SSE stream (GET answers 405, which the spec allows). The server keeps
+// Protocol: Streamable HTTP, revision 2026-07-28, also answering clients
+// on 2025-11-25, 2025-06-18 and 2025-03-26. A 2026-07-28 request carries
+// its version and capabilities in params._meta, repeats the version and
+// method in headers, and needs no initialize; the older ones open with
+// initialize, which is answered with the newest of them the client
+// accepts. A client POSTs one JSON-RPC message and gets one JSON response
+// back; no session id, no SSE stream (GET answers 405). The server keeps
 // nothing between requests, so any isolate in any location can answer.
 // Batches are refused: 2025-06-18 removed them and no client we target
 // sends them.
@@ -56,8 +59,17 @@ const SITE = "https://oceanofjobs.com";
 // Cache API keys are URLs on our own zone. The version segment lets a
 // change in what we store retire every old entry at once.
 const CACHE_PREFIX = SITE + "/__mcp_cache/v1";
-const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
-const SERVER = { name: "oceanofjobs", title: "Ocean of Jobs", version: "1.3.0", websiteUrl: SITE };
+// MODERN versions are stateless, LEGACY ones open with initialize.
+const MODERN = ["2026-07-28"];
+const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26"];
+const VERSIONS = [...MODERN, ...LEGACY];
+const SERVER = { name: "oceanofjobs", title: "Ocean of Jobs", version: "1.4.0", websiteUrl: SITE };
+// How long a client may keep server/discover and tools/list. The tools
+// only change on a deploy.
+const LIST_TTL_MS = 3600000;
+const META_VERSION = "io.modelcontextprotocol/protocolVersion";
+const META_CAPS = "io.modelcontextprotocol/clientCapabilities";
+const META_CLIENT = "io.modelcontextprotocol/clientInfo";
 const MAX_LIMIT = 25;
 const MAX_OFFSET = 200;
 const MAX_TTL = 300;
@@ -704,7 +716,7 @@ class ToolError extends Error {}
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "POST, GET, OPTIONS",
-  "access-control-allow-headers": "content-type, accept, authorization, mcp-protocol-version, mcp-session-id",
+  "access-control-allow-headers": "content-type, accept, authorization, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id",
   "access-control-expose-headers": "www-authenticate",
 };
 
@@ -715,9 +727,55 @@ function json(status, body, extra = {}) {
   });
 }
 
-function rpcError(id, code, message, status = 200, trace = null) {
+function rpcError(id, code, message, status = 200, trace = null, data = undefined) {
   if (trace) trace.outcome = "rpc_error";
-  return json(status, { jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+  return json(status, { jsonrpc: "2.0", id: id ?? null, error: { code, message, ...(data === undefined ? {} : { data }) } });
+}
+
+// Every result says it is complete and which server sent it (2026-07-28
+// requires resultType; older clients ignore both fields).
+function reply(id, result) {
+  return json(200, { jsonrpc: "2.0", id, result: { resultType: "complete", ...result,
+    _meta: { "io.modelcontextprotocol/serverInfo": SERVER, ...result._meta } } });
+}
+
+function unsupportedVersion(id, asked, trace) {
+  return rpcError(id, -32022, "Unsupported protocol version", 400, trace, { supported: VERSIONS, requested: asked });
+}
+
+// Mcp-Name may come as =?base64?...?= when the name isn't plain ASCII.
+function headerText(v) {
+  const m = v && v.match(/^=\?base64\?([A-Za-z0-9+/]*={0,2})\?=$/);
+  if (!m) return v;
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)));
+  } catch {
+    return null;
+  }
+}
+
+// What a 2026-07-28 request must carry before anything runs: its version
+// and capabilities in _meta, the same version in MCP-Protocol-Version, and
+// the method and tool name repeated in Mcp-Method and Mcp-Name. The error
+// to answer, or null when it passes.
+function modernError(request, id, method, params, trace) {
+  const meta = (params && typeof params === "object" && params._meta) || {};
+  const asked = meta[META_VERSION];
+  const missing = `params._meta needs ${META_VERSION} and ${META_CAPS}`;
+  if (typeof asked !== "string") return rpcError(id, -32602, missing, 400, trace);
+  const header = request.headers.get("mcp-protocol-version");
+  if (header !== asked) return rpcError(id, -32020, `Header mismatch: MCP-Protocol-Version is ${header ?? "missing"}, _meta says ${asked}`, 400, trace);
+  if (!VERSIONS.includes(asked)) return unsupportedVersion(id, asked, trace);
+  const caps = meta[META_CAPS];
+  if (!caps || typeof caps !== "object" || Array.isArray(caps)) return rpcError(id, -32602, missing, 400, trace);
+  const sentMethod = request.headers.get("mcp-method");
+  if (sentMethod !== method) return rpcError(id, -32020, `Header mismatch: Mcp-Method is ${sentMethod ?? "missing"}, the body says ${method}`, 400, trace);
+  if (method === "tools/call" && headerText(request.headers.get("mcp-name")) !== params.name) {
+    return rpcError(id, -32020, "Header mismatch: Mcp-Name is missing or differs from params.name", 400, trace);
+  }
+  const client = meta[META_CLIENT];
+  if (client && typeof client.name === "string") trace.client = client.name.slice(0, 60);
+  return null;
 }
 
 // The fixed form of one API request, which is both the URL the box is
@@ -822,8 +880,7 @@ const CHALLENGE = `Bearer error="invalid_token", error_description="Sign in to O
 function signIn(request, id, trace, message) {
   trace.outcome = "auth_required";
   if (/openai|chatgpt/i.test(request.headers.get("user-agent") || "")) {
-    return json(200, { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: message }], isError: true,
-      _meta: { "mcp/www_authenticate": [CHALLENGE] } } });
+    return reply(id, { content: [{ type: "text", text: message }], isError: true, _meta: { "mcp/www_authenticate": [CHALLENGE] } });
   }
   return json(401, { jsonrpc: "2.0", id, error: { code: -32001, message } }, { "www-authenticate": CHALLENGE });
 }
@@ -1327,10 +1384,6 @@ async function handle(request, env, ctx, trace) {
   if (request.method !== "POST") {
     return json(405, { error: "POST JSON-RPC messages to this endpoint. This server opens no SSE stream." }, { allow: "POST, OPTIONS" });
   }
-  const headerVersion = request.headers.get("mcp-protocol-version");
-  if (headerVersion && !VERSIONS.includes(headerVersion)) {
-    return rpcError(null, -32600, `Unsupported MCP-Protocol-Version ${headerVersion}; supported: ${VERSIONS.join(", ")}`, 400);
-  }
   const raw = await request.text();
   if (raw.length > MAX_BODY) return rpcError(null, -32600, "Request too large", 413);
   let msg;
@@ -1342,25 +1395,33 @@ async function handle(request, env, ctx, trace) {
   if (Array.isArray(msg)) return rpcError(null, -32600, "Batches are not supported; send one message per request", 400);
   if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return rpcError(null, -32600, "Invalid request", 400);
   trace.method = typeof msg.method === "string" ? msg.method.slice(0, 40) : "";
-  // A notification or a client's reply to us: nothing to answer.
-  if (msg.id === undefined || msg.method === undefined) return json(202, null);
   const { id, method, params } = msg;
-  if (method === "initialize") {
+  const headerVersion = request.headers.get("mcp-protocol-version");
+  const modern = method === "server/discover" || MODERN.includes(headerVersion) ||
+    !!(params && typeof params === "object" && params._meta && typeof params._meta === "object" && META_VERSION in params._meta);
+  if (!modern && headerVersion && !VERSIONS.includes(headerVersion)) return unsupportedVersion(id, headerVersion, trace);
+  // A notification or a client's reply to us: nothing to answer.
+  if (id === undefined || method === undefined) return json(202, null);
+  if (modern) {
+    const bad = modernError(request, id, method, params, trace);
+    if (bad) return bad;
+  }
+  if (method === "initialize" && !modern) {
     const asked = params && params.protocolVersion;
     trace.client = String((params && params.clientInfo && params.clientInfo.name) || "").slice(0, 60);
-    return json(200, {
-      jsonrpc: "2.0",
-      id,
-      result: {
-        protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0],
-        capabilities: { tools: { listChanged: false } },
-        serverInfo: SERVER,
-        instructions: INSTRUCTIONS,
-      },
+    return reply(id, {
+      protocolVersion: LEGACY.includes(asked) ? asked : LEGACY[0],
+      capabilities: { tools: { listChanged: false } },
+      serverInfo: SERVER,
+      instructions: INSTRUCTIONS,
     });
   }
-  if (method === "ping") return json(200, { jsonrpc: "2.0", id, result: {} });
-  if (method === "tools/list") return json(200, { jsonrpc: "2.0", id, result: { tools: LISTED_TOOLS } });
+  if (method === "ping" && !modern) return reply(id, {});
+  if (method === "server/discover") {
+    return reply(id, { supportedVersions: VERSIONS, capabilities: { tools: {} }, instructions: INSTRUCTIONS, ttlMs: LIST_TTL_MS, cacheScope: "public" });
+  }
+  // The same list for everyone, signed in or not, so any cache may share it.
+  if (method === "tools/list") return reply(id, { tools: LISTED_TOOLS, ttlMs: LIST_TTL_MS, cacheScope: "public" });
   if (method === "tools/call") {
     const token = bearerToken(request);
     const name = params && params.name;
@@ -1371,9 +1432,11 @@ async function handle(request, env, ctx, trace) {
     const out = await callTool(params, env, ctx, trace, token);
     if (out.auth) return signIn(request, id, trace, out.auth);
     if (out.error) return rpcError(id, out.error.code, out.error.message, 200, trace);
-    return json(200, { jsonrpc: "2.0", id, result: out.result });
+    return reply(id, out.result);
   }
-  return rpcError(id, -32601, `Method not found: ${method}`, 200, trace);
+  // 2026-07-28 wants a 404 for a method the server doesn't have, ping and
+  // initialize included; the older revisions get the error with a 200.
+  return rpcError(id, -32601, `Method not found: ${method}`, modern ? 404 : 200, trace);
 }
 
 export default {
