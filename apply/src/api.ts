@@ -30,7 +30,7 @@ export type HistoryRow = Origin & {
   outcome?: Outcome | null; outcome_at?: string | null;
 };
 export type Need = { attempt_id: string; job_id: string; title: string; company: string; link: string; questions: string[];
-  drafts?: Record<string, string>; ready?: boolean };
+  drafts?: Record<string, string>; ready?: boolean; opt_out?: boolean };
 export type QueueItem = Origin & { job_id: string; added_at: string; position: number; title: string; company: string; link: string; ats: string };
 export type Profile = {
   contact: { first_name: string; last_name: string; email: string; phone: string; location: string };

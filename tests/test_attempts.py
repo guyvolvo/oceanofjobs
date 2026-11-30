@@ -265,6 +265,16 @@ with mock_aws():
     A.expire("u", NOW + timedelta(minutes=31))
     check("and expiry never charges it", counts(A)[0]["charged"] == 0 and A._get("u", at.ATTEMPT + "bot-000001")["state"] == at.NEEDS_INPUT)
     check("it shows in Needs attention, ready to submit", [n.get("ready") for n in A.needs("u")] == [True], repr(A.needs("u")))
+    # The extension sends its own wording (match.js reasonText), not the code.
+    t, A = fresh_table()
+    A.reserve("u", "bot-000002", job(2), NOW)
+    A.settle("u", "bot-000002", at.NEEDS_INPUT, "Ready. Open the form and submit it yourself.", NOW, [])
+    A.reserve("u", "opt-000001", job(3), NOW)
+    A.settle("u", "opt-000001", at.NEEDS_INPUT, "This employer asks not to receive automated applications.", NOW, [])
+    needs = {n["attempt_id"]: n for n in A.needs("u")}
+    check("today's ready wording is ready to submit too", needs["bot-000002"].get("ready") is True and "opt_out" not in needs["bot-000002"], repr(needs))
+    check("a run held for an employer opt-out shows in Needs attention as one, with no questions",
+          needs["opt-000001"].get("opt_out") is True and needs["opt-000001"]["questions"] == [] and counts(A)[0]["held"] == 0, repr(needs))
 
     # Expiry and submission start.
     t, A = fresh_table()

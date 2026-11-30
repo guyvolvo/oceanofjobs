@@ -107,6 +107,30 @@ test('the Filled record says why Full automatic held the fill', async () => {
   assert.equal((await filledRecord(onCard, { fill: 'half' })).hold, 'half_automatic');
 });
 
+test('a board job whose posting asks automated tools not to apply: held in Full automatic, noted in Half', async () => {
+  const optOut = (ctx) => {
+    ctx.jobForTab = async () => ({ id: '0123456789abcdef', board: true });
+    ctx.fetchJob = async () => ({ id: '0123456789abcdef', automation_opt_out: true });
+    return ctx.assist(7, 0, 'generic', { fields: [] }, 'https://careers.acme.example/apply', 'Engineer');
+  };
+  const info = { text: 'Submit', application: true };
+  assert.equal((await filledRecord(optOut, { fill: 'full' }, info)).hold, 'employer_opt_out');
+  assert.equal((await filledRecord(optOut, { fill: 'half' }, info)).hold, 'employer_opt_out');
+});
+
+test('a run never opens a job whose posting opts out: it waits in Needs attention, the credit back', async () => {
+  const { ctx, settled } = card(() => null);
+  let opened = 0;
+  ctx.canRun = () => true;
+  ctx.chrome.tabs = { create: async () => { opened++; return { id: 9 }; } };
+  ctx.fetchJob = async () => ({ id: 'aaaaaaaaaaaaaaaa', automation_opt_out: true });
+  // From the list (autoCandidates): no flag on it, so the listing is read.
+  const job = { id: 'aaaaaaaaaaaaaaaa', ats: 'greenhouse', url: 'https://job-boards.greenhouse.io/icf/jobs/1' };
+  assert.equal(await ctx.applyTo(job, {}), 'skipped');
+  assert.deepEqual(settled, [['needs_input', 'employer opted out']]);
+  assert.equal(opened, 0);
+});
+
 // Surecomp, 2026-11-09: the card sent a mailing-list form as the
 // application and charged for it. A form generic.js doesn't see as an
 // application is never pressed, and no credit is reserved for it.

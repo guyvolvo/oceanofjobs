@@ -284,7 +284,11 @@ def _paths():
         },
     }
     job_detail = {"allOf": [_ref("Job"), {"type": "object", "properties": {
-        "description": {"type": ["string", "null"]}}}]}
+        "description": {"type": ["string", "null"]},
+        "automation_opt_out": {"type": "boolean",
+                               "description": "True when the description asks AI agents or automated tools not to "
+                                              "apply, including text the employer hid on the page. An automated "
+                                              "tool should leave the application to the person."}}}]}
 
     alert_post_example = (
         "```\n"

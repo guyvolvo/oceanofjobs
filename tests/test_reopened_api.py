@@ -1,4 +1,5 @@
-"""The API returns reopened_at, before and after the loader adds the column.
+"""The API returns reopened_at, before and after the loader adds the column,
+and a job's automation_opt_out, read from its description.
 
 Run directly, no framework:  python tests/test_reopened_api.py
 """
@@ -50,6 +51,11 @@ conn.execute("UPDATE jobs SET reopened_at = '2026-10-19T08:00:00+00:00'")
 conn.commit()
 check("once it exists, the list returns its value", handler.route_jobs({})["jobs"][0]["reopened_at"] == "2026-10-19T08:00:00+00:00")
 check("and so does a single job", handler.route_job_detail("j1")["reopened_at"] == "2026-10-19T08:00:00+00:00")
+
+check("a job whose description says nothing about AI has automation_opt_out false",
+      handler.route_job_detail("j1")["automation_opt_out"] is False)
+handler._description_from_s3 = lambda job_id: "Great team.\nNote: AI-generated applications will be automatically rejected."
+check("one asking AI tools not to apply has it true", handler.route_job_detail("j1")["automation_opt_out"] is True)
 
 print()
 if failures:

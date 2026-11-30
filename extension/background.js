@@ -637,6 +637,9 @@ async function applyTo(job, ctx) {
     await report(job.id, 'skipped', 'unsupported site');
     return 'skipped';
   }
+  // The list behind autoCandidates has no opt-out flag; the listing has.
+  // Read before the reservation, so a failed read holds no credit.
+  const optOut = job.automation_opt_out ?? ((await fetchJob(job.id)) || {}).automation_opt_out;
   // Reserve before opening the form (contract R1). Every way out below
   // settles the attempt; before the gate that always releases the credit.
   const held = await reserve(job);
@@ -646,6 +649,11 @@ async function applyTo(job, ctx) {
   if (held.taken) return 'taken';
   if (!held.attemptId) return 'failed';
   const id = held.attemptId;
+  if (optOut) {
+    // Never sent by a run: it waits in Needs attention, and the credit goes back.
+    await settle(id, 'needs_input', oojMatch.OPT_OUT, []);
+    return 'skipped';
+  }
   await track(id, 'reserved', { run: true });
   let clicked = false;
   const state = { clicked: false };
@@ -731,6 +739,13 @@ async function fetchJob(id) {
     if (e.status === 404) return null;
     throw e;
   }
+}
+
+// Whether a job opened from the board asks automated tools not to apply.
+// Another page has no listing to ask.
+async function optedOut(job) {
+  const listed = job.board ? await fetchJob(job.id).catch(() => null) : null;
+  return !!(listed && listed.automation_opt_out);
 }
 
 async function autoCandidates(preferences) {
@@ -1041,7 +1056,8 @@ async function run() {
       if (queued.length >= left) break;
       const job = await fetchJob(item.job_id);
       const why = !job ? 'job not found' : job.closed_at ? 'job closed' : oojMatch.screenJob(job, screen);
-      if (why) {
+      // An opt-out goes on to applyTo, which holds it in Needs attention.
+      if (why && why !== oojMatch.OPT_OUT) {
         await report(item.job_id, 'skipped', why);
         await api(`/me/apply/queue/${encodeURIComponent(item.job_id)}`, { method: 'DELETE' }).catch(() => {});
         continue;
@@ -1277,11 +1293,13 @@ async function fillHere(msg, tabId, frameId) {
   // Filling costs nothing (R8); a credit is reserved only when Submit is
   // pressed on the card, by the user or by Full automatic (startSubmit).
   const result = await fillAndMark(tabId, frameId, name, page, job, ctx, plan, suggested);
+  const listed = await jobForTab(tabId, msg.url, msg.title, msg.company);
+  job.automation_opt_out = await optedOut(listed);
   // The dedicated filler presses its own button and handles a CAPTCHA
   // (ats outcome), as in automatic runs: reCAPTCHA sits on every
   // Greenhouse and Ashby form, so generic's bot check isn't asked here.
   const why = autoWhy(a, job, msg.url, result, { text: 'Submit', application: true });
-  await recordFilled(await jobForTab(tabId, msg.url, msg.title, msg.company), tabId, frameId, a.profile.contact && a.profile.contact.email, why);
+  await recordFilled(listed, tabId, frameId, a.profile.contact && a.profile.contact.email, why);
   return { ...result, auto: why === null, held: why || '' };
 }
 
@@ -1538,6 +1556,7 @@ async function assist(tabId, frameId, name, page, url, title, loading) {
   if (workday) stop = await walkPages(tabId, frameId, page, fillPage);
   else await fillPage(page);
   const submit = stop ? null : await inTab(tabId, 'generic', 'submitInfo', [], frameId).catch(() => null);
+  job.automation_opt_out = await optedOut(job);
   const why = autoWhy(a, job, url, result, submit);
   await recordFilled(job, tabId, frameId, a.profile.contact && a.profile.contact.email, why);
   if (workday && why === 'needs input' && result.missing.length) {

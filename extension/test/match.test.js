@@ -412,6 +412,18 @@ test('holdCode: why a fill was held, as the short code the Filled record keeps',
   assert.equal(m.holdCode('Some new reason!'), 'some_new_reason_', 'an unknown reason still fits the server');
 });
 
+// Tines, ICF and others ask AI agents not to apply (api/listing_text.py).
+test('a posting that asks automated tools not to apply is held out of Full automatic', () => {
+  const screened = m.screenJob({ id: 'o1', company_domain: 'icf.com', automation_opt_out: true }, { history: [], guardrails: {}, now: NOW });
+  assert.equal(screened, m.OPT_OUT);
+  assert.equal(m.screenJob({ id: 'o1', company_domain: 'icf.com', automation_opt_out: false }, { history: [], guardrails: {}, now: NOW }), null);
+  const ready = { fill: 'full', plan: 'pro', submit: true, missing: [], errors: [], remaining: 5, screened };
+  assert.equal(m.holdCode(m.autoSubmit(ready)), 'employer_opt_out');
+  assert.equal(m.autoSubmit({ ...ready, fill: 'half' }), m.OPT_OUT, 'Half automatic shows it too');
+  assert.equal(m.autoSubmit({ ...ready, fill: 'half', screened: 'blocked company' }), '', 'other screens stay quiet in Half automatic');
+  assert.equal(m.reasonText(m.OPT_OUT), 'This employer asks not to receive automated applications.');
+});
+
 test('sentText: what a Submit came to, for the card and the popup', () => {
   assert.equal(m.sentText({ submitted: true }), m.SUBMITTED);
   assert.equal(m.sentText({ unknown: true }), m.UNCONFIRMED);

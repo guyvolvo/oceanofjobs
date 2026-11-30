@@ -397,6 +397,8 @@
     });
   }
 
+  const OPT_OUT = 'employer opted out';
+
   // Why a job should not be applied to, or null. ctx: {history, guardrails,
   // now, retrySkipped, minMatch}. retrySkipped is for queue mode, where the
   // user approved the job and may since have added the missing answer.
@@ -408,6 +410,8 @@
     if (mine.some((h) => WENT_OUT.includes(h.status))) return 'already applied';
     if (!ctx.retrySkipped && mine.length) return 'already tried';
     if (isBlocked(job.company_domain, g.blocked_companies)) return 'blocked company';
+    // The posting asks AI agents or automated tools not to apply (api/listing_text.py).
+    if (job.automation_opt_out) return OPT_OUT;
     const days = g.one_per_company_days;
     if (days > 0) {
       const since = ctx.now - days * 864e5;
@@ -457,7 +461,8 @@
   // application (generic.js submitInfo): never sent, in any mode.
   function autoSubmit({ fill, plan, submit, application, missing, errors, remaining, screened }) {
     if (submit && application === false) return 'not an application form';
-    if (fill !== 'full') return '';
+    // Half automatic says so too; the user still decides.
+    if (fill !== 'full') return screened === OPT_OUT ? OPT_OUT : '';
     if (plan !== 'basic' && plan !== 'pro') return 'full automatic needs a paid plan';
     // A question left is what the user can act on, also on a wizard's page before its Submit.
     if ((missing || []).length || (errors || []).length) return 'needs input';
@@ -473,6 +478,7 @@
     'needs input': 'needs_answer', 'limit reached': 'limit_reached', 'already applied': 'already_applied',
     'already tried': 'already_tried', 'blocked company': 'blocked_company', 'applied to this company recently': 'applied_recently',
     'below your minimum match': 'below_min_match', 'not an application form': 'not_application_form',
+    [OPT_OUT]: 'employer_opt_out',
   };
   const holdCode = (why) => (why == null ? null : HOLDS[why] || String(why).toLowerCase().replace(/[^a-z]+/g, '_').slice(0, 40));
 
@@ -534,6 +540,8 @@
     'needs input': "Some fields need your answer, so it wasn't submitted.",
     'limit reached': "You have no applications left on your plan, so it wasn't submitted.",
     'not an application form': "This page's form doesn't look like a job application, so it wasn't sent.",
+    // api/attempts.py needs() knows a run's hold by this wording.
+    [OPT_OUT]: 'This employer asks not to receive automated applications.',
   };
   const PREFIXES = [
     ['form errors: ', 'The form needs your attention: '],
@@ -607,7 +615,7 @@
 
   const api = {
     notJobSite, jobish, pickFrame, normalise, classify, nationalNumber, profileValue, findAnswer, pickOption, fitsType, numberValue, planFill, isEeo, isStatement, mustAnswer, suggestable,
-    appliedToday, isBlocked, screenJob, pickJobs, withQueued, budget, autoSubmit, holdCode, countryOf, plural, reasonText, filledText, sentText, SUBMITTED, UNCONFIRMED,
+    appliedToday, isBlocked, screenJob, OPT_OUT, pickJobs, withQueued, budget, autoSubmit, holdCode, countryOf, plural, reasonText, filledText, sentText, SUBMITTED, UNCONFIRMED,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.oojMatch = api;

@@ -282,8 +282,9 @@ const TOOLS = [
         confidence: { type: ["string", "null"], description: "verified: read from the employer's ATS API. best_effort: from the careers page markup." },
         description: { type: ["string", "null"], description: "Plain text; '## ' starts a heading and '- ' a bullet. Null when the ATS gave none." },
         description_truncated: { type: "boolean" },
+        automation_opt_out: { type: "boolean", description: "True when the posting asks AI agents or automated tools not to apply. Don't apply for the user. Tell them instead." },
       },
-      required: [...JOB_REQUIRED, "department", "confidence", "description", "description_truncated"],
+      required: [...JOB_REQUIRED, "department", "confidence", "description", "description_truncated", "automation_opt_out"],
     },
     annotations: { title: "Get a job", ...READ_ONLY },
   },
@@ -1099,6 +1100,7 @@ async function getJob(args, env, ctx, trace, now) {
     confidence: body.confidence ?? null,
     description: truncated ? text.slice(0, MAX_DESCRIPTION) + "\n\n[Cut here. The full text is at url.]" : text,
     description_truncated: truncated,
+    automation_opt_out: body.automation_opt_out === true,
   };
 }
 

@@ -610,13 +610,18 @@ class Attempts:
                 qs = [q.strip() for q in a["reason"].split(":", 1)[1].split(";") if q.strip()]
             # Filled with every answer, held back by the site's human check:
             # the user opens it and presses Submit (extension/background.js).
-            ready = not qs and str(a.get("reason") or "").lower().startswith("ready to submit")
+            # The reason is the extension's wording (match.js REASONS), older and current.
+            reason = str(a.get("reason") or "").lower()
+            ready = not qs and reason.startswith(("ready to submit", "ready. open the form"))
+            # Held by a run because the posting asks automated tools not to apply.
+            opt_out = not qs and reason.startswith("this employer asks not to receive automated applications")
+            ready = ready or opt_out
             # The user has since filled it in with the extension, to send it themselves.
             if ready and filled.get(a["job_id"], "") > (a.get("settled_at") or ""):
                 continue
             out.append({"attempt_id": a["attempt_id"], "job_id": a["job_id"], "title": a.get("title") or "",
                         "company": a.get("company") or "", "url": a.get("url") or "", "questions": qs, "at": a.get("settled_at"),
-                        **({"ready": True} if ready else {})})
+                        **({"ready": True} if ready else {}), **({"opt_out": True} if opt_out else {})})
         return sorted(out, key=lambda n: n["at"] or "", reverse=True)
 
     def history(self, user_id: str, now: datetime | None = None) -> list[dict]:
