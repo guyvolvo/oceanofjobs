@@ -4710,5 +4710,13 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-11-28"
+ },
+ {
+  "domain": "swansea.com",
+  "token": "enyj.fa.em3.oraclecloud.com:CX_1001",
+  "jobs_seen": 18,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-30"
  }
 ]
