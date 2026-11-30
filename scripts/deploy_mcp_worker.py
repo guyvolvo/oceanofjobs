@@ -88,7 +88,7 @@ def upload(metadata: dict = METADATA) -> None:
 
 
 def origin_key() -> str:
-    for line in (ROOT / ".env").read_text(encoding="utf-8").splitlines():
+    for line in cf.env_file().read_text(encoding="utf-8").splitlines():
         if line.startswith("OTJ_ORIGIN_SECRET="):
             return line.split("=", 1)[1].strip().strip('"')
     sys.exit("no OTJ_ORIGIN_SECRET in .env")
