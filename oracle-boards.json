@@ -4718,5 +4718,13 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-11-30"
+ },
+ {
+  "domain": "leejamofficialnew.com",
+  "token": "ebpy.fa.em2.oraclecloud.com:CX_1",
+  "jobs_seen": 4,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-11-30"
  }
 ]
