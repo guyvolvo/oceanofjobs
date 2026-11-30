@@ -47,6 +47,7 @@ from help_page import HELP_HTML
 from openapi import spec as openapi_spec
 import company_page
 import job_page
+from listing_text import automation_opt_out
 import page_chrome
 import ai_answers
 import apply
@@ -1765,6 +1766,9 @@ def route_job_detail(job_id: str) -> dict | None:
     blob = _description_from_s3(job_id)
     if blob:
         job["description"] = blob
+    # Read from the text, not stored: every listing has it at once, and no
+    # column or backfill touches the live jobs.db.
+    job["automation_opt_out"] = automation_opt_out(job.get("description") or "")
     return job
 
 

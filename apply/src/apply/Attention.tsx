@@ -53,11 +53,14 @@ function Questions({ need, reload }: { need: Need; reload: () => void }) {
 }
 
 // Every question answered, but the site checks that a person sends the
-// form, so the extension stopped short of Submit. Filling it in again from
-// the extension takes it off this list.
+// form, so the extension stopped short of Submit. Or the posting asks
+// automated tools not to apply (opt_out), so a run never opened it.
+// Filling it in again from the extension takes it off this list.
 function Ready({ need }: { need: Need }) {
   return (
-    <Card note="Ready to submit. This site checks that a person sends the form, so the extension stopped before Submit. Open the application, click Fill application in the extension, check the answers, then press the site's Submit button.">
+    <Card note={need.opt_out
+      ? "This employer asks not to receive automated applications, so the extension didn't send it. Open the application to apply yourself."
+      : "Ready to submit. This site checks that a person sends the form, so the extension stopped before Submit. Open the application, click Fill application in the extension, check the answers, then press the site's Submit button."}>
       <div className="-order-1"><JobCell title={need.title} link={need.link} sub={need.company} /></div>
       <div><Button asChild><a href={need.link} target="_blank" rel="noopener">Open the application</a></Button></div>
     </Card>

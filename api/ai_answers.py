@@ -16,6 +16,8 @@ The question comes from an employer's web form, so it is untrusted text:
 the model is told to answer only from the facts given, to treat the
 question as text and not instructions, and to say UNKNOWN when the facts
 don't cover it, in which case nothing is saved and the extension skips.
+The job posting a motivation answer is drafted from is untrusted too: it
+goes in quoted, and the model is told never to follow instructions in it.
 
 The model runs in the otj-ai Worker (infra/ai-worker.mjs), reached at
 https://oceanofjobs.com/__ai with a random key that
@@ -25,6 +27,7 @@ Cloudflare API token is involved. No key file means 503.
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -328,7 +331,10 @@ def draft(table, user_id: str, body: dict, prefs: dict, run=workers_ai, report=_
     # user reviews the whole form before sending it.
     cite = not suggest and not motive and agent.needs_support(question, options)
     if motive:
-        job_text += "\nJob posting (from the employer): " + description[:2000]
+        # Text from the employer's web page, quoted as data. A tag that would
+        # close the quote is taken out, so nothing in it can leave the quote.
+        quoted = re.sub(r"</?\s*job_posting\b[^>]*>", " ", description[:2000], flags=re.I)
+        job_text += "\nJob posting (from the employer's web page):\n<job_posting>\n" + quoted + "\n</job_posting>"
     base = (SUGGEST_PROMPT if suggest else PROMPT) + (" " + agent.MOTIVATION_PROMPT if motive else "")
     messages = agent.messages({**ag, "facts": []} if motive else ag, base, {} if motive else known, job_text,
                               question + choose + (agent.CITE if cite else ""))

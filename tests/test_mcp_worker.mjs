@@ -509,9 +509,12 @@ test("get_job cuts long descriptions and says so; a missing one is null", async 
   const none = (await call("get_job", { id: "none" })).out;
   assert.equal(none.description, null);
   assert.equal(none.description_truncated, false);
+  assert.equal(none.automation_opt_out, false);
+  route("/api/jobs/optout", 200, job({ id: "optout", description: "Automated applications will not be considered.", automation_opt_out: true }));
+  assert.equal((await call("get_job", { id: "optout" })).out.automation_opt_out, true);
   const bad = await call("get_job", { id: "../companies" });
   assert.equal(bad.result.isError, true);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
 });
 
 test("get_company finds by name, lists other matches, and skips the lookup for a domain", async () => {

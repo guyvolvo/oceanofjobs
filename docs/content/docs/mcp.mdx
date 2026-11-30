@@ -165,6 +165,8 @@ Fetch a job by its ID, returned by `search_jobs` or `get_company`.
 
 The response includes the job description as plain text, up to 6,000 characters. Check `description_truncated` to see whether any text was cut off.
 
+`automation_opt_out` is `true` when the description asks AI agents or automated tools not to apply, including text the employer hid on the page. An agent should not apply to these jobs for the user. The REST API job detail has the same field.
+
 The `confidence` field indicates where the listing data came from:
 
 - `verified` means it was read from the API of the employer's applicant tracking system, or ATS.
