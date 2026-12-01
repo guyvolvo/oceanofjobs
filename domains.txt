@@ -28010,3 +28010,6 @@ a1.com
 hrpathtalent.com
 agilesix.com
 commonlit.org
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+financialtimes33.com
