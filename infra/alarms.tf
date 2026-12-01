@@ -212,13 +212,18 @@ resource "aws_cloudwatch_log_metric_filter" "scrape_fast_deferred" {
 
 resource "aws_cloudwatch_metric_alarm" "scrape_fast_backlog" {
   alarm_name          = "${var.project_name}-scrape-fast-backlog"
-  alarm_description   = "The fast scraper has left boards unpolled at its deadline on every run for two hours."
+  alarm_description   = "The fast scraper has left over 1,000 boards unpolled at its deadline on every run for six hours."
   namespace           = "OceanOfJobs"
   metric_name         = "ScrapeDeferredBoards"
   statistic           = "Minimum"
-  period              = 900
-  evaluation_periods  = 8
-  threshold           = 0
+  # Six hours above 1,000, not two above 0 (2026-12-01): the US evening
+  # peak leaves a few hundred to 2,000 boards for the next run every day
+  # and drains by morning, which sent 22 ALARM/OK email pairs in two
+  # weeks. The case this is for (11-02..08) was 10,157 every run for days.
+  period              = 3600
+  evaluation_periods  = 6
+  datapoints_to_alarm = 6
+  threshold           = 1000
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = local.alarm_actions
