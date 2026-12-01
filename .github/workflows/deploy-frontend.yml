@@ -89,6 +89,12 @@ jobs:
 
       - name: Sync frontend/ to S3
         run: |
+          # max-age=0, s-maxage=300 (2026-12-01): browsers still revalidate
+          # every time, as with no-cache, but Cloudflare and CloudFront keep a
+          # copy for 5 minutes. With no-cache every bot and user request went
+          # through to S3: 11.4M GETs and 14M CloudFront requests in November.
+          # The deploy invalidates CloudFront and stamps script URLs, so a
+          # deploy still shows at once. The note below is from no-cache days.
           # --cache-control "no-cache": NOT no-store -- browsers still
           # keep a local copy, they just always send a conditional
           # request (If-None-Match, using S3's own ETag) before using
@@ -127,21 +133,21 @@ jobs:
             --exclude "media/*" \
             --exclude "docs/*" \
             --exclude "apply/*" \
-            --cache-control "no-cache"
+            --cache-control "max-age=0, s-maxage=300"
 
       # Its own prefix; the frontend sync excludes docs/* so its --delete
       # leaves these alone.
       - name: Sync the docs to S3
         run: |
           aws s3 sync docs/out/ "s3://${{ vars.FRONTEND_BUCKET }}/docs/" --delete \
-            --cache-control "no-cache"
+            --cache-control "max-age=0, s-maxage=300"
 
       # Same arrangement as the docs: its own prefix, excluded from the
       # frontend sync above.
       - name: Sync the auto apply dashboard to S3
         run: |
           aws s3 sync apply/dist/ "s3://${{ vars.FRONTEND_BUCKET }}/apply/" --delete \
-            --cache-control "no-cache"
+            --cache-control "max-age=0, s-maxage=300"
 
       - name: Mark 404.html for a real 404 status
         run: |
@@ -151,7 +157,7 @@ jobs:
           aws s3 cp frontend/404.html "s3://${{ vars.FRONTEND_BUCKET }}/404.html" \
             --metadata otj-status=404 \
             --content-type "text/html; charset=utf-8" \
-            --cache-control "no-cache"
+            --cache-control "max-age=0, s-maxage=300"
 
       - name: Invalidate CloudFront cache
         run: |

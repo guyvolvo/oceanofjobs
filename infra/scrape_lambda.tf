@@ -248,7 +248,9 @@ resource "aws_cloudwatch_event_rule" "scrape_fast_schedule" {
   # 15 minutes since 2026-11-01: at 5 the sweep alone was ~$23/month
   # past the free tier. Boards keep their own 3-20 minute intervals
   # (scrape_state.due); a due board now waits for the next sweep.
-  schedule_expression = "rate(15 minutes)"
+  # 30 minutes since 2026-12-01: November was $18.50 at 15. Runs end at
+  # the probe deadline, so each board is polled about half as often.
+  schedule_expression = "rate(30 minutes)"
 }
 
 resource "aws_cloudwatch_event_target" "scrape_fast_schedule" {
