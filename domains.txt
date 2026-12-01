@@ -28013,3 +28013,9 @@ commonlit.org
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 financialtimes33.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+flowfuse.com
+ergeon.com
+foliahealth.com
+globeleq.com

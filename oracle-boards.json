@@ -4726,5 +4726,29 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-11-30"
+ },
+ {
+  "domain": "ejvf.fa.em2.oraclecloud.com",
+  "token": "ejvf.fa.em2.oraclecloud.com:CX",
+  "jobs_seen": 1,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-01"
+ },
+ {
+  "domain": "agra.com",
+  "token": "ekjd.fa.em2.oraclecloud.com:CX",
+  "jobs_seen": 1,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-01"
+ },
+ {
+  "domain": "emirates-post.com",
+  "token": "fa-etwa-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+  "jobs_seen": 1,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-01"
  }
 ]
