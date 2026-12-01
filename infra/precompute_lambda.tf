@@ -150,7 +150,9 @@ resource "aws_cloudwatch_log_group" "precompute_lambda" {
 resource "aws_cloudwatch_event_rule" "precompute_schedule" {
   name                = "${var.project_name}-precompute-schedule"
   description         = "Rebuilds /stats and /facets from the Litestream replica (precompute_handler.py)"
-  schedule_expression = "rate(3 hours)"
+  # 6 hours since 2026-12-01 ($2.60/month at 3): filter counts move little in
+  # that time. MAX_AGE_S in loader/precompute.py is 3h, so every run builds.
+  schedule_expression = "rate(6 hours)"
   state               = var.precompute_schedule_enabled ? "ENABLED" : "DISABLED"
 }
 

@@ -206,6 +206,8 @@ resource "aws_lambda_function" "scrape_fast" {
       SCRAPE_STATE_TABLE = aws_dynamodb_table.scrape_state.name
       ALERTS_FROM_EMAIL  = var.alerts_from_email
       SITE_ORIGIN        = "https://${var.domain_name}"
+      # Threads hold one board each; 20 fits 2048MB (see scrape_fast_memory_mb).
+      PROBE_WORKERS = "20"
     }
   }
 
