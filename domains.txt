@@ -28019,3 +28019,9 @@ flowfuse.com
 ergeon.com
 foliahealth.com
 globeleq.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+premium.com
+bloxstaking.com
+pavago.com
+pinson.fr
