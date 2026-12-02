@@ -28060,3 +28060,11 @@ pinewoodaicareers.com
 portless.com
 plainconcepts.com
 pepperstone.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+pearlabyss.com
+phoenix-software.net
+povio.com
+extend.ai
+performyard.com
+plum.com
