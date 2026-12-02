@@ -28091,3 +28091,15 @@ privy.com
 bike-components.fr
 appomni.com
 secondnature.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+proxymity.com
+cloudacademy.com
+pegasushomes.com
+photoboothsuppplyco.com
+premier.com
+pitch.com
+performance.de
+288group.com
+apoverlag.com
+athleticscanada.com
