@@ -30708,5 +30708,15 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-11-28"
+ },
+ {
+  "domain": "groundworks.com",
+  "tenant": "groundworks",
+  "wd": "wd1",
+  "site": "Groundworks",
+  "jobs_seen": 384,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-02"
  }
 ]

@@ -28025,3 +28025,6 @@ premium.com
 bloxstaking.com
 pavago.com
 pinson.fr
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+pearltalent.com
