@@ -30718,5 +30718,25 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-02"
+ },
+ {
+  "domain": "garlandtx.com",
+  "tenant": "garlandtx",
+  "wd": "wd1",
+  "site": "Garlandcareers",
+  "jobs_seen": 58,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-02"
+ },
+ {
+  "domain": "holmesmurphy.com",
+  "tenant": "holmesmurphy",
+  "wd": "wd1",
+  "site": "HolmesMurphyCareers",
+  "jobs_seen": 54,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-02"
  }
 ]
