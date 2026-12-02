@@ -30738,5 +30738,25 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-02"
+ },
+ {
+  "domain": "gdt.com",
+  "tenant": "gdt",
+  "wd": "wd1",
+  "site": "GDT_Careers",
+  "jobs_seen": 8,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-02"
+ },
+ {
+  "domain": "hbpublishing.com",
+  "tenant": "hbpublishing",
+  "wd": "wd1",
+  "site": "Careers",
+  "jobs_seen": 7,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-02"
  }
 ]

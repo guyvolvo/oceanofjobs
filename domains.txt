@@ -28068,3 +28068,9 @@ povio.com
 extend.ai
 performyard.com
 plum.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+popmenu.com
+peak-management.com
+petes.ai
+petlab-co.com
