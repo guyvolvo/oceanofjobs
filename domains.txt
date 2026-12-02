@@ -28049,3 +28049,14 @@ prox.org
 pinchmedspa.com
 pharmathen.com
 pixelogicmedia.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+prosci.com
+prosapient.com
+phaea.com
+prophix.com
+petro.com
+pinewoodaicareers.com
+portless.com
+plainconcepts.com
+pepperstone.com
