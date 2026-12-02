@@ -28103,3 +28103,24 @@ performance.de
 288group.com
 apoverlag.com
 athleticscanada.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+civicactions.com
+cc.com
+audioeye.de
+scaler.com
+appsumo.com
+commons.co
+ferovinum.com
+kairon.com
+plana.com
+plej.net
+praytell.io
+polaron.com
+provenance.com
+ihie.org
+ecojustice.net
+alminerech.com
+centralvalleyelectric.com
+d3systems.com
+cuttlefishmedia.com
