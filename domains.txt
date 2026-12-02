@@ -28041,3 +28041,11 @@ peopleworth.com
 prosync.com
 precoa.com
 payabl.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+power.com
+phillips.com
+prox.org
+pinchmedspa.com
+pharmathen.com
+pixelogicmedia.com
