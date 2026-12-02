@@ -28074,3 +28074,20 @@ popmenu.com
 peak-management.com
 petes.ai
 petlab-co.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+conetic.de
+neno.co
+peaksware.com
+please.com
+portswigger.com
+prosphire.com
+climatecabinet.org
+pecnw.com
+persimmons.ai
+practiv.com
+powerlines.com
+privy.com
+bike-components.fr
+appomni.com
+secondnature.com

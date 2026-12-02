@@ -30758,5 +30758,15 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-02"
+ },
+ {
+  "domain": "hallmarkgrp.com",
+  "tenant": "hallmarkgrp",
+  "wd": "wd1",
+  "site": "Hallmark_Careers",
+  "jobs_seen": 6,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-02"
  }
 ]
