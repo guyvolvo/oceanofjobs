@@ -1,1 +1,5130 @@
-[]
+[
+  {
+    "ats": "oracle",
+    "token": "edel.fa.us2.oraclecloud.com:CX_2001",
+    "domain": "fortinet.com",
+    "domain_verified": true,
+    "job_count": 1099,
+    "israel_job_count": 14
+  },
+  {
+    "ats": "oracle",
+    "token": "edbz.fa.us2.oraclecloud.com:CX",
+    "domain": "ti.com",
+    "domain_verified": true,
+    "job_count": 879,
+    "israel_job_count": 8
+  },
+  {
+    "ats": "oracle",
+    "token": "egmn.fa.us2.oraclecloud.com:Harmonic",
+    "domain": "harmonicinc.com",
+    "domain_verified": true,
+    "job_count": 36,
+    "israel_job_count": 7
+  },
+  {
+    "ats": "oracle",
+    "token": "hccz.fa.em3.oraclecloud.com:CX_2",
+    "domain": "pearson.com",
+    "domain_verified": true,
+    "job_count": 303,
+    "israel_job_count": 3
+  },
+  {
+    "ats": "oracle",
+    "token": "egud.fa.us2.oraclecloud.com:CX_1",
+    "domain": "autozone.com",
+    "domain_verified": true,
+    "job_count": 4000,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eigx.fa.us6.oraclecloud.com:CX",
+    "domain": "sbh.com",
+    "domain_verified": true,
+    "job_count": 4000,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etjg-saasfaprod1.fa.ocs.oraclecloud.com:RSC",
+    "domain": "rsc.com",
+    "domain_verified": true,
+    "job_count": 4000,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebwh.fa.us2.oraclecloud.com:CX_1001",
+    "domain": "macys.com",
+    "domain_verified": true,
+    "job_count": 4000,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efet.fa.us2.oraclecloud.com:CX_1009",
+    "domain": "hilton.com",
+    "domain_verified": true,
+    "job_count": 4000,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqwz-saasfaprod1.fa.ocs.oraclecloud.com:CX_3001",
+    "domain": "grupocoppel.com",
+    "domain_verified": true,
+    "job_count": 2797,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egup.fa.us2.oraclecloud.com:CX",
+    "domain": "vertiv.com",
+    "domain_verified": true,
+    "job_count": 2363,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eumz-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "quess.com",
+    "domain_verified": true,
+    "job_count": 2322,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eczy.fa.us2.oraclecloud.com:CX_1",
+    "domain": "acosta.com",
+    "domain_verified": true,
+    "job_count": 2311,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eiqg.fa.us2.oraclecloud.com:CX_1001",
+    "domain": "abm.com",
+    "domain_verified": true,
+    "job_count": 2307,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejhp.fa.us6.oraclecloud.com:CX_2",
+    "domain": "sherwin-williams.com",
+    "domain_verified": true,
+    "job_count": 2178,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-erar-saasfaprod1.fa.ocs.oraclecloud.com:watsonsmy",
+    "domain": "watsons.com",
+    "domain_verified": false,
+    "job_count": 2142,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epuh-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "yanfeng.com",
+    "domain_verified": true,
+    "job_count": 2129,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdox.fa.us6.oraclecloud.com:CX_1",
+    "domain": "quest-diagnostics.com",
+    "domain_verified": true,
+    "job_count": 2120,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eofd.fa.us6.oraclecloud.com:CX_1001",
+    "domain": "albertsonscompanies.com",
+    "domain_verified": true,
+    "job_count": 1999,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejql.fa.us6.oraclecloud.com:CX",
+    "domain": "learningcaregroup.com",
+    "domain_verified": true,
+    "job_count": 1996,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdhl.fa.us6.oraclecloud.com:CX_1",
+    "domain": "stantec.com",
+    "domain_verified": true,
+    "job_count": 1602,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euyk-saasfaprod1.fa.ocs.oraclecloud.com:PenskeCareers",
+    "domain": "penske.com",
+    "domain_verified": true,
+    "job_count": 1557,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euwp-saasfaprod1.fa.ocs.oraclecloud.com:Mayo-US",
+    "domain": "mayo.com",
+    "domain_verified": true,
+    "job_count": 1450,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejis.fa.us6.oraclecloud.com:CX",
+    "domain": "ejis.fa.us6.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 1399,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecvz.fa.us2.oraclecloud.com:CX_1",
+    "domain": "adventisthealth.com",
+    "domain_verified": true,
+    "job_count": 1373,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecwl.fa.us2.oraclecloud.com:CX",
+    "domain": "invitedclubs.com",
+    "domain_verified": true,
+    "job_count": 1332,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egvv.fa.us6.oraclecloud.com:CX",
+    "domain": "egvv.fa.us6.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 1284,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edmn.fa.us2.oraclecloud.com:CX_1",
+    "domain": "caesars-entertainment.com",
+    "domain_verified": true,
+    "job_count": 1251,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebcs.fa.em2.oraclecloud.com:CX_1",
+    "domain": "arcadis.com",
+    "domain_verified": true,
+    "job_count": 1217,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-ermg-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "fortis.com",
+    "domain_verified": true,
+    "job_count": 1198,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekcm.fa.us6.oraclecloud.com:CX",
+    "domain": "ekcm.fa.us6.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 1147,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eibd.fa.em2.oraclecloud.com:CX_1",
+    "domain": "adani.com",
+    "domain_verified": true,
+    "job_count": 1140,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehac.fa.us6.oraclecloud.com:CX_1",
+    "domain": "williams-sonoma.com",
+    "domain_verified": true,
+    "job_count": 1091,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-espx-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "cummins.com",
+    "domain_verified": true,
+    "job_count": 1058,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehif.fa.em2.oraclecloud.com:CX_1",
+    "domain": "wood.com",
+    "domain_verified": true,
+    "job_count": 1020,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efuq.fa.us6.oraclecloud.com:HiltonGrandVacations",
+    "domain": "hilton-grand-vacations.com",
+    "domain_verified": true,
+    "job_count": 1000,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eihu.fa.us8.oraclecloud.com:CX",
+    "domain": "saic.com",
+    "domain_verified": true,
+    "job_count": 999,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-ertb-saasfaprod1.fa.ocs.oraclecloud.com:CX_2",
+    "domain": "photon.com",
+    "domain_verified": true,
+    "job_count": 980,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eimy.fa.us6.oraclecloud.com:CX_1",
+    "domain": "uwhealth.org",
+    "domain_verified": true,
+    "job_count": 954,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etnv-saasfaprod1.fa.ocs.oraclecloud.com:healthpartners",
+    "domain": "healthpartners.com",
+    "domain_verified": true,
+    "job_count": 935,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edyo.fa.us2.oraclecloud.com:CX",
+    "domain": "edyo.fa.us2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 900,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdkk.fa.us6.oraclecloud.com:CX_2001",
+    "domain": "cedars-sinai.com",
+    "domain_verified": true,
+    "job_count": 898,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epss-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "raleys.com",
+    "domain_verified": false,
+    "job_count": 803,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esgu-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "mortenson.com",
+    "domain_verified": true,
+    "job_count": 766,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eoic-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "hermes.com",
+    "domain_verified": true,
+    "job_count": 730,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eexs.fa.us2.oraclecloud.com:AllJobs",
+    "domain": "viliving.com",
+    "domain_verified": true,
+    "job_count": 717,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efuf.fa.em2.oraclecloud.com:CX_1",
+    "domain": "amplifon.com",
+    "domain_verified": true,
+    "job_count": 706,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekeq.fa.em2.oraclecloud.com:CX_3001",
+    "domain": "next.co.uk",
+    "domain_verified": true,
+    "job_count": 692,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eicg.fa.em2.oraclecloud.com:MorrisonsJobs",
+    "domain": "morrisons.jobs",
+    "domain_verified": true,
+    "job_count": 678,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egay.fa.us6.oraclecloud.com:CX_2001",
+    "domain": "nov.com",
+    "domain_verified": true,
+    "job_count": 675,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejrz.fa.us2.oraclecloud.com:CX_4001",
+    "domain": "vitas.com",
+    "domain_verified": false,
+    "job_count": 660,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hcpd.fa.ca2.oraclecloud.com:Careers",
+    "domain": "jdirving.com",
+    "domain_verified": true,
+    "job_count": 638,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "americanveterinarygroup",
+    "domain": "americanveterinarygroup.com",
+    "domain_verified": true,
+    "job_count": 633,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esfc-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "coop.com",
+    "domain_verified": true,
+    "job_count": 620,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejov.fa.ca2.oraclecloud.com:CX",
+    "domain": "ejov.fa.ca2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 608,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eofh.fa.em2.oraclecloud.com:CX_3001",
+    "domain": "eofh.fa.em2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 599,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efhi.fa.em3.oraclecloud.com:CX_1",
+    "domain": "landmark-group.com",
+    "domain_verified": true,
+    "job_count": 599,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-enlz-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "fa-enlz-saasfaprod1.fa.ocs.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 598,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etnf-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "ucm.com",
+    "domain_verified": false,
+    "job_count": 594,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebqb.fa.us2.oraclecloud.com:CX_1",
+    "domain": "bdo.com",
+    "domain_verified": true,
+    "job_count": 583,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-elxu-saasfaprod1.fa.ocs.oraclecloud.com:CX_1008",
+    "domain": "svkmenterprize.com",
+    "domain_verified": false,
+    "job_count": 568,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "erym.fa.us6.oraclecloud.com:CX_1",
+    "domain": "mcleod.com",
+    "domain_verified": true,
+    "job_count": 559,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egua.fa.us2.oraclecloud.com:CX_1",
+    "domain": "conduent.com",
+    "domain_verified": true,
+    "job_count": 543,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eijc.fa.em2.oraclecloud.com:CX",
+    "domain": "eijc.fa.em2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 540,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euxc-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "citco.com",
+    "domain_verified": true,
+    "job_count": 518,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etxt-saasfaprod1.fa.ocs.oraclecloud.com:CX_5",
+    "domain": "the-christ.com",
+    "domain_verified": false,
+    "job_count": 511,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eedu.fa.em3.oraclecloud.com:CX_1003",
+    "domain": "wtw.com",
+    "domain_verified": true,
+    "job_count": 506,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eswt.fa.us6.oraclecloud.com:CX_1001",
+    "domain": "uchealth.com",
+    "domain_verified": true,
+    "job_count": 504,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehpv.fa.em2.oraclecloud.com:CX_1",
+    "domain": "dp-world.com",
+    "domain_verified": true,
+    "job_count": 495,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eotc-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "nha.com",
+    "domain_verified": true,
+    "job_count": 484,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejgk.fa.em2.oraclecloud.com:CX_1",
+    "domain": "kpmgglobalservices.com",
+    "domain_verified": true,
+    "job_count": 470,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-erqf-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "artech.com",
+    "domain_verified": true,
+    "job_count": 470,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egln.fa.us2.oraclecloud.com:CX",
+    "domain": "lluh.org",
+    "domain_verified": true,
+    "job_count": 470,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etjb-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "bip.com",
+    "domain_verified": true,
+    "job_count": 461,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehkn.fa.ca2.oraclecloud.com:CX_1001",
+    "domain": "barrick.com",
+    "domain_verified": true,
+    "job_count": 459,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edsv.fa.us2.oraclecloud.com:CX_1",
+    "domain": "mcdermott.com",
+    "domain_verified": true,
+    "job_count": 449,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eups-saasfaprod1.fa.ocs.oraclecloud.com:ULSolutionsCareers",
+    "domain": "ul-solutions.com",
+    "domain_verified": true,
+    "job_count": 447,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-erqb-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "adt.com",
+    "domain_verified": true,
+    "job_count": 443,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ediu.fa.em2.oraclecloud.com:CX_1",
+    "domain": "apparel.com",
+    "domain_verified": true,
+    "job_count": 439,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqgc-saasfaprod1.fa.ocs.oraclecloud.com:CX_2",
+    "domain": "care-one.com",
+    "domain_verified": false,
+    "job_count": 434,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekxm.fa.ap1.oraclecloud.com:CX",
+    "domain": "cottonon.com",
+    "domain_verified": true,
+    "job_count": 431,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebxr.fa.us2.oraclecloud.com:CX_1",
+    "domain": "dtcc.com",
+    "domain_verified": true,
+    "job_count": 426,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eeih.fa.us2.oraclecloud.com:CX_6",
+    "domain": "thehackettgroup.com",
+    "domain_verified": true,
+    "job_count": 414,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejfg.fa.us6.oraclecloud.com:CX_2001",
+    "domain": "alpura.com",
+    "domain_verified": true,
+    "job_count": 399,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eewl.fa.us6.oraclecloud.com:CX",
+    "domain": "sundt.com",
+    "domain_verified": true,
+    "job_count": 396,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edyy.fa.us2.oraclecloud.com:CX_2002",
+    "domain": "sinclairbroadcastgroup.com",
+    "domain_verified": true,
+    "job_count": 375,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejox.fa.ap1.oraclecloud.com:CX_1",
+    "domain": "cimb-group.com",
+    "domain_verified": false,
+    "job_count": 365,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekjy.fa.em2.oraclecloud.com:CX_1",
+    "domain": "essar.com",
+    "domain_verified": true,
+    "job_count": 365,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eevd.fa.us6.oraclecloud.com:CX_1",
+    "domain": "eevd.fa.us6.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 363,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egug.fa.us2.oraclecloud.com:CX_1",
+    "domain": "americanexpress.com",
+    "domain_verified": true,
+    "job_count": 358,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecwr.fa.us2.oraclecloud.com:work4estes",
+    "domain": "estes-express.com",
+    "domain_verified": true,
+    "job_count": 346,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "cbct.fa.em2.oraclecloud.com:gallifordtrycareers",
+    "domain": "gallifordtry.com",
+    "domain_verified": true,
+    "job_count": 342,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eocc-saasfaprod1.fa.ocs.oraclecloud.com:CX_1007",
+    "domain": "hutchinson.com",
+    "domain_verified": true,
+    "job_count": 341,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elij.fa.em2.oraclecloud.com:CX",
+    "domain": "elij.fa.em2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 337,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etjd-saasfaprod1.fa.ocs.oraclecloud.com:FirstEnergyCareers",
+    "domain": "firstenergy.com",
+    "domain_verified": false,
+    "job_count": 335,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "applied",
+    "domain": "applied.co",
+    "domain_verified": true,
+    "job_count": 325,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etzd-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "retal.com",
+    "domain_verified": false,
+    "job_count": 322,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejid.fa.us6.oraclecloud.com:CX_1001",
+    "domain": "centrahealth.com",
+    "domain_verified": true,
+    "job_count": 316,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edvy.fa.us2.oraclecloud.com:CX_1",
+    "domain": "sunriver.org",
+    "domain_verified": true,
+    "job_count": 305,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-evad-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "ef.com",
+    "domain_verified": true,
+    "job_count": 304,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etrr-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "baptisthealthcare.com",
+    "domain_verified": true,
+    "job_count": 292,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euzb-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "uvacommunityhealth.com",
+    "domain_verified": false,
+    "job_count": 287,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esau-saasfaprod1.fa.ocs.oraclecloud.com:crawco-jobs",
+    "domain": "crawfordlistingsglobal.com",
+    "domain_verified": false,
+    "job_count": 286,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejta.fa.us6.oraclecloud.com:CX_2001",
+    "domain": "fortive.com",
+    "domain_verified": true,
+    "job_count": 278,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebwv.fa.us2.oraclecloud.com:CX_1001",
+    "domain": "shanercorp.com",
+    "domain_verified": true,
+    "job_count": 277,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebxs.fa.us2.oraclecloud.com:CX_2",
+    "domain": "mbakerintl.com",
+    "domain_verified": true,
+    "job_count": 277,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekgz.fa.us6.oraclecloud.com:DarlingII",
+    "domain": "darlingii.com",
+    "domain_verified": true,
+    "job_count": 276,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euud-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "mtc.com",
+    "domain_verified": true,
+    "job_count": 276,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eomf-saasfaprod1.fa.ocs.oraclecloud.com:CX_1002",
+    "domain": "uthealthsanantonio.com",
+    "domain_verified": true,
+    "job_count": 273,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekkf.fa.em2.oraclecloud.com:CX",
+    "domain": "samsonite.com",
+    "domain_verified": true,
+    "job_count": 253,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esbv-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "first-solar.com",
+    "domain_verified": true,
+    "job_count": 245,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejlu.fa.us2.oraclecloud.com:HilltopHoldingsAllJobs",
+    "domain": "hilltop-holdings.com",
+    "domain_verified": true,
+    "job_count": 244,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejfh.fa.us6.oraclecloud.com:StationCasinos",
+    "domain": "station-casinos.com",
+    "domain_verified": true,
+    "job_count": 242,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "cbha.fa.us2.oraclecloud.com:CX_1",
+    "domain": "ricoh.com",
+    "domain_verified": true,
+    "job_count": 240,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-evav-saasfaprod1.fa.ocs.oraclecloud.com:connecticutchildrenscareers",
+    "domain": "connecticutchildrens.com",
+    "domain_verified": true,
+    "job_count": 231,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekcf.fa.us6.oraclecloud.com:CX_1",
+    "domain": "powell.com",
+    "domain_verified": true,
+    "job_count": 229,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecyq.fa.em2.oraclecloud.com:CX_1",
+    "domain": "dnv.com",
+    "domain_verified": true,
+    "job_count": 229,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "hexaware.com",
+    "domain_verified": false,
+    "job_count": 228,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eoct.fa.em2.oraclecloud.com:careers",
+    "domain": "savencia.com",
+    "domain_verified": true,
+    "job_count": 227,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etvl-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "zensar.com",
+    "domain_verified": true,
+    "job_count": 227,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epmd-saasfaprod1.fa.ocs.oraclecloud.com:CX_3001",
+    "domain": "linamar.com",
+    "domain_verified": false,
+    "job_count": 218,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eeik.fa.us2.oraclecloud.com:CX_1",
+    "domain": "uw.com",
+    "domain_verified": true,
+    "job_count": 218,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqgo-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "nami.com",
+    "domain_verified": true,
+    "job_count": 215,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebwb.fa.us2.oraclecloud.com:CX",
+    "domain": "hologic.com",
+    "domain_verified": true,
+    "job_count": 215,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eenp.fa.em3.oraclecloud.com:CX_1",
+    "domain": "tamer-group.com",
+    "domain_verified": true,
+    "job_count": 215,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eshb-saasfaprod1.fa.ocs.oraclecloud.com:CX_1003",
+    "domain": "soprema-group.com",
+    "domain_verified": true,
+    "job_count": 211,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqid-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "ms.com",
+    "domain_verified": true,
+    "job_count": 210,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euyb-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "taogrouphospitality.com",
+    "domain_verified": true,
+    "job_count": 209,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdow.fa.us6.oraclecloud.com:CX_1001",
+    "domain": "newmark.com",
+    "domain_verified": true,
+    "job_count": 209,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdhe.fa.em3.oraclecloud.com:CX",
+    "domain": "hdhe.fa.em3.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 207,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqzh-saasfaprod1.fa.ocs.oraclecloud.com:Avient",
+    "domain": "avient.com",
+    "domain_verified": true,
+    "job_count": 206,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdpn.fa.us6.oraclecloud.com:CX_1",
+    "domain": "mauserpackaging.com",
+    "domain_verified": true,
+    "job_count": 203,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eckb.fa.us2.oraclecloud.com:CX_1001",
+    "domain": "thefedcapgroup.com",
+    "domain_verified": true,
+    "job_count": 203,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "greenlightplanet",
+    "domain": "sunking.com",
+    "domain_verified": true,
+    "job_count": 201,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-elhu-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "mapei.com",
+    "domain_verified": true,
+    "job_count": 199,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehke.fa.em2.oraclecloud.com:CX",
+    "domain": "ehke.fa.em2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 198,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eryk-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "infinitiretailltd.com",
+    "domain_verified": false,
+    "job_count": 192,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-ekwr-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "dalmiabharatgroup.com",
+    "domain_verified": true,
+    "job_count": 187,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-elpm-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "patenergy.com",
+    "domain_verified": true,
+    "job_count": 185,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eugp-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "synlab.com",
+    "domain_verified": false,
+    "job_count": 184,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etvc-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "dallas.com",
+    "domain_verified": false,
+    "job_count": 183,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "echs.fa.us2.oraclecloud.com:PresbyterianMedicalServices",
+    "domain": "echs.fa.us2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 183,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "lever",
+    "token": "ajax",
+    "domain": "ajax.com",
+    "domain_verified": true,
+    "job_count": 179,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etxx-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "aldareducation.com",
+    "domain_verified": true,
+    "job_count": 179,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eeug.fa.us6.oraclecloud.com:CX",
+    "domain": "dieboldnixdorf.com",
+    "domain_verified": true,
+    "job_count": 178,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejlj.fa.us2.oraclecloud.com:Badger",
+    "domain": "badger.com",
+    "domain_verified": true,
+    "job_count": 177,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-essf-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "bhe.com",
+    "domain_verified": false,
+    "job_count": 177,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-errt-saasfaprod1.fa.ocs.oraclecloud.com:CX_2001",
+    "domain": "scor.com",
+    "domain_verified": true,
+    "job_count": 174,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdnn.fa.us6.oraclecloud.com:CX",
+    "domain": "arconic.com",
+    "domain_verified": true,
+    "job_count": 171,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esms-saasfaukgovprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "lancashire.gov.uk",
+    "domain_verified": true,
+    "job_count": 170,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epmr-saasfaprod1.fa.ocs.oraclecloud.com:Sodiaal-nous-rejoindre",
+    "domain": "carrireexternesodiaal.com",
+    "domain_verified": false,
+    "job_count": 165,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etgw-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "trinet.com",
+    "domain_verified": true,
+    "job_count": 163,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehzq.fa.us2.oraclecloud.com:CX_1",
+    "domain": "grant-thornton.com",
+    "domain_verified": true,
+    "job_count": 161,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebuu.fa.ap1.oraclecloud.com:CX",
+    "domain": "westpac.com",
+    "domain_verified": false,
+    "job_count": 161,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebud.fa.us2.oraclecloud.com:CX_1",
+    "domain": "bequad.com",
+    "domain_verified": true,
+    "job_count": 161,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hcjq.fa.ap1.oraclecloud.com:CX",
+    "domain": "fujifilmbusinessinnovation.com",
+    "domain_verified": false,
+    "job_count": 160,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqgp-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "langhamhospitalitygroup.com",
+    "domain_verified": true,
+    "job_count": 158,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etus-saasfaprod1.fa.ocs.oraclecloud.com:CX_2004",
+    "domain": "calgary-co-op.com",
+    "domain_verified": true,
+    "job_count": 158,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebez.fa.us2.oraclecloud.com:CX_1",
+    "domain": "cbiz.com",
+    "domain_verified": true,
+    "job_count": 158,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eczd.fa.us2.oraclecloud.com:CX_1",
+    "domain": "yum.com",
+    "domain_verified": true,
+    "job_count": 156,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-emqh-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "kent.com",
+    "domain_verified": true,
+    "job_count": 151,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eehb.fa.us2.oraclecloud.com:CX_2005",
+    "domain": "rocklandtrust.com",
+    "domain_verified": true,
+    "job_count": 151,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egmh.fa.us6.oraclecloud.com:CX_1",
+    "domain": "mas-holdings.com",
+    "domain_verified": true,
+    "job_count": 150,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eify.fa.us6.oraclecloud.com:CX_1004",
+    "domain": "springfieldclinic.com",
+    "domain_verified": true,
+    "job_count": 148,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "dnn.fa.em2.oraclecloud.com:Nationwide",
+    "domain": "nationwide.com",
+    "domain_verified": true,
+    "job_count": 147,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eonj-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "brembo.com",
+    "domain_verified": true,
+    "job_count": 146,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epvt-saasfaprod1.fa.ocs.oraclecloud.com:Partner",
+    "domain": "partner.com",
+    "domain_verified": true,
+    "job_count": 146,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejia.fa.us6.oraclecloud.com:CX_1001",
+    "domain": "s-c.com",
+    "domain_verified": true,
+    "job_count": 145,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egmk.fa.us6.oraclecloud.com:CX",
+    "domain": "calderys.com",
+    "domain_verified": true,
+    "job_count": 145,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eoce.fa.em3.oraclecloud.com:CX_1004",
+    "domain": "suffolk.com",
+    "domain_verified": false,
+    "job_count": 142,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebtg.fa.us2.oraclecloud.com:Career-Site",
+    "domain": "mountaire.com",
+    "domain_verified": true,
+    "job_count": 139,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecqf.fa.em2.oraclecloud.com:IpsosCareers",
+    "domain": "ipsos.com",
+    "domain_verified": true,
+    "job_count": 139,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eglz.fa.us2.oraclecloud.com:CX",
+    "domain": "cottage.com",
+    "domain_verified": false,
+    "job_count": 139,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eiby.fa.em2.oraclecloud.com:CX_1",
+    "domain": "nmc.com",
+    "domain_verified": true,
+    "job_count": 137,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eukp-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "epta.com",
+    "domain_verified": true,
+    "job_count": 137,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epop-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "aps.com",
+    "domain_verified": true,
+    "job_count": 135,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edox.fa.ap1.oraclecloud.com:CX_3001",
+    "domain": "sbic.com",
+    "domain_verified": false,
+    "job_count": 135,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egoh.fa.us2.oraclecloud.com:CX_1001",
+    "domain": "choctawnation.com",
+    "domain_verified": true,
+    "job_count": 133,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eovh-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "ichor.com",
+    "domain_verified": false,
+    "job_count": 132,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebrf.fa.us2.oraclecloud.com:CX_1",
+    "domain": "hillside.com",
+    "domain_verified": true,
+    "job_count": 132,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdhf.fa.us6.oraclecloud.com:CX_2001",
+    "domain": "rogers.com",
+    "domain_verified": true,
+    "job_count": 131,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecsr.fa.us2.oraclecloud.com:CX_1",
+    "domain": "vanderbilt.com",
+    "domain_verified": false,
+    "job_count": 130,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-erav-saasfaprod1.fa.ocs.oraclecloud.com:SEW-jobs-and-career",
+    "domain": "sew.com",
+    "domain_verified": true,
+    "job_count": 129,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ewal.fa.us8.oraclecloud.com:CX_1",
+    "domain": "twu.edu",
+    "domain_verified": true,
+    "job_count": 128,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eneh-saasfaprod1.fa.ocs.oraclecloud.com:HarperCollege",
+    "domain": "harpercollege.com",
+    "domain_verified": true,
+    "job_count": 126,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebct.fa.us2.oraclecloud.com:CX_1033",
+    "domain": "samuelsonco1855.com",
+    "domain_verified": false,
+    "job_count": 123,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egnx.fa.us2.oraclecloud.com:CX",
+    "domain": "childrens.com",
+    "domain_verified": true,
+    "job_count": 123,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efsp.fa.us6.oraclecloud.com:CX",
+    "domain": "hoffmancorp.com",
+    "domain_verified": true,
+    "job_count": 122,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "etgi.fa.us8.oraclecloud.com:CX_4005",
+    "domain": "vdot.com",
+    "domain_verified": true,
+    "job_count": 121,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eufr-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "familyhealthcarenetwork.com",
+    "domain_verified": false,
+    "job_count": 120,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etbx-saasfaprod1.fa.ocs.oraclecloud.com:nfcu",
+    "domain": "navyfederal.org",
+    "domain_verified": true,
+    "job_count": 119,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euru-saasfaprod1.fa.ocs.oraclecloud.com:External",
+    "domain": "eastsussexcountycouncil.com",
+    "domain_verified": false,
+    "job_count": 118,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdix.fa.em3.oraclecloud.com:CX_1",
+    "domain": "unipol.com",
+    "domain_verified": false,
+    "job_count": 118,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebhu.fa.us2.oraclecloud.com:CX",
+    "domain": "ebhu.fa.us2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 118,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etqd-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "perficient.com",
+    "domain_verified": true,
+    "job_count": 116,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hcmn.fa.ap1.oraclecloud.com:CX_1001",
+    "domain": "mufgpensionmarketservices.com",
+    "domain_verified": true,
+    "job_count": 116,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efzu.fa.em2.oraclecloud.com:CX_1",
+    "domain": "dtu.com",
+    "domain_verified": false,
+    "job_count": 115,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebwg.fa.us2.oraclecloud.com:CX",
+    "domain": "aci-worldwide.com",
+    "domain_verified": true,
+    "job_count": 113,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekmu.fa.em3.oraclecloud.com:CX",
+    "domain": "fifecounciland.com",
+    "domain_verified": false,
+    "job_count": 112,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "emdm.fa.ap1.oraclecloud.com:CX",
+    "domain": "hand.com",
+    "domain_verified": false,
+    "job_count": 112,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "estm.fa.em2.oraclecloud.com:CX_1",
+    "domain": "undp.com",
+    "domain_verified": true,
+    "job_count": 110,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebgj.fa.us2.oraclecloud.com:Pella-Careers",
+    "domain": "pella.com",
+    "domain_verified": true,
+    "job_count": 110,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "enxp.fa.us6.oraclecloud.com:CX",
+    "domain": "enxp.fa.us6.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 109,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edym.fa.us2.oraclecloud.com:CX_1",
+    "domain": "solistica.com",
+    "domain_verified": true,
+    "job_count": 109,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etyi-saasfaprod1.fa.ocs.oraclecloud.com:MrPriceGroupCareers",
+    "domain": "mrpricegroup.com",
+    "domain_verified": true,
+    "job_count": 107,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etuy-saasfaeuraprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "hapag-lloyd.com",
+    "domain_verified": true,
+    "job_count": 107,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euxi-saasfaukgovprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "wiltshire.com",
+    "domain_verified": true,
+    "job_count": 106,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecge.fa.us2.oraclecloud.com:CX_1003",
+    "domain": "blueshieldca.com",
+    "domain_verified": true,
+    "job_count": 105,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "bcps-ibohjb.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "bcps.com",
+    "domain_verified": false,
+    "job_count": 104,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eism.fa.em2.oraclecloud.com:lcc",
+    "domain": "leicestershirecountycouncil.com",
+    "domain_verified": false,
+    "job_count": 102,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejqe.fa.em2.oraclecloud.com:CX_1",
+    "domain": "canon.co.uk",
+    "domain_verified": true,
+    "job_count": 102,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekac.fa.ap1.oraclecloud.com:CX_1001",
+    "domain": "ekac.fa.ap1.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 102,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efjm.fa.ca2.oraclecloud.com:TForceFreight",
+    "domain": "tforcefreight.com",
+    "domain_verified": true,
+    "job_count": 102,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eduu.fa.us2.oraclecloud.com:CX_1",
+    "domain": "icu-med.com",
+    "domain_verified": true,
+    "job_count": 101,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "etud.fa.us8.oraclecloud.com:CX_1",
+    "domain": "lifeviewgroup.org",
+    "domain_verified": true,
+    "job_count": 99,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejdf.fa.us6.oraclecloud.com:CX",
+    "domain": "levy.com",
+    "domain_verified": true,
+    "job_count": 94,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejnv.fa.em2.oraclecloud.com:CX_1",
+    "domain": "hus.fi",
+    "domain_verified": true,
+    "job_count": 94,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "exzj.fa.us8.oraclecloud.com:CX_1",
+    "domain": "frontgrade.com",
+    "domain_verified": true,
+    "job_count": 94,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekiz.fa.em2.oraclecloud.com:CX",
+    "domain": "carmeuse.com",
+    "domain_verified": true,
+    "job_count": 93,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eosd-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "sdu.com",
+    "domain_verified": false,
+    "job_count": 93,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "don.fa.em2.oraclecloud.com:CX_1003",
+    "domain": "euroclear.com",
+    "domain_verified": true,
+    "job_count": 93,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqec-saasfaprod1.fa.ocs.oraclecloud.com:CX_2",
+    "domain": "sph2023.com",
+    "domain_verified": true,
+    "job_count": 92,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eutv-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "seha.ae",
+    "domain_verified": true,
+    "job_count": 91,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eezy.fa.ca2.oraclecloud.com:CX",
+    "domain": "atco.com",
+    "domain_verified": true,
+    "job_count": 89,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ccyj.fa.us6.oraclecloud.com:CX",
+    "domain": "lorain-county.com",
+    "domain_verified": false,
+    "job_count": 87,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "asc-es-reliable",
+    "domain": "asc-es.com",
+    "domain_verified": true,
+    "job_count": 86,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-enlf-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "bankofhawaii.com",
+    "domain_verified": true,
+    "job_count": 85,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eugx-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "ammega.com",
+    "domain_verified": true,
+    "job_count": 85,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euzi-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "novotechglobal.com",
+    "domain_verified": true,
+    "job_count": 85,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "antares",
+    "domain": "antares.com",
+    "domain_verified": true,
+    "job_count": 84,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehth.fa.em2.oraclecloud.com:CX_2001",
+    "domain": "garrettmotion.com",
+    "domain_verified": true,
+    "job_count": 84,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "evqk.fa.us8.oraclecloud.com:CX_1",
+    "domain": "newlhrc.com",
+    "domain_verified": false,
+    "job_count": 83,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egvc.fa.ap1.oraclecloud.com:CX_1001",
+    "domain": "findex.com",
+    "domain_verified": true,
+    "job_count": 82,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esyi-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "civeo.com",
+    "domain_verified": true,
+    "job_count": 82,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etbm-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "ibs.com",
+    "domain_verified": true,
+    "job_count": 82,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efpv.fa.us6.oraclecloud.com:CX_1",
+    "domain": "infoblox.com",
+    "domain_verified": true,
+    "job_count": 82,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "effx.fa.ca2.oraclecloud.com:AlithyaCareersCarrieres",
+    "domain": "alithya.com",
+    "domain_verified": true,
+    "job_count": 81,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eabw.fa.us2.oraclecloud.com:CX_1",
+    "domain": "mouser.com",
+    "domain_verified": true,
+    "job_count": 80,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehxr.fa.us2.oraclecloud.com:City-of-Atlanta-Careers",
+    "domain": "atlantaga.gov",
+    "domain_verified": true,
+    "job_count": 79,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejwe.fa.em2.oraclecloud.com:CX_1",
+    "domain": "damacproperties.com",
+    "domain_verified": true,
+    "job_count": 79,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "emje.fa.us6.oraclecloud.com:SouthernCompanyJobs",
+    "domain": "southerncompany.com",
+    "domain_verified": true,
+    "job_count": 79,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eidg.fa.us6.oraclecloud.com:CX_2",
+    "domain": "mattson.com",
+    "domain_verified": true,
+    "job_count": 77,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eowa-saasfaprod1.fa.ocs.oraclecloud.com:CSXCareers",
+    "domain": "csx.com",
+    "domain_verified": true,
+    "job_count": 77,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etwq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "awg.com",
+    "domain_verified": true,
+    "job_count": 77,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "cfc",
+    "domain": "cfc.com",
+    "domain_verified": true,
+    "job_count": 76,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdga.fa.em3.oraclecloud.com:Lucyelectric",
+    "domain": "lucygroup.com",
+    "domain_verified": true,
+    "job_count": 76,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elhe.fa.us8.oraclecloud.com:intern",
+    "domain": "searchinlinterns.com",
+    "domain_verified": false,
+    "job_count": 75,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-equm-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "omega.com",
+    "domain_verified": true,
+    "job_count": 74,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eese.fa.us8.oraclecloud.com:CentrusEnergyCareers",
+    "domain": "centrusglobal.com",
+    "domain_verified": true,
+    "job_count": 74,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elyx.fa.em2.oraclecloud.com:careers",
+    "domain": "water.ie",
+    "domain_verified": true,
+    "job_count": 73,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esfy-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "dexagroup.com",
+    "domain_verified": true,
+    "job_count": 72,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehjd.fa.em2.oraclecloud.com:fabCareers",
+    "domain": "fab.com",
+    "domain_verified": true,
+    "job_count": 71,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdjm.fa.ca2.oraclecloud.com:CX_5",
+    "domain": "urus-group.com",
+    "domain_verified": true,
+    "job_count": 71,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehwy.fa.us2.oraclecloud.com:CX_1",
+    "domain": "staffandfaculty.com",
+    "domain_verified": true,
+    "job_count": 70,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euwx-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "new-river-valley.com",
+    "domain_verified": false,
+    "job_count": 70,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejmd.fa.us2.oraclecloud.com:CX_2001",
+    "domain": "ejmd.fa.us2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 69,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euha-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "bbb.com",
+    "domain_verified": true,
+    "job_count": 69,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdcs.fa.ap1.oraclecloud.com:CX_12005",
+    "domain": "hblpeople.com",
+    "domain_verified": true,
+    "job_count": 66,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edva.fa.us2.oraclecloud.com:CX_1",
+    "domain": "archrock.com",
+    "domain_verified": true,
+    "job_count": 66,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekbq.fa.em2.oraclecloud.com:CX_2",
+    "domain": "schroders.com",
+    "domain_verified": true,
+    "job_count": 65,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-elwc-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "tpicompositesholdingsllc.com",
+    "domain_verified": false,
+    "job_count": 65,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eopd-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "kandidaatervaring.com",
+    "domain_verified": false,
+    "job_count": 65,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebpm.fa.us2.oraclecloud.com:CX_1",
+    "domain": "tweglobal.com",
+    "domain_verified": true,
+    "job_count": 65,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eguq.fa.us2.oraclecloud.com:MovingYouForward",
+    "domain": "forward.com",
+    "domain_verified": true,
+    "job_count": 63,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elgl.fa.ap1.oraclecloud.com:CX_2004",
+    "domain": "sedgman.com",
+    "domain_verified": true,
+    "job_count": 63,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eomj-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "trucooperativebank.ca",
+    "domain_verified": true,
+    "job_count": 62,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "einj.fa.us6.oraclecloud.com:CX_1",
+    "domain": "alleghenyintermediateunit.com",
+    "domain_verified": false,
+    "job_count": 61,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejcu.fa.us6.oraclecloud.com:CX_1033",
+    "domain": "cecony.com",
+    "domain_verified": false,
+    "job_count": 60,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eeof.fa.us6.oraclecloud.com:King-Ranch",
+    "domain": "king-ranch.com",
+    "domain_verified": true,
+    "job_count": 60,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egcu.fa.us6.oraclecloud.com:CX",
+    "domain": "egcu.fa.us6.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 60,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elxw.fa.em3.oraclecloud.com:CX_1001",
+    "domain": "universityofedinburgh.com",
+    "domain_verified": true,
+    "job_count": 59,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "epgr.fa.us6.oraclecloud.com:CX_1002",
+    "domain": "harrahs-cherokee-casino.com",
+    "domain_verified": false,
+    "job_count": 59,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euuc-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "south-lanarkshire.com",
+    "domain_verified": false,
+    "job_count": 59,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "cbcz.fa.us2.oraclecloud.com:CX_1",
+    "domain": "opex.com",
+    "domain_verified": true,
+    "job_count": 58,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edix.fa.us2.oraclecloud.com:CX_1",
+    "domain": "corsair.com",
+    "domain_verified": true,
+    "job_count": 58,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etum-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "guidewell.com",
+    "domain_verified": true,
+    "job_count": 57,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejuu.fa.em2.oraclecloud.com:CX_1",
+    "domain": "ooba.com",
+    "domain_verified": false,
+    "job_count": 56,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqvg-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "outwood.com",
+    "domain_verified": true,
+    "job_count": 56,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esta-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "hoya.com",
+    "domain_verified": false,
+    "job_count": 54,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdks.fa.ca2.oraclecloud.com:CX_1",
+    "domain": "definityfinancial.com",
+    "domain_verified": true,
+    "job_count": 54,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehap.fa.us2.oraclecloud.com:CX",
+    "domain": "camdenliving.com",
+    "domain_verified": true,
+    "job_count": 53,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ewij.fa.us8.oraclecloud.com:CX_2",
+    "domain": "ewij.fa.us8.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 53,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-emlm-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "bank-street.com",
+    "domain_verified": false,
+    "job_count": 53,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebza.fa.em2.oraclecloud.com:CX",
+    "domain": "telenet.com",
+    "domain_verified": false,
+    "job_count": 53,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekjk.fa.em2.oraclecloud.com:CX_1",
+    "domain": "budimexkarierapl.com",
+    "domain_verified": false,
+    "job_count": 52,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-emoz-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "dayross.com",
+    "domain_verified": true,
+    "job_count": 52,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epvs-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "american-hospital.com",
+    "domain_verified": true,
+    "job_count": 52,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euum-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "rcsd.com",
+    "domain_verified": true,
+    "job_count": 52,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eiej.fa.em2.oraclecloud.com:CX_8001",
+    "domain": "redconcon.com",
+    "domain_verified": true,
+    "job_count": 50,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eipn.fa.us2.oraclecloud.com:CX_1",
+    "domain": "crs.org",
+    "domain_verified": true,
+    "job_count": 50,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejgo.fa.em2.oraclecloud.com:CX_4",
+    "domain": "farrans.com",
+    "domain_verified": false,
+    "job_count": 50,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-ethm-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "ac-environnement.com",
+    "domain_verified": true,
+    "job_count": 50,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehaa.fa.ca2.oraclecloud.com:CNRL-Professional",
+    "domain": "cnrl.com",
+    "domain_verified": false,
+    "job_count": 49,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "cargolux-iajigs.fa.ocs.oraclecloud.com:CargoluxGroundStaff",
+    "domain": "cargolux.com",
+    "domain_verified": true,
+    "job_count": 49,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eclo.fa.em2.oraclecloud.com:CX_1",
+    "domain": "stolt-nielsen.com",
+    "domain_verified": true,
+    "job_count": 49,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edzz.fa.em3.oraclecloud.com:CX_6001",
+    "domain": "uob.com",
+    "domain_verified": true,
+    "job_count": 49,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekpl.fa.us6.oraclecloud.com:CX_3001",
+    "domain": "global.com",
+    "domain_verified": true,
+    "job_count": 48,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elzx.fa.em2.oraclecloud.com:CX_2001",
+    "domain": "zamilindustrial.com",
+    "domain_verified": true,
+    "job_count": 48,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-emkq-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "ascot-group.com",
+    "domain_verified": true,
+    "job_count": 47,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epba-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "hr.com",
+    "domain_verified": true,
+    "job_count": 47,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eosa-saasfaprod1.fa.ocs.oraclecloud.com:CX_3001",
+    "domain": "llp.com",
+    "domain_verified": true,
+    "job_count": 47,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqcd-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "hunt.com",
+    "domain_verified": true,
+    "job_count": 47,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdhy.fa.em3.oraclecloud.com:AperamCareerSite",
+    "domain": "page.com",
+    "domain_verified": true,
+    "job_count": 47,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehtl.fa.us6.oraclecloud.com:CX",
+    "domain": "resideo.com",
+    "domain_verified": true,
+    "job_count": 46,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eknh.fa.em2.oraclecloud.com:CX_1001",
+    "domain": "al-othman.com",
+    "domain_verified": false,
+    "job_count": 46,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edjd.fa.us2.oraclecloud.com:CX",
+    "domain": "peloton.com",
+    "domain_verified": true,
+    "job_count": 45,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdex.fa.em3.oraclecloud.com:CX",
+    "domain": "araymond.com",
+    "domain_verified": true,
+    "job_count": 44,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edtq.fa.ap1.oraclecloud.com:CX_1",
+    "domain": "nri.com",
+    "domain_verified": false,
+    "job_count": 44,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejko.fa.us2.oraclecloud.com:CX_3",
+    "domain": "bcbsm.com",
+    "domain_verified": true,
+    "job_count": 43,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqie-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "norfolk.gov.uk",
+    "domain_verified": true,
+    "job_count": 43,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esaq-saasfaprod1.fa.ocs.oraclecloud.com:OrionCareers",
+    "domain": "orion.fi",
+    "domain_verified": true,
+    "job_count": 43,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edqv.fa.us2.oraclecloud.com:CX",
+    "domain": "gci.com",
+    "domain_verified": true,
+    "job_count": 43,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egny.fa.ap1.oraclecloud.com:KUCareers",
+    "domain": "kuchildrensservices.com",
+    "domain_verified": false,
+    "job_count": 43,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekum.fa.em2.oraclecloud.com:CX_2019",
+    "domain": "nrcnorcap.com",
+    "domain_verified": false,
+    "job_count": 42,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqpz-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "polkbocccareer.com",
+    "domain_verified": false,
+    "job_count": 42,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "cbdt.fa.us2.oraclecloud.com:WorthingtonSteelCareers",
+    "domain": "worthingtonsteel.com",
+    "domain_verified": true,
+    "job_count": 42,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqnr-saasfaprod1.fa.ocs.oraclecloud.com:CX_1020",
+    "domain": "myguardiangroup.com",
+    "domain_verified": true,
+    "job_count": 41,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejnh.fa.em2.oraclecloud.com:CX_1",
+    "domain": "oxfordnanoporetechnologies.com",
+    "domain_verified": false,
+    "job_count": 40,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eurk-saasfaprod1.fa.ocs.oraclecloud.com:CX_3",
+    "domain": "durr.com",
+    "domain_verified": true,
+    "job_count": 40,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecnf.fa.us2.oraclecloud.com:CX",
+    "domain": "ecnf.fa.us2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 40,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejvr.fa.us6.oraclecloud.com:CX_2",
+    "domain": "nisshamedical.com",
+    "domain_verified": true,
+    "job_count": 39,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "epdj.fa.ap1.oraclecloud.com:CX",
+    "domain": "nova-systems.com",
+    "domain_verified": true,
+    "job_count": 39,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejqy.fa.us6.oraclecloud.com:AFWCareers",
+    "domain": "afw.com",
+    "domain_verified": true,
+    "job_count": 38,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-elzs-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "manhattandasupportstaffopenings.com",
+    "domain_verified": false,
+    "job_count": 38,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eozb-saasfaprod1.fa.ocs.oraclecloud.com:CX_5001",
+    "domain": "metanetglobal.com",
+    "domain_verified": true,
+    "job_count": 38,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eftr.fa.em2.oraclecloud.com:CX",
+    "domain": "specializedrehabilitationhospital.com",
+    "domain_verified": false,
+    "job_count": 38,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "epvw.fa.us6.oraclecloud.com:CX_1",
+    "domain": "trabajaeninterbank.com",
+    "domain_verified": false,
+    "job_count": 37,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edwa.fa.us2.oraclecloud.com:CX_2",
+    "domain": "kikconsumerproducts.com",
+    "domain_verified": false,
+    "job_count": 37,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehtc.fa.ca2.oraclecloud.com:CX_1",
+    "domain": "mx.com",
+    "domain_verified": true,
+    "job_count": 36,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejjc.fa.us6.oraclecloud.com:CX",
+    "domain": "ttx.com",
+    "domain_verified": true,
+    "job_count": 36,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "esland",
+    "domain": "esland.co.uk",
+    "domain_verified": true,
+    "job_count": 35,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejjl.fa.ap1.oraclecloud.com:CX_1",
+    "domain": "australiansuper.com",
+    "domain_verified": true,
+    "job_count": 35,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekug.fa.us6.oraclecloud.com:CX_1001",
+    "domain": "kldiscovery.com",
+    "domain_verified": true,
+    "job_count": 35,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "enpf.fa.ap1.oraclecloud.com:CX",
+    "domain": "uemedgenta.com",
+    "domain_verified": true,
+    "job_count": 35,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eoqj-saasfaprod1.fa.ocs.oraclecloud.com:Juilliard",
+    "domain": "juilliard.edu",
+    "domain_verified": true,
+    "job_count": 35,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqai-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "efg.com",
+    "domain_verified": true,
+    "job_count": 35,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etrw-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "stirling.com",
+    "domain_verified": false,
+    "job_count": 35,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebyf.fa.us2.oraclecloud.com:CX_1001",
+    "domain": "pittsburgstateuniversity.com",
+    "domain_verified": false,
+    "job_count": 35,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdsn.fa.us6.oraclecloud.com:CX_1",
+    "domain": "american-tower.com",
+    "domain_verified": false,
+    "job_count": 34,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edns.fa.em2.oraclecloud.com:CX_1",
+    "domain": "edns.fa.em2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 34,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edxn.fa.us2.oraclecloud.com:CX_5001",
+    "domain": "bxp.com",
+    "domain_verified": true,
+    "job_count": 34,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejep.fa.us2.oraclecloud.com:CX_1",
+    "domain": "delta-dental.com",
+    "domain_verified": true,
+    "job_count": 33,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etyr-saasfaprod1.fa.ocs.oraclecloud.com:CX_2",
+    "domain": "okc.com",
+    "domain_verified": true,
+    "job_count": 33,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eqay.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "riverside.com",
+    "domain_verified": true,
+    "job_count": 32,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-ekzu-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "markas.com",
+    "domain_verified": true,
+    "job_count": 32,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eoin.fa.em3.oraclecloud.com:CX_3001",
+    "domain": "kcbgroup.com",
+    "domain_verified": true,
+    "job_count": 31,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "epuc.fa.ap1.oraclecloud.com:CX_1",
+    "domain": "petronas.com",
+    "domain_verified": true,
+    "job_count": 31,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eubm-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "amana.com",
+    "domain_verified": true,
+    "job_count": 31,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eetz.fa.us6.oraclecloud.com:CX_2001",
+    "domain": "gp-strategies.com",
+    "domain_verified": true,
+    "job_count": 31,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekgn.fa.us6.oraclecloud.com:CX_2001",
+    "domain": "themyriadgeneticscandidate.com",
+    "domain_verified": false,
+    "job_count": 30,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euup-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "itv.com",
+    "domain_verified": true,
+    "job_count": 30,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euyq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "dauphincounty.com",
+    "domain_verified": true,
+    "job_count": 30,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "bluemantis",
+    "domain": "bluemantis.com",
+    "domain_verified": true,
+    "job_count": 29,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epqf-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "a2m.com",
+    "domain_verified": false,
+    "job_count": 29,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecwz.fa.em3.oraclecloud.com:WMP",
+    "domain": "west-midlands.com",
+    "domain_verified": false,
+    "job_count": 29,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejkz.fa.us2.oraclecloud.com:CX",
+    "domain": "pemco.com",
+    "domain_verified": true,
+    "job_count": 28,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eutm-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "saintmarys.edu",
+    "domain_verified": true,
+    "job_count": 28,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eupt-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "emids.com",
+    "domain_verified": true,
+    "job_count": 28,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efan.fa.em3.oraclecloud.com:CX_1",
+    "domain": "nahdi.sa",
+    "domain_verified": true,
+    "job_count": 28,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehtv.fa.em2.oraclecloud.com:CX_1",
+    "domain": "mycronic.com",
+    "domain_verified": false,
+    "job_count": 27,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eodq.fa.us6.oraclecloud.com:CX",
+    "domain": "skidmore.com",
+    "domain_verified": true,
+    "job_count": 27,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eukq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "wheaton.com",
+    "domain_verified": true,
+    "job_count": 27,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eunv-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "caesarssouthernindiana.com",
+    "domain_verified": false,
+    "job_count": 27,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebet.fa.em3.oraclecloud.com:MK",
+    "domain": "comparethemarketcareers.com",
+    "domain_verified": true,
+    "job_count": 27,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edss.fa.ap1.oraclecloud.com:CX_1001",
+    "domain": "pepper.com",
+    "domain_verified": true,
+    "job_count": 27,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efcs.fa.em3.oraclecloud.com:CX_1",
+    "domain": "galadaribrothers.com",
+    "domain_verified": true,
+    "job_count": 27,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekqz.fa.em2.oraclecloud.com:Tarshid-Careers",
+    "domain": "tarshid.com",
+    "domain_verified": true,
+    "job_count": 26,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-erjt-saasfaprod1.fa.ocs.oraclecloud.com:CX_3001",
+    "domain": "minto.com",
+    "domain_verified": true,
+    "job_count": 26,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hcpo.fa.ap1.oraclecloud.com:CX_2001",
+    "domain": "blackmorecareersitenew.com",
+    "domain_verified": false,
+    "job_count": 26,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eccs.fa.em2.oraclecloud.com:CX_1",
+    "domain": "profource.com",
+    "domain_verified": true,
+    "job_count": 26,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edqo.fa.us2.oraclecloud.com:CX_3001",
+    "domain": "itc-holdings.com",
+    "domain_verified": true,
+    "job_count": 26,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eeim.fa.us2.oraclecloud.com:CMEM",
+    "domain": "cityofmemphis.com",
+    "domain_verified": true,
+    "job_count": 26,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eifn.fa.us6.oraclecloud.com:ExternalCareerSite",
+    "domain": "datavail.com",
+    "domain_verified": true,
+    "job_count": 25,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekov.fa.em3.oraclecloud.com:CX_2001",
+    "domain": "findhistoricenvironmentscotland.com",
+    "domain_verified": false,
+    "job_count": 25,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eniy.fa.em3.oraclecloud.com:CX_6001",
+    "domain": "dallah.com",
+    "domain_verified": false,
+    "job_count": 25,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-emad-saasfaprod1.fa.ocs.oraclecloud.com:CX_6001",
+    "domain": "fa-emad-saasfaprod1.fa.ocs.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 25,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-emmq-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "fhh.com",
+    "domain_verified": true,
+    "job_count": 25,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "cbhm.fa.us2.oraclecloud.com:CX_1001",
+    "domain": "zeus.com",
+    "domain_verified": true,
+    "job_count": 25,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqbh-saasfaprod1.fa.ocs.oraclecloud.com:CX_7001",
+    "domain": "grupoedsonqueirozv4.com",
+    "domain_verified": false,
+    "job_count": 24,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eujk-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "capmetro.com",
+    "domain_verified": true,
+    "job_count": 24,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "bathspa",
+    "domain": "bathspa.ac.uk",
+    "domain_verified": true,
+    "job_count": 23,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "dnata",
+    "domain": "dnata.com",
+    "domain_verified": true,
+    "job_count": 23,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehjc.fa.em2.oraclecloud.com:CX",
+    "domain": "ehjc.fa.em2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 23,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejye.fa.ap1.oraclecloud.com:CX_1",
+    "domain": "teherengawakavictoriauniversityofwellington.com",
+    "domain_verified": false,
+    "job_count": 23,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-enru-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "fa-enru-saasfaprod1.fa.ocs.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 23,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqto-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "cityofchattanooga.com",
+    "domain_verified": false,
+    "job_count": 23,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqnk-saasfaprod1.fa.ocs.oraclecloud.com:CX_2001",
+    "domain": "bolttech.com",
+    "domain_verified": true,
+    "job_count": 23,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euqk-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "ni.com",
+    "domain_verified": true,
+    "job_count": 23,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "arena",
+    "domain": "arena.com",
+    "domain_verified": true,
+    "job_count": 22,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekez.fa.em2.oraclecloud.com:CX",
+    "domain": "ekez.fa.em2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 22,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eoja.fa.ap1.oraclecloud.com:CX",
+    "domain": "eoja.fa.ap1.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 22,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epwu-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "beltoneholding.com",
+    "domain_verified": true,
+    "job_count": 22,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqsg-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "bocc.com",
+    "domain_verified": true,
+    "job_count": 22,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egeg.fa.em3.oraclecloud.com:CX_1",
+    "domain": "phoenix.com",
+    "domain_verified": true,
+    "job_count": 22,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehle.fa.em2.oraclecloud.com:CX_1",
+    "domain": "mtn.com",
+    "domain_verified": true,
+    "job_count": 21,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejee.fa.us6.oraclecloud.com:CX",
+    "domain": "ejee.fa.us6.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 21,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejom.fa.us6.oraclecloud.com:CX_1",
+    "domain": "copa-airlines.com",
+    "domain_verified": false,
+    "job_count": 21,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "enzj.fa.em3.oraclecloud.com:CX",
+    "domain": "heriotwattuniversity.com",
+    "domain_verified": true,
+    "job_count": 21,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "epgv.fa.em3.oraclecloud.com:CX_2001",
+    "domain": "adesglobal.com",
+    "domain_verified": true,
+    "job_count": 21,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "erey.fa.em3.oraclecloud.com:CX_1",
+    "domain": "airtel-africa.com",
+    "domain_verified": true,
+    "job_count": 21,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-enmi-saasfaprod1.fa.ocs.oraclecloud.com:CX_3001",
+    "domain": "pcctemplate.com",
+    "domain_verified": false,
+    "job_count": 21,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esow-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "amp.com",
+    "domain_verified": true,
+    "job_count": 21,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egpa.fa.em3.oraclecloud.com:CX_1001",
+    "domain": "egpa.fa.em3.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 21,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "twiningsovocareers",
+    "domain": "twinings.co.uk",
+    "domain_verified": true,
+    "job_count": 20,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehik.fa.em3.oraclecloud.com:CX",
+    "domain": "check-out.com",
+    "domain_verified": false,
+    "job_count": 20,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eipb.fa.em2.oraclecloud.com:CX_5",
+    "domain": "aspetar.com",
+    "domain_verified": true,
+    "job_count": 20,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejti.fa.em3.oraclecloud.com:WMBC",
+    "domain": "walsallcouncil.com",
+    "domain_verified": false,
+    "job_count": 20,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-emsb-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "the-knowledge-hub.com",
+    "domain_verified": true,
+    "job_count": 20,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-estl-saasfaprod1.fa.ocs.oraclecloud.com:CX_2001",
+    "domain": "ppjo.com",
+    "domain_verified": true,
+    "job_count": 20,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eukk-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "adgm.com",
+    "domain_verified": true,
+    "job_count": 20,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdfg.fa.em3.oraclecloud.com:CX",
+    "domain": "rjwm.com",
+    "domain_verified": false,
+    "job_count": 20,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "alleghenycollege-ibwwjb.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "allegheny-college.com",
+    "domain_verified": true,
+    "job_count": 20,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejpq.fa.ap1.oraclecloud.com:CX",
+    "domain": "chia-tai.com",
+    "domain_verified": true,
+    "job_count": 19,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejzg.fa.us6.oraclecloud.com:CX_1",
+    "domain": "travelport.com",
+    "domain_verified": true,
+    "job_count": 19,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "enlc.fa.ap1.oraclecloud.com:CX_1001",
+    "domain": "ifminvestors.com",
+    "domain_verified": true,
+    "job_count": 19,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eobn.fa.em3.oraclecloud.com:CX_2001",
+    "domain": "guinness.com",
+    "domain_verified": true,
+    "job_count": 19,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esjf-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "chicagoparkdistrict.com",
+    "domain_verified": true,
+    "job_count": 19,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etol-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "daaallopen.com",
+    "domain_verified": false,
+    "job_count": 19,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "access",
+    "domain": "access.com",
+    "domain_verified": true,
+    "job_count": 18,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "accenture",
+    "domain": "accenture.com",
+    "domain_verified": true,
+    "job_count": 18,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehkf.fa.em2.oraclecloud.com:VikingOffice",
+    "domain": "vikingoffice.com",
+    "domain_verified": true,
+    "job_count": 18,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekkk.fa.us6.oraclecloud.com:CX_1",
+    "domain": "unitedlex.com",
+    "domain_verified": true,
+    "job_count": 18,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eufk-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "cud.ac.ae",
+    "domain_verified": true,
+    "job_count": 18,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efuy.fa.em3.oraclecloud.com:CX_1",
+    "domain": "lewisham.gov.uk",
+    "domain_verified": true,
+    "job_count": 18,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "alchemy",
+    "domain": "alchemy.com",
+    "domain_verified": true,
+    "job_count": 17,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "aleph",
+    "domain": "aleph.com",
+    "domain_verified": true,
+    "job_count": 17,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejof.fa.us2.oraclecloud.com:CX",
+    "domain": "baylor.com",
+    "domain_verified": true,
+    "job_count": 17,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elfy.fa.em3.oraclecloud.com:CX",
+    "domain": "havering.com",
+    "domain_verified": true,
+    "job_count": 17,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elyq.fa.em3.oraclecloud.com:CX",
+    "domain": "newham.com",
+    "domain_verified": false,
+    "job_count": 17,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eobd.fa.ap1.oraclecloud.com:Octopus-Recruitment",
+    "domain": "octopus.com",
+    "domain_verified": true,
+    "job_count": 17,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-emqf-saasfaprod1.fa.ocs.oraclecloud.com:CX_1004",
+    "domain": "ecobank.com",
+    "domain_verified": false,
+    "job_count": 17,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epzg-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "brent.gov.uk",
+    "domain_verified": true,
+    "job_count": 17,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdgp.fa.em3.oraclecloud.com:CX_2001",
+    "domain": "abdulla-fouad.com",
+    "domain_verified": true,
+    "job_count": 17,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "emqm.fa.us6.oraclecloud.com:grupoarcorgl",
+    "domain": "arcor.com",
+    "domain_verified": false,
+    "job_count": 16,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eolw-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "qf.com",
+    "domain_verified": true,
+    "job_count": 16,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eron-saasfaprod1.fa.ocs.oraclecloud.com:CX_2001",
+    "domain": "airasia.com",
+    "domain_verified": false,
+    "job_count": 16,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eugn-saasfaprod1.fa.ocs.oraclecloud.com:UniSuperCareers",
+    "domain": "unisuper.com",
+    "domain_verified": false,
+    "job_count": 16,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hcgh.fa.ap1.oraclecloud.com:CX_2001",
+    "domain": "art.com",
+    "domain_verified": true,
+    "job_count": 16,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eees.fa.us2.oraclecloud.com:CX_1",
+    "domain": "arclight.com",
+    "domain_verified": true,
+    "job_count": 16,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efva.fa.em3.oraclecloud.com:CX_1",
+    "domain": "algihazholding.com",
+    "domain_verified": true,
+    "job_count": 16,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "enyj.fa.em3.oraclecloud.com:CX_1001",
+    "domain": "swansea.com",
+    "domain_verified": false,
+    "job_count": 15,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-escq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "nayara.com",
+    "domain_verified": true,
+    "job_count": 15,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eucc-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "cmoc.com",
+    "domain_verified": false,
+    "job_count": 15,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "effy.fa.us6.oraclecloud.com:CX",
+    "domain": "omeros.com",
+    "domain_verified": true,
+    "job_count": 15,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efff.fa.us6.oraclecloud.com:CX_1",
+    "domain": "st-croix.com",
+    "domain_verified": false,
+    "job_count": 15,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehlj.fa.us6.oraclecloud.com:CX_3001",
+    "domain": "lhc.com",
+    "domain_verified": false,
+    "job_count": 14,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eizj.fa.em2.oraclecloud.com:CX",
+    "domain": "gruppomondadori.it",
+    "domain_verified": true,
+    "job_count": 14,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etrb-saasfaprod1.fa.ocs.oraclecloud.com:weber-county-careers",
+    "domain": "webercountyutah.gov",
+    "domain_verified": true,
+    "job_count": 14,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euii-saasfaprod1.fa.ocs.oraclecloud.com:careers",
+    "domain": "pure-fusion.com",
+    "domain_verified": true,
+    "job_count": 14,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euva-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "enersense.com",
+    "domain_verified": true,
+    "job_count": 14,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hcyt.fa.ap1.oraclecloud.com:CX",
+    "domain": "peoplefirstbank.com",
+    "domain_verified": true,
+    "job_count": 14,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "hdjd.fa.em3.oraclecloud.com:CX_1001",
+    "domain": "cummins-arabia.com",
+    "domain_verified": true,
+    "job_count": 14,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "effb.fa.em3.oraclecloud.com:KingsCareerPortal",
+    "domain": "kings-college.com",
+    "domain_verified": true,
+    "job_count": 14,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "effe.fa.em3.oraclecloud.com:CX_1001",
+    "domain": "lambeth.com",
+    "domain_verified": false,
+    "job_count": 14,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eieb.fa.us6.oraclecloud.com:CX_1001",
+    "domain": "eieb.fa.us6.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 13,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eipv.fa.us6.oraclecloud.com:CX_1",
+    "domain": "teekay.com",
+    "domain_verified": true,
+    "job_count": 13,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eiyi.fa.ap1.oraclecloud.com:CX_3001",
+    "domain": "ikshealth.com",
+    "domain_verified": true,
+    "job_count": 13,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejqa.fa.em2.oraclecloud.com:CX_4",
+    "domain": "milaha.com",
+    "domain_verified": true,
+    "job_count": 13,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eoiq.fa.ap1.oraclecloud.com:CX",
+    "domain": "delegat.com",
+    "domain_verified": true,
+    "job_count": 13,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eslq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "australiancountrychoice.com",
+    "domain_verified": false,
+    "job_count": 13,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etlq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "eventsdcopenings.com",
+    "domain_verified": false,
+    "job_count": 13,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etuc-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "pwc.com",
+    "domain_verified": true,
+    "job_count": 13,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "exactech",
+    "domain": "advita.com",
+    "domain_verified": true,
+    "job_count": 12,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehgv.fa.em2.oraclecloud.com:CX_1",
+    "domain": "cornwall.com",
+    "domain_verified": true,
+    "job_count": 12,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejst.fa.em3.oraclecloud.com:CX_1",
+    "domain": "ib.com",
+    "domain_verified": false,
+    "job_count": 12,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "epin.fa.em2.oraclecloud.com:CX_1",
+    "domain": "swan.com",
+    "domain_verified": true,
+    "job_count": 12,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqdg-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "auib.com",
+    "domain_verified": true,
+    "job_count": 12,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esco-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "orascom-construction.com",
+    "domain_verified": true,
+    "job_count": 12,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esmz-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "silver-fern.com",
+    "domain_verified": false,
+    "job_count": 12,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euxd-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "fpa.com",
+    "domain_verified": true,
+    "job_count": 12,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebwi.fa.us2.oraclecloud.com:careers-liquidityservices",
+    "domain": "liquidityservices.com",
+    "domain_verified": true,
+    "job_count": 12,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecvu.fa.us2.oraclecloud.com:SunflowerCareers",
+    "domain": "e-verify.gov",
+    "domain_verified": true,
+    "job_count": 12,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "double",
+    "domain": "double.io",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "cgtcanada",
+    "domain": "cgtower.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "lever",
+    "token": "base-flowa",
+    "domain": "base.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egwo.fa.em2.oraclecloud.com:CX_1001",
+    "domain": "thc.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejkm.fa.ap1.oraclecloud.com:CX_1",
+    "domain": "apra.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejon.fa.em2.oraclecloud.com:CX_5001",
+    "domain": "alj-enterprises.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "encd.fa.em3.oraclecloud.com:CX_6005",
+    "domain": "heathrow.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-enor-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "standardlife.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epxn-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "sidra.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqhn-saasfaprod1.fa.ocs.oraclecloud.com:CX_2",
+    "domain": "skygen.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-erqw-saasfaprod1.fa.ocs.oraclecloud.com:D360BankCareerPage",
+    "domain": "d360bank.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etsl-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "cellectis.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efyb.fa.us6.oraclecloud.com:CX",
+    "domain": "pni.com",
+    "domain_verified": true,
+    "job_count": 11,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "drivernetworkservice",
+    "domain": "driverondemand.co",
+    "domain_verified": true,
+    "job_count": 10,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejbe.fa.ap1.oraclecloud.com:CX_1",
+    "domain": "qicnew.com",
+    "domain_verified": false,
+    "job_count": 10,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekak.fa.em2.oraclecloud.com:CX_1",
+    "domain": "ekak.fa.em2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 10,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eocd.fa.em2.oraclecloud.com:CX_1001",
+    "domain": "groupama.com",
+    "domain_verified": true,
+    "job_count": 10,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ewvl.fa.us8.oraclecloud.com:CX_1",
+    "domain": "savannahrivernationallaboratory.com",
+    "domain_verified": false,
+    "job_count": 10,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-emxf-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "tauck.com",
+    "domain_verified": true,
+    "job_count": 10,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epod-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "fa-epod-saasfaprod1.fa.ocs.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 10,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etnb-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "northumbria.ac.uk",
+    "domain_verified": true,
+    "job_count": 10,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eulx-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "cityofparramatta.com",
+    "domain_verified": true,
+    "job_count": 10,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecum.fa.em2.oraclecloud.com:CX_2",
+    "domain": "camdenjobs.co.uk",
+    "domain_verified": true,
+    "job_count": 10,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "fulcrum",
+    "domain": "fulcrum.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "smartrecruiters",
+    "token": "1huddle",
+    "domain": "1huddle.ai",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "vintagecashcow",
+    "domain": "vintage.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egsd.fa.us2.oraclecloud.com:CX",
+    "domain": "sbc.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eiox.fa.em2.oraclecloud.com:CX_1",
+    "domain": "sumitomo-shi-fw.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejgl.fa.ap1.oraclecloud.com:CX_1",
+    "domain": "universityofwollongong.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekzo.fa.em2.oraclecloud.com:CX",
+    "domain": "corserv.com",
+    "domain_verified": false,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eozc-saasfaprod1.fa.ocs.oraclecloud.com:CX_2007",
+    "domain": "dbgroup.org",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esiu-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "safe.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etsa-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "thurston-county.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euxy-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "guardian.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eugs-saasfaprod1.fa.ocs.oraclecloud.com:CX_2002",
+    "domain": "sahara.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebdt.fa.us2.oraclecloud.com:CX_6004",
+    "domain": "appsassociates.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edfl.fa.em2.oraclecloud.com:CX_1001",
+    "domain": "namossolutions.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efqq.fa.us6.oraclecloud.com:CX_1008",
+    "domain": "valaris.com",
+    "domain_verified": true,
+    "job_count": 9,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "atlas",
+    "domain": "atlas.com",
+    "domain_verified": true,
+    "job_count": 8,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "seras",
+    "domain": "seras.co.uk",
+    "domain_verified": true,
+    "job_count": 8,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eixy.fa.us6.oraclecloud.com:CX_2002",
+    "domain": "marek.com",
+    "domain_verified": false,
+    "job_count": 8,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eoiv.fa.ap1.oraclecloud.com:CX_2001",
+    "domain": "first-sentier-group.com",
+    "domain_verified": true,
+    "job_count": 8,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-enfw-saasfaprod1.fa.ocs.oraclecloud.com:CX_4001",
+    "domain": "dos-pinos.com",
+    "domain_verified": true,
+    "job_count": 8,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-ercy-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "victoriauniversity.com",
+    "domain_verified": true,
+    "job_count": 8,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eran-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "cfs.com",
+    "domain_verified": true,
+    "job_count": 8,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euqw-saasfaprod1.fa.ocs.oraclecloud.com:CX_2001",
+    "domain": "inwit.com",
+    "domain_verified": false,
+    "job_count": 8,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "champlain-ibumjb.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "champlain.edu",
+    "domain_verified": true,
+    "job_count": 8,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecau.fa.em2.oraclecloud.com:CX",
+    "domain": "srg.com",
+    "domain_verified": true,
+    "job_count": 8,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "atg",
+    "domain": "atg.ai",
+    "domain_verified": true,
+    "job_count": 7,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "lever",
+    "token": "artera",
+    "domain": "artera.com",
+    "domain_verified": true,
+    "job_count": 7,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "lever",
+    "token": "aero",
+    "domain": "aero.com",
+    "domain_verified": true,
+    "job_count": 7,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "emrb.fa.em3.oraclecloud.com:CX_2001",
+    "domain": "asharq.com",
+    "domain_verified": true,
+    "job_count": 7,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "engw.fa.ap1.oraclecloud.com:CX_1001",
+    "domain": "aspenmedical.com",
+    "domain_verified": true,
+    "job_count": 7,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ennq.fa.ap1.oraclecloud.com:CX_2",
+    "domain": "plus.com",
+    "domain_verified": true,
+    "job_count": 7,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eudi-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "msdprojectclear.org",
+    "domain_verified": true,
+    "job_count": 7,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eute-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "boutiquegroup.com",
+    "domain_verified": false,
+    "job_count": 7,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "bankbtn-hcis-iaadnf.fa.ocs.oraclecloud.com:CX_2001",
+    "domain": "btn.co.id",
+    "domain_verified": true,
+    "job_count": 7,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "efhc.fa.ca2.oraclecloud.com:CX_1",
+    "domain": "uow.com",
+    "domain_verified": false,
+    "job_count": 7,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "altis",
+    "domain": "altis.com",
+    "domain_verified": true,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "invictus-verus",
+    "domain": "invictuscp.com",
+    "domain_verified": true,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egst.fa.em3.oraclecloud.com:CX",
+    "domain": "thurrock.gov.uk",
+    "domain_verified": true,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eijs.fa.em2.oraclecloud.com:Inspira-Careers",
+    "domain": "inspira.com",
+    "domain_verified": true,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eifl.fa.us6.oraclecloud.com:CX_1",
+    "domain": "immi.com",
+    "domain_verified": false,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "enhi.fa.em3.oraclecloud.com:NCICareers",
+    "domain": "nci.com",
+    "domain_verified": true,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elhs.fa.ap1.oraclecloud.com:CX",
+    "domain": "universityofwaikato.com",
+    "domain_verified": false,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "evpq.fa.us8.oraclecloud.com:CX_1",
+    "domain": "fortinetfederal.com",
+    "domain_verified": true,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eoob-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "jointheleadinglawfirminmena.com",
+    "domain_verified": false,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eoxa-saasfaprod1.fa.ocs.oraclecloud.com:CX_9001",
+    "domain": "coopenae.com",
+    "domain_verified": true,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-erjf-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "strathcona-county.com",
+    "domain_verified": true,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egpy.fa.us2.oraclecloud.com:JoinAbt",
+    "domain": "abt-global.com",
+    "domain_verified": true,
+    "job_count": 6,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "clasp",
+    "domain": "clasp.com",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "atomic",
+    "domain": "atomic.com",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "connectr",
+    "domain": "acrobat-talent.com",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "mimeo",
+    "domain": "mimeo.com",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "lever",
+    "token": "apex-paramedics",
+    "domain": "apex.com",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehff.fa.em2.oraclecloud.com:CX_2001",
+    "domain": "mbc.net",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehnn.fa.us2.oraclecloud.com:CX",
+    "domain": "trueblue.com",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejwt.fa.em2.oraclecloud.com:CX",
+    "domain": "ejwt.fa.em2.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekbd.fa.em2.oraclecloud.com:CX",
+    "domain": "mcb-group.com",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eocn.fa.em3.oraclecloud.com:CX_3001",
+    "domain": "alkhorayef.com",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eozs.fa.us6.oraclecloud.com:CX_30",
+    "domain": "rivervalleyagcredit.com",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqar-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "shourachemicals.com",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-ertg-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "wmfs.com",
+    "domain_verified": true,
+    "job_count": 5,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "prophetexchange",
+    "domain": "prophetx.co",
+    "domain_verified": true,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eihb.fa.em3.oraclecloud.com:CX_1",
+    "domain": "national-pen.com",
+    "domain_verified": true,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "etihadrail-iaalbv.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "etihadrail.ae",
+    "domain_verified": true,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eooa-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "qc.com",
+    "domain_verified": false,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqhm-saasfaprod1.fa.ocs.oraclecloud.com:CX_2",
+    "domain": "bahri.sa",
+    "domain_verified": true,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqqg-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "departmentofaffairs.com",
+    "domain_verified": false,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqzr-saasfaprod1.fa.ocs.oraclecloud.com:CX_2001",
+    "domain": "scottbaderglobal.com",
+    "domain_verified": false,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-erbb-saasfaprod1.fa.ocs.oraclecloud.com:CX_7",
+    "domain": "albarakahinvestmentholdingcompany.com",
+    "domain_verified": false,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euyo-saasfaprod1.fa.ocs.oraclecloud.com:CX_4",
+    "domain": "mvcc.vic.gov.au",
+    "domain_verified": true,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "bun.fa.em2.oraclecloud.com:CX_2001",
+    "domain": "dwtc.com",
+    "domain_verified": true,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebhz.fa.us2.oraclecloud.com:Onity",
+    "domain": "onitygroup.com",
+    "domain_verified": true,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebuz.fa.em2.oraclecloud.com:CX",
+    "domain": "esmvacancies.com",
+    "domain_verified": false,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "edte.fa.em2.oraclecloud.com:CX_1",
+    "domain": "benoy.com",
+    "domain_verified": true,
+    "job_count": 4,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "hamilton-ai",
+    "domain": "hamilton.ai",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "ttep",
+    "domain": "epuki.co.uk",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "lever",
+    "token": "ambergroup",
+    "domain": "ambergroup.io",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehkp.fa.em2.oraclecloud.com:CX",
+    "domain": "cenomiretail.com",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eihe.fa.ca2.oraclecloud.com:CX_1",
+    "domain": "cityoffredericton.com",
+    "domain_verified": false,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekhw.fa.em3.oraclecloud.com:CX_2001",
+    "domain": "coris.bank",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "emhm.fa.em2.oraclecloud.com:CX_1001",
+    "domain": "emaar.com",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elat.fa.em2.oraclecloud.com:CX",
+    "domain": "vodafone.com",
+    "domain_verified": false,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eybw.fa.us8.oraclecloud.com:Virginia-DEQ-Careers",
+    "domain": "deq.com",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-emfh-saasfaprod1.fa.ocs.oraclecloud.com:CX_1007",
+    "domain": "azerconnect.com",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-emza-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "posteitaliane.it",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-elfu-saasfaprod1.fa.ocs.oraclecloud.com:CX",
+    "domain": "organikkimya.com",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqva-saasfaprod1.fa.ocs.oraclecloud.com:FidelityCareerSite",
+    "domain": "fidelity.com",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esgr-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "qia.com",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esvb-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "apc-overnight.com",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eucb-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "americanaglobal.com",
+    "domain_verified": true,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebfi.fa.em2.oraclecloud.com:CX_1001",
+    "domain": "esec.com",
+    "domain_verified": false,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebtw.fa.us2.oraclecloud.com:CX_1",
+    "domain": "newapplicants.com",
+    "domain_verified": false,
+    "job_count": 3,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "found",
+    "domain": "found.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "birchesgroup",
+    "domain": "birchesgroup.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "fulwellentertainment",
+    "domain": "fulwell73.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "interopio",
+    "domain": "interop.io",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "impruvonhealth",
+    "domain": "impruvon.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "oilchange",
+    "domain": "priceofoil.org",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehuk.fa.us2.oraclecloud.com:CX_1",
+    "domain": "banconacionaldecostarica.com",
+    "domain_verified": false,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejbi.fa.us2.oraclecloud.com:CX",
+    "domain": "monrovia.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejff.fa.us6.oraclecloud.com:CX_1",
+    "domain": "neenah.com",
+    "domain_verified": false,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekfu.fa.ap1.oraclecloud.com:CX_1001",
+    "domain": "inlandrevenue.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekkz.fa.em2.oraclecloud.com:CX_5001",
+    "domain": "imdaad.com",
+    "domain_verified": false,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekvx.fa.ap1.oraclecloud.com:CX_1001",
+    "domain": "synlait.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eobe.fa.em2.oraclecloud.com:CX_1001",
+    "domain": "statsperform.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "evml.fa.us6.oraclecloud.com:CX_1001",
+    "domain": "seapeak.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eofo-saasfaprod1.fa.ocs.oraclecloud.com:CX_2001",
+    "domain": "fiera-milano.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eozq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "fa-eozq-saasfaprod1.fa.ocs.oraclecloud.com",
+    "domain_verified": false,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eqlf-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "sar.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-erno-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "blog.iimb.ac.in",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etoy-saasfaprod1.fa.ocs.oraclecloud.com:CX_4001",
+    "domain": "scic.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etnq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "new.cst.gov.sa",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "airborneo-iacatj.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "airborneo.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ebpy.fa.em2.oraclecloud.com:CX_1",
+    "domain": "leejamofficialnew.com",
+    "domain_verified": false,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eeab.fa.us2.oraclecloud.com:CItizensCareers",
+    "domain": "citizens.com",
+    "domain_verified": false,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eexh.fa.em3.oraclecloud.com:CX_1",
+    "domain": "irena.com",
+    "domain_verified": false,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egky.fa.us6.oraclecloud.com:CX_5001",
+    "domain": "grupowerthein.com",
+    "domain_verified": true,
+    "job_count": 2,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "ashby",
+    "token": "adapt",
+    "domain": "adapt.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "auba",
+    "domain": "desteia.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "jerseywomensrefuge",
+    "domain": "freeda.org.je",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "mimeo-in",
+    "domain": "mimeo.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "modlo",
+    "domain": "glp.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "pinpoint",
+    "token": "syncfusion",
+    "domain": "syncfusion.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ehvq.fa.em2.oraclecloud.com:CX_1",
+    "domain": "ladun.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejig.fa.em2.oraclecloud.com:CX_1",
+    "domain": "icbc.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejki.fa.em3.oraclecloud.com:CX",
+    "domain": "naturescot.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ejrd.fa.us6.oraclecloud.com:CX_4",
+    "domain": "psrs.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ekjd.fa.em2.oraclecloud.com:CX",
+    "domain": "agra.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elus.fa.em2.oraclecloud.com:CX_1001",
+    "domain": "qtcandidate.com",
+    "domain_verified": false,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "elvh.fa.em2.oraclecloud.com:CX_2001",
+    "domain": "baskariyer.com",
+    "domain_verified": false,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "enre.fa.em3.oraclecloud.com:CX_3001",
+    "domain": "bcc.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eoee.fa.us6.oraclecloud.com:CX_1001",
+    "domain": "ncga.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eofb.fa.em3.oraclecloud.com:CX_1001",
+    "domain": "marie.com",
+    "domain_verified": false,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epec-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "halifax.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epmn-saasfaprod1.fa.ocs.oraclecloud.com:SCVWaterCareers",
+    "domain": "scvworccarrier.com",
+    "domain_verified": false,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-epqq-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "africaworldairlines.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eptm-saasfaprod1.fa.ocs.oraclecloud.com:CX_3001",
+    "domain": "ugandairlines.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esti-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "sans.com.sa",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-esth-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "banglalink.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-etiv-saasfaprod1.fa.ocs.oraclecloud.com:CX_2001",
+    "domain": "cenomicenters.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euok-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+    "domain": "thc.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-eurt-saasfaprod1.fa.ocs.oraclecloud.com:CX_2004",
+    "domain": "heirsenergiessiteversion2experiencedhires.com",
+    "domain_verified": false,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "fa-euzu-saasfaprod1.fa.ocs.oraclecloud.com:CX_1001",
+    "domain": "tata-steel.com",
+    "domain_verified": false,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "ecer.fa.em2.oraclecloud.com:CX_1",
+    "domain": "englandrugby.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eeia.fa.em3.oraclecloud.com:CX_1",
+    "domain": "al-safwa.org",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "eghj.fa.em2.oraclecloud.com:CX_3001",
+    "domain": "coop.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  },
+  {
+    "ats": "oracle",
+    "token": "egjd.fa.us6.oraclecloud.com:CX",
+    "domain": "safaricom.com",
+    "domain_verified": true,
+    "job_count": 1,
+    "israel_job_count": 0
+  }
+]
