@@ -28128,3 +28128,6 @@ cuttlefishmedia.com
 # Common Crawl discovery batch (merge_discovered_batch.py)
 birchesgroup.com
 syncfusion.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+bcs365.com
