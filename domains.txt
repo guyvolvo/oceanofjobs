@@ -28135,3 +28135,7 @@ bcs365.com
 # Common Crawl discovery batch (merge_discovered_batch.py)
 blastpoint.com
 ynab.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+crystaliaglass.com
+oversee.biz
