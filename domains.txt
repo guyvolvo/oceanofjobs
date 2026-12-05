@@ -28174,3 +28174,10 @@ hsi.com
 immediate.ai
 hulcan.com
 hitec.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+hilobyaktiia.com
+impactplus.com
+ibhs.org
+hospitable.com
+integritym.com
