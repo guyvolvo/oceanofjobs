@@ -28202,3 +28202,10 @@ iapwe.org
 intale.com
 interactivestrategies.com
 gpv.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+cityconnects.org
+carepay.com
+csjax.com
+cpcqc.com
+aimhigh.com
