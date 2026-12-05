@@ -28139,3 +28139,7 @@ ynab.com
 # Common Crawl discovery batch (merge_discovered_batch.py)
 crystaliaglass.com
 oversee.biz
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+hire.org
+icbd.com
