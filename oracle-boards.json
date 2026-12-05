@@ -4758,5 +4758,13 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-01"
+ },
+ {
+  "domain": "emje.fa.us6.oraclecloud.com",
+  "token": "emje.fa.us6.oraclecloud.com:CX_1001",
+  "jobs_seen": 75,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-05"
  }
 ]
