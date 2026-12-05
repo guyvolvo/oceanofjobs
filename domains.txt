@@ -28166,3 +28166,11 @@ informed-solutions.com
 infopro-digital.com
 hyperlight.com
 hirotec.de
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+humanmade.com
+impec.com
+hsi.com
+immediate.ai
+hulcan.com
+hitec.com
