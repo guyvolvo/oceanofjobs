@@ -28151,3 +28151,9 @@ infosys-consulting-europe.com
 # Common Crawl discovery batch (merge_discovered_batch.py)
 imachines.com
 interimage.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+icapes.com
+hoffmann-brothers.com
+globaldevgroup.co
+innovative.com
