@@ -28157,3 +28157,12 @@ icapes.com
 hoffmann-brothers.com
 globaldevgroup.co
 innovative.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+homa.com
+horizontal.com
+home-care.ai
+informed-solutions.com
+infopro-digital.com
+hyperlight.com
+hirotec.de
