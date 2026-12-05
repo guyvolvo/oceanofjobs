@@ -28143,3 +28143,7 @@ oversee.biz
 # Common Crawl discovery batch (merge_discovered_batch.py)
 hire.org
 icbd.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+infosys-singaporeand-australia.com
+infosys-consulting-europe.com
