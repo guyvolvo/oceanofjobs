@@ -28215,3 +28215,11 @@ anavah.io
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 bme.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+aqmetrics.com
+barkleyand.co
+arne.com
+blsb.de
+eyeo.com
+joinsherpa.com
