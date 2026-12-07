@@ -4766,5 +4766,13 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-05"
+ },
+ {
+  "domain": "nwc.com",
+  "token": "fa-esst-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 1,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-07"
  }
 ]
