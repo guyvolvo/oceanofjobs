@@ -9,12 +9,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ApiError, api, send } from "../api";
+import { api, send } from "../api";
 import { LoadingButton, SelectField, TextField, useReturnFocus } from "../fields";
 import { toggleTheme } from "../shell/Header";
 import { useDark } from "../shell/state";
 import { Workspace } from "../site/Workspace";
-import { EMPTY_PROFILE, type Access, type Alert, type SavedRow, type Token } from "./data";
+import { type Access, type Token } from "./data";
 import { ACTIONS_CELL, Card, ConfirmButton, ERROR, gate, JOB, LABEL, Loading, NOTE, ROW, SettingsNav, STACK, SUB, SWITCH, TABLE, TEXT,
   type User } from "./ui";
 
@@ -313,26 +313,14 @@ function Newsletter() {
   );
 }
 
-// Everything the account holds, one request at a time, then the profile
-// emptied (an empty profile is the same shape as never having had one).
-async function deleteEverything() {
-  for (const a of (await api<{ alerts: Alert[] }>("/me/alerts")).alerts || []) await api(`/me/alerts/${a.alert_id}`, { method: "DELETE" });
-  for (const r of (await api<{ saved: SavedRow[] }>("/me/saved")).saved || []) await api(`/me/saved/${encodeURIComponent(r.job_id)}`, { method: "DELETE" });
-  // The auto apply profile, history and queue.
-  await api("/me/apply", { method: "DELETE" });
-  // Every token too: one left behind would keep working for an account
-  // its owner believes is gone.
-  for (const t of (await api<{ tokens: Token[] }>("/me/tokens")).tokens || []) await api(`/me/tokens/${t.id}`, { method: "DELETE" });
-  // The resume, Workday password and AI key saved to cloud storage, and the
-  // terms, newsletter and waitlist choices. A server from before these
-  // routes answers 404, which means there is nothing there to delete.
-  for (const path of ["/me/storage", "/me/consent"]) {
-    await api(path, { method: "DELETE" }).catch((e) => { if (!(e instanceof ApiError && e.status === 404)) throw e; });
-  }
-  await api("/me/profile", send("PUT", EMPTY_PROFILE));
-}
+// The server deletes everything in one request (api/account.py). A heavy
+// account can outlast the request; the server then finishes it within
+// `minutes` and answers 202. A failure is recorded there too, and trying
+// again finishes it.
+const deleteAccount = () =>
+  api<{ deleted: boolean; minutes?: number }>("/me/account", { method: "DELETE", signal: AbortSignal.timeout(60000) });
 
-const WHAT = "This deletes your alerts, saved jobs, skill profile, auto apply details and history, resume and settings saved to cloud storage, and access tokens.";
+const WHAT = "This deletes your account with its alerts, saved jobs, skill profile, auto apply details and history, resume and settings saved to cloud storage, newsletter and waitlist choices, and access tokens.";
 
 function Settings({ email }: { email: string }) {
   const dark = useDark();
@@ -343,8 +331,8 @@ function Settings({ email }: { email: string }) {
     setAsking(false);
     setDeleting(true);
     try {
-      await deleteEverything();
-      toast.success("Deleted. Signing out.");
+      const out = await deleteAccount();
+      toast.success(out.deleted ? "Account deleted. Signing out." : `Deleting your account. This finishes within ${out.minutes} minutes. Signing out.`);
       setTimeout(signOut, 1200);
     } catch {
       toast.error("Couldn't finish deleting your account. Try again.");
