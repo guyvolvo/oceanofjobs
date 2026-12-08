@@ -82,8 +82,8 @@ All write-heavy operations on the instance, including ingestion, publishing, and
 
 `probe.py` handles conditional HTTP requests against hiring systems, including Greenhouse, Lever, Ashby, and SmartRecruiters. It uses `If-None-Match` headers to avoid downloading unchanged data.
 
-- **`scrape_handler.py`** runs on Lambda every five minutes and writes changed data as fragments to S3.
-- **Adaptive polling** checks active boards every five minutes. Inactive boards back off exponentially, up to four hours, and return to five-minute polling when new jobs appear.
+- **`scrape_handler.py`** runs on Lambda every 20 to 30 minutes (the rate is in `infra/scrape_lambda.tf`) and writes changed data as fragments to S3.
+- **Adaptive polling** gives each board its own interval: five minutes after a change, growing 1.5 times with each quiet poll up to four hours. Boards someone follows with an alert stop at 30 minutes. A board that comes due waits for the next sweep.
 - **`scrape_workday_handler.py`** runs hourly for Workday and other heavier or custom sources listed in `companies.yml`, including Oracle and Eightfold.
 - **`box/fetch_fragments.py`** copies fragments from S3 to a local spool every 30 seconds.
 - **`box/shadow_apply.py`** applies the fragments in 48 MB passes.
@@ -145,7 +145,7 @@ Search uses a contentless SQLite FTS5 index stored separately in `jobs-fts.db`. 
 
 The full-text index is approximately 1.8 GB, compared with roughly 0.8 GB for `jobs.db`.
 
-New listings typically appear on the site within about five minutes of being posted. Changes generally reach the EC2 ingestion process within one to two minutes of their fragments arriving.
+New listings usually appear within about half an hour of being posted, and within a few hours for boards that rarely change. At the US evening peak a sweep can't reach every due board, so some wait 3 to 4 hours. `/api/health` reports the measured delay as `listing_delay` (p50 and p90 over the last 7 days, from `loader/precompute.py`). Changes generally reach the EC2 ingestion process within one to two minutes of their fragments arriving.
 
 ## Authentication
 

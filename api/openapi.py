@@ -569,6 +569,10 @@ def _paths():
                 "companies_resolved": {"type": "integer"},
                 "last_checked": {"type": "string", "format": "date-time"},
                 "minutes_since_check": {"type": "number"},
+                "listing_delay": {"type": ["object", "null"], "description":
+                                  "Minutes from an employer posting a listing to it appearing here, p50 and p90 over the "
+                                  "last `days` days. Greenhouse, Ashby and SmartRecruiters only, where the posting time "
+                                  "is the employer's own. Updated every few hours."},
                 "snapshot": {"type": "object"},
                 "timestamp_clustering_warning_count": {"type": "integer"},
             }}), **_errors(500)},

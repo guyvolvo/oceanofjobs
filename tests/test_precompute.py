@@ -213,6 +213,37 @@ for param, value in (("company", "acme.com"), ("location", "Tel Aviv, Israel"),
 check("and neither does a filter combined with confidence",
       unfiltered_confidence({"confidence": "all", "company": "acme.com"}) is None)
 
+# listing_delay: minutes from the employer's publish time to first_seen.
+from datetime import datetime, timezone  # noqa: E402
+import sqlite3  # noqa: E402
+
+NOW = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
+conn = sqlite3.connect(":memory:")
+conn.execute("CREATE TABLE jobs (ats TEXT, company_domain TEXT, posted_at TEXT, first_seen TEXT)")
+check("no rows gives no figure", precompute.listing_delay(conn, NOW) ==
+      {"p50_minutes": None, "p90_minutes": None, "listings": 0, "days": 7,
+       "ats": ["greenhouse", "ashby", "smartrecruiters"]})
+conn.executemany("INSERT INTO jobs VALUES (?, ?, ?, ?)", [
+    # acme.com's board was already being read before any of these.
+    ("greenhouse", "acme.com", "2026-10-01T00:00:00+00:00", "2026-10-01T00:10:00+00:00"),
+    *[("greenhouse", "acme.com", "2026-12-07T10:00:00+00:00", f"2026-12-07T10:{m:02d}:00+00:00")
+      for m in range(1, 11)],
+    ("ashby", "acme.com", None, "2026-12-07T10:00:00+00:00"),
+    ("greenhouse", "acme.com", "2026-12-07T09:00:00+00:00", "2026-12-07T09:00:00+00:00"),
+    ("greenhouse", "acme.com", "2026-12-07T11:00:00+00:00", "2026-12-07T10:00:00+00:00"),
+    ("lever", "acme.com", "2026-12-06T00:00:00+00:00", "2026-12-07T00:00:00+00:00"),
+    ("workday", "acme.com", "2026-12-06T00:00:00+00:00", "2026-12-07T00:00:00+00:00"),
+    # Older than the window.
+    ("greenhouse", "acme.com", "2026-11-20T00:00:00+00:00", "2026-11-21T00:00:00+00:00"),
+    # A board read for the first time: its backlog is not delay.
+    ("ashby", "new.com", "2026-12-02T00:00:00+00:00", "2026-12-08T00:00:00+00:00"),
+])
+d = precompute.listing_delay(conn, NOW)
+check("only the ten timed listings count, without missing, equal, later, Lever, Workday, old or first-read rows",
+      d["listings"] == 10, str(d))
+check("p50 and p90 are nearest-rank minutes", (d["p50_minutes"], d["p90_minutes"]) == (6, 10), str(d))
+check("build puts it in stats.json", "listing_delay" in built["stats.json"])
+
 print()
 if failures:
     print(f"{len(failures)} failed:")

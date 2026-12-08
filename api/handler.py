@@ -2045,6 +2045,8 @@ def route_health() -> dict:
         "companies_resolved": row["companies_resolved"],
         "last_checked": row["last_checked"],
         "minutes_since_check": minutes_since_check,
+        # Measured by loader/precompute.py listing_delay, never live.
+        "listing_delay": (_precomputed_json("stats.json") or {}).get("listing_delay"),
         "timestamp_clustering_warnings": clustering_warnings,
         "timestamp_clustering_warning_count": len(all_warnings),
         "reappeared": {

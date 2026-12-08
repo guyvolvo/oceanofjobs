@@ -320,8 +320,9 @@
             <p>Most companies do not disclose their salary ranges, that's why there is a salary estimation algorithm to help you decide better.</p>
           </div>
           <div class="home-feature">
-            <h3>Real-time data</h3>
-            <p>Jobs appear on Ocean of Jobs a few minutes after companies publish them, and at most 2 hours for companies that post less often.</p>
+            <h3>Fresh listings</h3>
+            <p>New listings usually appear within about half an hour, and within a few hours for companies that rarely post. Companies you follow with an alert are checked every 30 minutes.</p>
+            <p id="listing-delay" hidden></p>
           </div>
           <div class="home-feature">
             <h3>Smart alerts</h3>
@@ -572,6 +573,14 @@
         document.getElementById("hero-stats-text").textContent =
           `${fmt(t.open_jobs)} open jobs, ${fmt(remote)} of them remote.` +
           (companies.length ? ` Hiring now: ${companies.slice(0, 10).map((c) => c.name || c.domain).join(", ")}.` : "");
+        // Measured by loader/precompute.py listing_delay.
+        const d = stats.listing_delay;
+        const delayEl = document.getElementById("listing-delay");
+        if (d && d.p50_minutes != null && delayEl) {
+          const dur = (m) => (m < 120 ? `${m} minute${m === 1 ? "" : "s"}` : `${+(m / 60).toFixed(1)} hours`);
+          delayEl.textContent = `In the last ${d.days} days, half of new Greenhouse, Ashby and SmartRecruiters listings appeared here within ${dur(d.p50_minutes)} of being posted, and 9 in 10 within ${dur(d.p90_minutes)}.`;
+          delayEl.hidden = false;
+        }
       }
 
       // The browser's own copy for its max-age (60s, set by the publisher),

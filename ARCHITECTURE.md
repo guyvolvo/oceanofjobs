@@ -37,8 +37,9 @@ the current truth.
 
 Two scrapers, on different clocks.
 
-A fast one: an EventBridge-scheduled Lambda every five minutes, re-polling
-company and ATS pairs already known. Workday tenants are excluded from
+A fast one: an EventBridge-scheduled Lambda every 20 to 30 minutes
+(`infra/scrape_lambda.tf`), re-polling the company and ATS pairs already
+known that are due (`loader/scrape_state.py`). Workday tenants are excluded from
 this pass; re-polling all of them blew the Lambda's time budget.
 
 A slow one: a GitHub Actions job daily, guessing ATS tokens and scraping

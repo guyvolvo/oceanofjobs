@@ -1,6 +1,6 @@
 # OceanOfJobs.com
 
-> A tech job board focused on Israel. It pulls listings straight from the hiring systems of about 3,450 companies (Greenhouse, Lever, Ashby, SmartRecruiters, Workday and others) every 5 minutes, so a listing here is the employer's own posting, not a repost. The same companies' roles in other countries are listed too. The data is free to use through a public JSON API with no key.
+> A tech job board focused on Israel. It pulls listings straight from the hiring systems of thousands of companies (Greenhouse, Lever, Ashby, SmartRecruiters, Workday and others), so a listing here is the employer's own posting, not a repost. New listings usually appear within about half an hour, and within a few hours for companies that rarely post. The same companies' roles in other countries are listed too. The data is free to use through a public JSON API with no key.
 
 Every listing links to the employer's own application page. Salaries come in three kinds, and the API says which one you are looking at in `salary_source`: `disclosed` is the employer's published range, `table` is our estimate for the role and seniority in the Israeli market, and `estimated` is our estimate from what comparable roles pay at that company and location. Only `disclosed` comes from the employer.
 
@@ -22,7 +22,7 @@ All endpoints below are public, free and need no key. Responses are JSON.
 - [GET /api/companies](https://oceanofjobs.com/api/companies): every tracked company and the hiring system it uses.
 - [GET /api/stats](https://oceanofjobs.com/api/stats): board-wide numbers, including open roles, new and closed listings, top hiring companies, categories and seniority.
 - [GET /api/facets](https://oceanofjobs.com/api/facets): the filter values that currently have listings, including countries and their cities.
-- [GET /api/health](https://oceanofjobs.com/api/health): how fresh the data is.
+- [GET /api/health](https://oceanofjobs.com/api/health): how fresh the data is. `listing_delay` is the measured time from an employer posting a listing to it appearing here, over the last 7 days.
 
 ## Optional
 
