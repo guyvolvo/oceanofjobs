@@ -63,7 +63,7 @@ const CACHE_PREFIX = SITE + "/__mcp_cache/v1";
 const MODERN = ["2026-07-28"];
 const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const VERSIONS = [...MODERN, ...LEGACY];
-const SERVER = { name: "oceanofjobs", title: "Ocean of Jobs", version: "1.4.0", websiteUrl: SITE };
+const SERVER = { name: "oceanofjobs", title: "Ocean of Jobs", version: "1.5.0", websiteUrl: SITE };
 // How long a client may keep server/discover and tools/list. The tools
 // only change on a deploy.
 const LIST_TTL_MS = 3600000;
