@@ -346,7 +346,7 @@ with mock_aws():
     import sqlite3  # noqa: E402
     board = sqlite3.connect(":memory:", check_same_thread=False)
     board.execute("CREATE TABLE jobs (id TEXT PRIMARY KEY, title TEXT, ats TEXT, company_domain TEXT, url TEXT)")
-    board.executemany("INSERT INTO jobs VALUES (?, ?, 'greenhouse', 'acme.com', ?)", [(job(n)["job_id"], "Engineer", job(n)["url"]) for n in (60, 61, 62, 64, 65, 66)])
+    board.executemany("INSERT INTO jobs VALUES (?, ?, 'greenhouse', 'acme.com', ?)", [(job(n)["job_id"], "Engineer", job(n)["url"]) for n in (60, 61, 62, 64, 65, 66, 67)])
     handler.get_connection = lambda: board
     SESSION = {"sub": "kim", "token_use": "id"}
     MCP = {"sub": "kim", "token_use": "ooj", "scope": "mcp"}
@@ -393,6 +393,17 @@ with mock_aws():
     check("and once it has left the queue, an open attempt refuses it", s == 409 and "being applied" in b["error"], repr((s, b)))
     s, _ = as_(EXT, "POST", "attempts", {"attempt_id": "kim-00003", **job(63)})
     check("a job the extension starts itself is from the extension", s == 200 and apply.origins(table, "kim")[job(63)["job_id"]]["source"] == "extension")
+
+    # The MCP server's confirmation of the user's yes queues once.
+    j67 = job(67)["job_id"]
+    s, _ = as_(MCP, "PUT", "queue/" + j67, {"confirm": "a" * 32})
+    queued = bool(rows("kim", "#queue#" + j67))
+    as_(MCP, "DELETE", "queue/" + j67)
+    s2, b2 = as_(MCP, "PUT", "queue/" + j67, {"confirm": "a" * 32})
+    s3, b3 = as_(MCP, "PUT", "queue/" + j67, {"confirm": "not-a-nonce"})
+    check("a confirmation queues the job once; used again, or malformed, it queues nothing",
+          s == 204 and queued and s2 == 409 and "already used" in b2["error"] and s3 == 400 and not rows("kim", "#queue#" + j67),
+          repr((s, s2, b2, s3, b3)))
 
     # Outcomes: reported by the user, never a status or a credit.
     month = A._get("kim", attempts.ATTEMPT + "kim-00001")["month"]

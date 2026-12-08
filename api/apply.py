@@ -605,6 +605,24 @@ def enqueue(table, user_id: str, job_id: str, source: str, url: str | None = Non
     return True
 
 
+CONFIRM = "#mcpconfirm#"
+NONCE = re.compile(r"^[0-9a-f]{32}$")
+
+
+def use_confirmation(table, user_id: str, nonce, now: datetime | None = None) -> bool:
+    """Spends the nonce of a confirmation the MCP server signed before
+    queueing (infra/mcp-worker.mjs checks the signature). True the first
+    time, False after, so a confirmation queues one job once."""
+    if not isinstance(nonce, str) or not NONCE.match(nonce):
+        raise ValueError("confirm must be the confirmation's id")
+    try:
+        table.put_item(Item={"user_id": user_id, "alert_id": CONFIRM + nonce, "at": (now or datetime.now(timezone.utc)).isoformat()},
+                       ConditionExpression="attribute_not_exists(alert_id)")
+    except table.meta.client.exceptions.ConditionalCheckFailedException:
+        return False
+    return True
+
+
 def dequeue(table, user_id: str, job_id: str) -> None:
     if not JOB_ID.match(job_id):
         raise ValueError("not a job id")
