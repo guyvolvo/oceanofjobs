@@ -4774,5 +4774,13 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-07"
+ },
+ {
+  "domain": "umbfranciskingcareyschooloflaw.com",
+  "token": "efzv.fa.us6.oraclecloud.com:CX_1004",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-08"
  }
 ]
