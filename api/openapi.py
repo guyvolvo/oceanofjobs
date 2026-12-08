@@ -144,6 +144,10 @@ JOB = {
         "last_seen": {"type": "string", "format": "date-time",
                       "description": "The last read of the employer's board that wrote this listing. A board "
                                      "that answers unchanged was still checked, so this can lag behind."},
+        "confirmed_open_at": {"type": ["string", "null"], "format": "date-time",
+                              "description": "When we last read the employer's board without an error, unchanged "
+                                             "answers included, while this listing was on it. Null when the job is "
+                                             "closed, when the last read of the board failed, or when unknown."},
         "closed_at": {"type": ["string", "null"], "format": "date-time",
                       "description": "Set once the listing left the employer's own board."},
         "reopened_at": {"type": ["string", "null"], "format": "date-time",
@@ -153,6 +157,12 @@ JOB = {
                                        "a board that failed to read for two days looks the same. Null means no "
                                        "such absence was seen; recorded since 2026-10-19. A new posting for the "
                                        "same role is a new listing."},
+        "reposts": {"type": ["integer", "null"],
+                    "description": "How many times the employer moved this listing's Workday posted date forward, "
+                                   "by more than 3 days and to within the last 29 days. Null when never."},
+        "first_posted_at": {"type": ["string", "null"], "format": "date-time",
+                            "description": "The employer's posted date before the first of those moves. Null when "
+                                           "the listing was never re-dated."},
         "confidence": {"type": "string", "enum": ["verified", "best_effort"]},
         "skills": {"type": "string", "description": "Comma-separated, tagged from the description."},
         "salary_text": {"type": ["string", "null"]},

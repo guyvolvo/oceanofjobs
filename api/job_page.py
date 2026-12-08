@@ -403,8 +403,10 @@ def render(job, now=None, extra=None) -> str:
     first = _parse(job.get("first_seen"))
     if first:
         seen_bits.append(f"first seen {short_date(first)}")
-    if job.get("last_seen") and open_:
-        seen_bits.append(f"checked {ago(job['last_seen'], now)}")
+    # The board's last good read, not last_seen, which a 304 never moves.
+    board_failed = open_ and bool(job.get("board_error"))
+    if job.get("confirmed_open_at") and open_ and not board_failed:
+        seen_bits.append(f"checked {ago(job['confirmed_open_at'], now)}")
     seen_line = f'<p class="pg-muted pg-seen">{esc(" · ".join(seen_bits))}</p>' if seen_bits else ""
 
     # The description, with the closing-date phrase in bold.
@@ -416,7 +418,8 @@ def render(job, now=None, extra=None) -> str:
     apply_url = esc(job.get("url")) if re.match(r"https?://", job.get("url") or "", re.I) else "#"
     apply_label = f"Apply on {esc(company)} <span aria-hidden=\"true\">↗</span>"
     if open_:
-        notice = ""
+        notice = (f'<div class="pg-notice">We couldn\'t read {esc(company)}\'s job board on our last check. '
+                  'Check that the job is still open on their site before you apply.</div>') if board_failed else ""
         apply_main = f'<a class="pg-apply" href="{apply_url}" target="_blank" rel="noopener nofollow">{apply_label}</a>'
         ready = (f'<div class="pg-ready"><div><div class="pg-ready-title">Ready to apply?</div>'
                  f'<div class="pg-muted">You\'ll apply on {esc(company)}\'s '
