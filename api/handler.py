@@ -21,6 +21,7 @@ import hashlib
 import hmac
 import json
 from collections import Counter
+from decimal import Decimal
 import sqlite3
 import traceback
 
@@ -2744,7 +2745,9 @@ def route_get_profile(user_id: str) -> dict:
     resp = _alerts_table.get_item(Key={"user_id": user_id, "alert_id": PROFILE_ID})
     item = resp.get("Item") or {}
     stored = empty_profile()
-    stored.update({k: item[k] for k in stored if k in item})
+    # DynamoDB hands numbers back as Decimal, which json.dumps(default=str)
+    # would send as "0"; MCP's get_preferences schema wants an integer.
+    stored.update({k: int(item[k]) if isinstance(item[k], Decimal) else item[k] for k in stored if k in item})
     # The vocabularies ship with the profile rather than from their own
     # route. The page needs both to render at all, and a second copy of
     # the skill list in the frontend is exactly the drift this project
