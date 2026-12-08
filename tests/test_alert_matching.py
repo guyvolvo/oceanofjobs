@@ -1,8 +1,8 @@
 """Which listings an alert catches.
 
 Reported 2026-12-08: alerts missed most of Israel. 80% of open Israeli
-listings never say their workplace, 65% never say their level, a fifth
-name no city, and the rest name a region ("גוש דן") or a city in the
+listings never say their workplace, a fifth name no city, and the rest
+name a region ("גוש דן") or a city in the
 other language. An alert now lets an unknown value through and matches a
 place by all its names; the board's own filters are unchanged. It also
 looks two days behind its watermark, for listings that came to match
@@ -91,7 +91,7 @@ check("all three workplaces ticked lets a listing with no workplace through", "n
 got = ids({"country": "IL", "workplace": "remote"})
 check("one workplace still keeps a listing with a different one out", "tlv" not in got and "nowork" in got, repr(got))
 got = ids({"country": "IL", "seniority": "junior"})
-check("a listing with no level reaches a junior alert", "nowork" in got and "tlv" not in got, repr(got))
+check("a listing with no level stays out of a junior alert", "nowork" not in got and "tlv" not in got, repr(got))
 
 got = ids({"country": "IL", "city": "גוש דן"})
 check("Gush Dan, written in Hebrew, reaches its cities in either language",

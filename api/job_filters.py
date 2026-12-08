@@ -1018,11 +1018,14 @@ def build_jobs_where(params: dict, has_fts=False,
     # whatever column expression it's given.
     _add_in_filter(where, args, params, "department", caps.category_col or "category_of(department, title)")
     # include_unknown is set by alerts.py alone: an alert would rather
-    # mail a listing that never said its level or workplace than miss it.
-    # 80% of open Israeli listings say neither (2026-12-08), so ticking
-    # all three workplaces used to hide most of the country.
+    # mail a listing that never said its workplace than miss it. 80% of
+    # open Israeli listings don't (2026-12-08), so ticking all three
+    # workplaces used to hide most of the country. Not the level: 65%
+    # never say one, mostly roles that aren't the one asked for, and
+    # letting them through took a junior alert from 9 matches a week to
+    # 514 and its query from 0.3s to 53s.
     unknown = bool_param(params, "include_unknown")
-    _add_in_filter(where, args, params, "seniority", "seniority", or_null=unknown)
+    _add_in_filter(where, args, params, "seniority", "seniority")
     _add_in_filter(where, args, params, "location", "location")
     _add_in_filter(where, args, params, "workplace", "workplace_type", or_null=unknown)
     # roles=tech: only listings the classifier (api/role_class.py) judged

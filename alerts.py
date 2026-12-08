@@ -261,8 +261,8 @@ def _scan_active_alerts(table) -> list[dict]:
 
 def alert_params(alert: dict) -> dict:
     """The alert's filter as build_jobs_where reads it, widened the way
-    only alerts are: a listing that never said its level, workplace or
-    city still matches, and an Israeli city or region matches its other
+    only alerts are: a listing that never said its workplace or city
+    still matches, and an Israeli city or region matches its other
     names (job_filters.widen_city_pairs)."""
     return {**(alert.get("filter") or {}), "include_unknown": "1"}
 
