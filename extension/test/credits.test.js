@@ -152,3 +152,50 @@ test('an API call that hangs times out with no status, so attempt calls count it
   ctx.api = (path, o) => realApi(path, { ...o, timeout: 20 });
   assert.equal((await ctx.attemptCall('/me/apply/attempts', {}, 1)).transient, true);
 });
+
+test('a job id in the query string makes each job its own; other pages keep the id they had', async () => {
+  const { ctx } = worker(async () => reply(200, {}));
+  const a = await ctx.pageJobId('https://careers.checkpoint.com/index.php?m=cpcareers&a=show&joborderid=1');
+  const b = await ctx.pageJobId('https://careers.checkpoint.com/index.php?m=cpcareers&a=show&joborderid=2');
+  assert.notEqual(a, b);
+  assert.equal(await ctx.pageJobId('https://iscar-fr.hunterhrms.com/?jobId=4658&utm_source=x'), await ctx.pageJobId('https://iscar-fr.hunterhrms.com/?jobId=4658'));
+  // The id before this change, for a page with no such key: unchanged.
+  const url = 'https://job-boards.greenhouse.io/embed/job_app?for=acme&token=123&utm_source=x';
+  const key = 'https://job-boards.greenhouse.io/embed/job_app?for=acme&token=123&gh_jid=';
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)));
+  assert.equal(await ctx.pageJobId(url), [...bytes.slice(0, 8)].map((x) => x.toString(16).padStart(2, '0')).join(''));
+  assert.equal(ctx.sameJob('https://x.hunterhrms.com/?jobId=1', 'https://x.hunterhrms.com/?jobId=2'), false);
+});
+
+test('a run asks the server for the company guardrail and takes its refusal as a skip', async () => {
+  const bodies = [];
+  const { ctx, store } = worker(async (url, init) => {
+    if (init && init.body) bodies.push([url, JSON.parse(init.body)]);
+    return url.endsWith('/me/apply/attempts') ? reply(409, { code: 'company_recent', error: 'recent' }) : reply(204);
+  });
+  store.token = 'ooj_x';
+  const r = await ctx.reserve({ id: '0123456789abcdef', url: 'https://acme.example/job/1', company_domain: 'acme.example' }, true);
+  assert.equal(r.recent, true);
+  assert.equal(bodies[0][1].auto, true);
+  assert.equal(Object.keys(store.inflight).length, 0);
+  const card = await ctx.reserve({ id: '0123456789abcdef', url: 'https://acme.example/job/1' });
+  assert.equal(bodies[1][1].auto, undefined, "the user's own Submit is not an automatic run");
+  assert.equal(card.recent, true);
+});
+
+test("an AI draft saved unchanged from the popup is approved; an edited one is the user's", async () => {
+  const calls = [];
+  const { ctx, store } = worker(async (url, init) => { calls.push([url.replace(/.*\/api/, ''), JSON.parse(init.body)]); return reply(200, {}); });
+  store.token = 'ooj_x';
+  await ctx.saveAnswer({ question: 'Years of Go?', answer: '5', job_id: 'j1', draft: '5 ' });
+  await ctx.saveAnswer({ question: 'Years of Go?', answer: '6', job_id: 'j1', draft: '5' });
+  assert.deepEqual(calls.map(([u, b]) => [u, b.decision]), [['/me/apply/answers/approve', 'approved'], ['/me/apply/answers', undefined]]);
+});
+
+test("a draft the server has no saved answer for is kept as the user's", async () => {
+  const paths = [];
+  const { ctx, store } = worker(async (url) => { paths.push(url.replace(/.*\/api/, '')); return url.endsWith('/approve') ? reply(404, { code: 'not_found' }) : reply(204); });
+  store.token = 'ooj_x';
+  await ctx.saveAnswer({ question: 'Why us?', answer: 'Because', job_id: 'j1', draft: 'Because' });
+  assert.deepEqual(paths, ['/me/apply/answers/approve', '/me/apply/answers']);
+});

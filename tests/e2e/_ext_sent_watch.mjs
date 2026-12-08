@@ -39,6 +39,19 @@ const CASES = [
     <label>First name <input name="first"></label><label>Last name <input name="last"></label>
     <label>Email <input name="email" value="${EMAIL}"></label><label>Phone <input name="phone"></label>
     <button type="submit" id="go">Submit application</button></form>`, "request"],
+  // Surecomp: the application beside a "Keep in touch" box; Send on the box is no application.
+  ["Send on a newsletter box beside the application", `<!doctype html><meta charset="utf-8"><title>Apply</title>
+    <form id="app" onsubmit="return false"><label>Full name <input name="n"></label><label>Email <input name="email" value="${EMAIL}"></label>
+      <label>Resume <input type="file" name="cv"></label><label>LinkedIn profile <input name="li"></label><label>Salary expectations <input name="s"></label>
+      <button type="button">Submit application</button></form>
+    <h3>Keep in touch</h3><form id="news" onsubmit="return false"><label>Email <input name="e" value="${EMAIL}"></label>
+      <button type="button" id="go">Send</button></form>
+    <script>document.getElementById("go").addEventListener("click", async () => {
+      await fetch("/oojtest/post?status=200", { method: "POST", body: JSON.stringify({ email: "${EMAIL}" }) });
+      document.body.insertAdjacentHTML("beforeend", "<p>Thanks for your interest, we'll be in touch</p>"); });</script>`, null],
+  // A page script pressing the button: not the user sending it.
+  ["a click made by the page's own script", page("Submit application").replace("</script>",
+    'setTimeout(() => document.getElementById("go").click(), 500);</script>').replace('id="go"', 'id="go" data-auto'), null, "script"],
 ];
 
 const api = [];
@@ -64,7 +77,7 @@ if (!sw) sw = await ctx.waitForEvent("serviceworker");
 await sw.evaluate(() => chrome.storage.local.set({ token: "ooj_test" }));
 
 let failed = 0;
-for (const [name, body, want] of CASES) {
+for (const [name, body, want, how] of CASES) {
   html = body;
   api.length = 0;
   const tab = await ctx.newPage();
@@ -74,7 +87,7 @@ for (const [name, body, want] of CASES) {
     const [t] = await chrome.tabs.query({ url });
     await recordFilled({ id: "00000000000000a1", url, title: "Test job", company_domain: "example.com" }, t.id, 0, email);
   }, [url, EMAIL]);
-  await tab.click("#go");
+  if (how !== "script") await tab.click("#go");
   await sleep(4000);
   const sent = api.find((a) => a.includes("/sent "));
   const got = sent ? JSON.parse(sent.split(" ").slice(1).join(" ")).how : null;

@@ -986,6 +986,7 @@ def _history_view(rows: list[dict]) -> list[dict]:
 _ATTEMPT_REFUSALS = [
     (attempts.NotFound, 404, "not_found"), (attempts.Expired, 410, "expired"), (attempts.NotEligible, 409, "not_eligible"),
     (attempts.LimitReached, 402, "limit_reached"), (attempts.JobTaken, 409, "job_taken"),
+    (attempts.CompanyRecent, 409, "company_recent"),
     (attempts.NotDisputable, 409, "not_disputable"), (attempts.Conflict, 409, "conflict"), (attempts.NeedsReview, 409, "needs_review"),
     (ValueError, 400, "invalid"),
 ]

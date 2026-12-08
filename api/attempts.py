@@ -96,6 +96,12 @@ class JobTaken(Exception):
     """Another attempt for this job is open, or it was already submitted."""
 
 
+class CompanyRecent(Exception):
+    """An automatic run's job at a company the user applied to within their
+    one_per_company_days guardrail. Checked here because the extension only
+    sees its newest history rows."""
+
+
 class Expired(Exception):
     """The reservation ran out before submission start: don't submit."""
 
@@ -272,6 +278,8 @@ class Attempts:
             raise JobTaken("this job was already submitted")
         canon = apply.canonical_job(job.get("url")) or "id:" + job_id
         domain = str(job.get("company_domain") or "").strip().lower()
+        if job.get("auto") is True and domain:
+            self._company_guard(user_id, domain, now)
         month, day = periods(now, tz)
         month_limit, day_limit = limits(self.table, user_id)
         old_m, old_d = legacy_used(self.table, user_id, month, day, tz, now)
@@ -309,6 +317,17 @@ class Attempts:
         if "ConditionalCheckFailed" in reasons[1 + len(locks):]:
             raise LimitReached("no applications left in this period")
         raise RuntimeError(f"reservation failed: {reasons}")
+
+    def _company_guard(self, user_id: str, domain: str, now: datetime) -> None:
+        """CompanyRecent when an application to domain went out within the
+        user's one_per_company_days."""
+        days = (apply.get_profile(self.table, user_id)["settings"]["guardrails"] or {}).get("one_per_company_days")
+        if not days:
+            return
+        since = (now - timedelta(days=int(days))).isoformat()
+        if any(a.get("company_domain") == domain and a["state"] in (*CHARGED, SENT)
+               and (a.get("settled_at") or a["reserved_at"]) >= since for a in self._attempts(user_id)):
+            raise CompanyRecent("you applied to this company recently")
 
     # R3, R10
     def snapshot(self, user_id: str, answers: list, mode: str | None) -> list[dict]:

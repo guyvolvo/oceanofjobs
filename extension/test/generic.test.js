@@ -115,5 +115,24 @@ test('weigh: a score for the logs, highest for the application', () => {
   const app = g.weigh({ labels: ['Email', 'LinkedIn'], files: ['Resume'], button: 'Submit application' });
   const mail = g.weigh({ labels: ['Email', 'What is 6 + 8?'], context: 'Keep in touch', button: 'Submit' });
   assert.ok(app.score > 0 && mail.score < 0, JSON.stringify({ app, mail }));
-  assert.deepEqual(g.weigh(), { application: false, unrelated: false, score: 0, cv: false, questions: 0, apply: false, ats: false, off: 0 });
+  assert.deepEqual(g.weigh(), { application: false, unrelated: false, score: 0, cv: false, questions: 0, apply: false, ats: false, off: 0, pool: false });
+});
+
+// A careers page with a talent pool form beside the job's own: both ask for a CV.
+test('weigh: a talent pool form is no application, even with a CV', () => {
+  const pool = g.weigh({ labels: ['Name', 'Email', 'LinkedIn', 'Salary expectations'], files: ['Resume'], context: 'Join our talent community' });
+  assert.equal(pool.application, false);
+  // The job's own form may say the details go to the talent pool.
+  isApp({ labels: ['Name', 'Email'], files: ['Resume'], text: 'We may keep your details in our talent pool.', button: 'Submit application' }, 'consent text');
+  const app = g.weigh({ labels: ['Name', 'Email'], files: ['Resume'], button: 'Submit application' });
+  assert.ok(app.score > pool.score);
+});
+
+test('movedToSent: a new thank-you address, never a job title already in the old one', () => {
+  assert.equal(g.movedToSent('https://a.co/jobs/1/apply', 'https://a.co/jobs/1/thank-you'), true);
+  assert.equal(g.movedToSent('https://x.teamtailor.com/jobs/12-customer-success-manager/applications/new',
+    'https://x.teamtailor.com/jobs/12-customer-success-manager/applications'), false);
+  assert.equal(g.movedToSent('https://a.co/jobs/applied-scientist', 'https://a.co/jobs/applied-scientist#errors'), false);
+  assert.equal(g.movedToSent('', 'https://a.co/thanks'), false);
+  assert.equal(g.movedToSent('https://a.co/thanks', 'https://a.co/thanks'), false);
 });

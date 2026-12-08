@@ -23,12 +23,11 @@ const sender = { tab: { id: 7 }, frameId: 0 };
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
 test('a form that only went away after the card pressed Submit is unconfirmed, not submitted', async () => {
-  // generic.outcome on a form that vanished with no word from the site:
-  // 'submitted' when asked loosely, unconfirmed when strict.
-  const { ctx, settled } = card((ats, method, args) => ({
+  // generic.outcome on a form that vanished with no word from the site.
+  const { ctx, settled } = card((ats, method) => ({
     submitInfo: { text: 'Submit', selector: 'button', application: true },
     submit: { url: 'https://acme.example/apply' },
-    outcome: args[2] === true ? { failed: 'unconfirmed: the form closed without a confirmation' } : 'submitted',
+    outcome: { failed: 'unconfirmed: the form closed without a confirmation' },
   })[method]);
   const out = await ctx.submitHere({ url: 'https://acme.example/apply', frameId: 0 }, sender);
   assert.deepEqual(plain(out), { unknown: true });

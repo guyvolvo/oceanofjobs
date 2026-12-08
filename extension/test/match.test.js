@@ -170,21 +170,9 @@ const history = [
   { job_id: 'a3', company: 'airbnb.com', status: 'skipped', at: new Date(NOW - 3600e3).toISOString() },
 ];
 
-test('appliedToday counts submitted ones from today only', () => {
-  assert.equal(m.appliedToday(history, NOW), 1);
-});
-
-test('budget respects plan, per-run cap and daily limit', () => {
-  assert.equal(m.budget({ remaining: 10 }, history, {}, NOW, 3), 3);
-  assert.equal(m.budget({ remaining: 1 }, history, {}, NOW, 3), 1);
-  assert.equal(m.budget({ remaining: 10 }, history, { daily_limit: 2 }, NOW, 3), 1);
-  assert.equal(m.budget({ remaining: 10 }, history, { daily_limit: 1 }, NOW, 3), 0);
-  assert.equal(m.budget({ remaining: 0 }, history, {}, NOW, 3), 0);
-});
-
 test('screenJob applies the guardrails', () => {
   const g = { blocked_companies: ['meta.com'], one_per_company_days: 7 };
-  const ctx = { history, guardrails: g, now: NOW, minMatch: 2 };
+  const ctx = { history, guardrails: g, now: NOW, minMatch: 40, skills: 5 };
   assert.equal(m.screenJob({ id: 'a1', company_domain: 'figma.com', match_score: 5 }, ctx), 'already applied');
   assert.equal(m.screenJob({ id: 'a3', company_domain: 'airbnb.com', match_score: 5 }, ctx), 'already tried');
   assert.equal(m.screenJob({ id: 'a3', company_domain: 'airbnb.com', match_score: 5 }, { ...ctx, retrySkipped: true }), null);
@@ -195,6 +183,15 @@ test('screenJob applies the guardrails', () => {
   assert.equal(m.screenJob({ id: 'b3', company_domain: 'wix.com', match_score: 2 }, ctx), null);
 });
 
+// "Minimum skills match (%)" is a percent; match_score counts skills (at most 15).
+test('minimum match compares a percent of the user skills', () => {
+  const ctx = { history: [], guardrails: {}, now: NOW, minMatch: 60 };
+  assert.equal(m.screenJob({ id: 'c1', match_score: 3 }, { ...ctx, skills: 5 }), null);
+  assert.equal(m.screenJob({ id: 'c1', match_score: 2 }, { ...ctx, skills: 5 }), 'below your minimum match');
+  assert.equal(m.screenJob({ id: 'c1', match_score: 9 }, { ...ctx, skills: 30 }), null);
+  assert.equal(m.screenJob({ id: 'c1', match_score: 0 }, { ...ctx, skills: 0 }), null);
+});
+
 // History calls a form the user sent with the site's own button "sent", not
 // "submitted": it still counts as applied, for the day and for the company.
 test('a job the user sent themselves counts as applied', () => {
@@ -203,7 +200,6 @@ test('a job the user sent themselves counts as applied', () => {
   const ctx = { history: sent, guardrails: { one_per_company_days: 7 }, now: NOW, retrySkipped: true, minMatch: null };
   assert.equal(m.screenJob({ id: 's1', company_domain: 'acme.com' }, ctx), 'already applied');
   assert.equal(m.screenJob({ id: 's2', company_domain: 'acme.com' }, ctx), 'applied to this company recently');
-  assert.equal(m.appliedToday(sent, NOW), 1);
 });
 
 // The history's company is the board's name ("Stripe"); the guardrail

@@ -121,6 +121,11 @@
     'abonnieren', 'kontaktieren', 'nous contacter', 'contactez', 'contáctanos', 'suscrib',
     'ניוזלטר', 'דיוור', 'רשימת תפוצה', 'עדכונים', 'צור קשר', 'צרו קשר', 'השאירו פרטים', 'השאר פרטים', 'הדגמה', 'הצעת מחיר', 'הרשמה', 'התחברות', 'חיפוש', 'וובינר',
   ].join('|'), 'i');
+  // A talent pool beside the job's own form ("Join our talent community"):
+  // it asks for a CV too, but nothing goes to the job. Read from the
+  // heading, button and attributes only: an application's own consent text
+  // may say the details go to the talent pool.
+  const TALENT_POOL = /talent (community|network|pool)|join our (talent|community|network)|קהילת (המועמדים|הכישרונות)|מאגר (המועמדים|מועמדים)/i;
   // "What is 6 + 8?": a bot check on marketing forms, never on an ATS's.
   const MATH = /what is \d+\s*[-+x×*]\s*\d+|\d+\s*[-+×*]\s*\d+\s*=\s*\?|כמה (זה|הם) \d+/i;
 
@@ -134,10 +139,18 @@
     // Not "the Google Privacy Policy and Terms of Service apply" under a reCAPTCHA.
     const apply = APPLY_WORDS.test([context, button, text].join(' \n ').replace(/\b(terms|conditions|policy|fees|rates|restrictions)\b[^.\n]{0,80}\bapply\b/gi, ''));
     const off = [context, button, attrs, text].filter((t) => NOT_APPLICATION.test(t)).length + (MATH.test(all) ? 1 : 0);
-    const application = pinned || cv || questions >= 2 || (ats && !off);
+    const pool = !pinned && [context, button, attrs].some((t) => TALENT_POOL.test(t));
+    const application = pinned || (!pool && (cv || questions >= 2 || (ats && !off)));
     const unrelated = off > 0 && !pinned && !cv && !questions && !apply;
-    return { application, unrelated, score: (cv ? 10 : 0) + (ats || pinned ? 10 : 0) + 3 * questions + (apply ? 3 : 0) - 10 * off, cv, questions, apply, ats, off };
+    return { application, unrelated, score: (cv ? 10 : 0) + (ats || pinned ? 10 : 0) + 3 * questions + (apply ? 3 : 0) - 10 * off - (pool ? 20 : 0),
+      cv, questions, apply, ats, off, pool };
   }
+
+  // ats/workday.js pins Workday's form with data-ooj-root. Trusted only on
+  // Workday: anywhere else a page could put it on its own newsletter form
+  // and have it count as an application.
+  const WORKDAY_HOST = /\.(myworkdayjobs|myworkdaysite)\.com$/;
+  const pinnedIn = (d) => (WORKDAY_HOST.test(d.location.hostname) ? d.querySelector('[data-ooj-root]') : null);
 
   // Hosts that serve job applications and little else.
   const ATS_HOST = /(^|\.)(greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|myworkdayjobs\.com|myworkday\.com|smartrecruiters\.com|bamboohr\.com|applytojob\.com|recruitee\.com|teamtailor\.com|pinpointhq\.com|breezy\.hr|personio\.(de|com)|comeet\.(co|com)|jobvite\.com|icims\.com|taleo\.net|successfactors\.(com|eu)|hibob\.com|jobylon\.com|homerun\.co|zohorecruit\.com|join\.com|softgarden\.io)$/i;
@@ -150,11 +163,11 @@
     return weigh({
       labels: els.filter((el) => el.type !== 'file').map(said),
       files: files.map((el) => `${labelOf(el, box)} ${el.name} ${el.id} ${el.accept}`),
-      text: box.tagName === 'FORM' || box.hasAttribute('data-ooj-root') ? textOf(box).slice(0, 3000) : '',
+      text: box.tagName === 'FORM' || box === pinnedIn(box.ownerDocument) ? textOf(box).slice(0, 3000) : '',
       context: `${headingBefore(box)} \n ${textBefore(box, null)}`,
       button: formButtons(box).buttons.map(caption).join(' \n '),
       attrs: `${box.id} ${typeof box.className === 'string' ? box.className : ''} ${box.getAttribute('action') || ''}`,
-      ats: ATS_HOST.test(box.ownerDocument.location.hostname), pinned: !!box.closest('[data-ooj-root]'),
+      ats: ATS_HOST.test(box.ownerDocument.location.hostname), pinned: !!pinnedIn(box.ownerDocument) && pinnedIn(box.ownerDocument).contains(box),
     });
   }
 
@@ -177,7 +190,7 @@
   // form from divs. Never one that only looks like something else.
   function findForm() {
     // A site's script may pin the form's area (ats/workday.js).
-    const pinned = docs().map((d) => d.querySelector('[data-ooj-root]')).find((el) => el && controls(el).length);
+    const pinned = docs().map(pinnedIn).find((el) => el && controls(el).length);
     if (pinned) return pinned;
     let best = null, top = 0;
     const consider = (box, els) => {
@@ -301,8 +314,11 @@
       return headingBefore(box) || t;
     }
     const hint = clean(el.getAttribute('placeholder'));
-    if (hint && !GENERIC_HINT.test(hint)) return hint;
-    return textBefore(el, stop) || hint || clean(el.getAttribute('title'))
+    const before = textBefore(el, stop);
+    // "Referrer's email" above a box that says "Email" names whose email; a
+    // heading that doesn't contain the hint ("Personal details") names nothing.
+    if (hint && !GENERIC_HINT.test(hint)) return before && before.length <= 150 && before.toLowerCase().includes(hint.toLowerCase()) ? before : hint;
+    return before || hint || clean(el.getAttribute('title'))
       || clean((el.name || el.id || '').replace(/[_\-[\]]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2'));
   }
 
@@ -701,7 +717,7 @@
   // A site that uploads the CV the moment it is attached shows it doing
   // so ("Uploading Resume" on Breezy), and holds the form invalid until it
   // is done: Next or Submit pressed before then is refused.
-  const UPLOADING = /^(uploading|upload in progress|subiendo|cargando|téléchargement en cours|envoi en cours|wird hochgeladen|hochladen|caricamento|carregando|enviando|bezig met uploaden|uploaden|מעלה)/i;
+  const UPLOADING = /^(uploading|upload in progress|subiendo|cargando|téléchargement en cours|envoi en cours|wird hochgeladen|caricamento|carregando|enviando|bezig met uploaden|מעלה)/i;
   const uploading = (f) => deep(f, 'button, [role="button"], [role="status"], [class*="upload" i], [aria-busy="true"]')
     .some((el) => shown(el) && (el.getAttribute('aria-busy') === 'true' || UPLOADING.test(clean(el.innerText || caption(el)))));
 
@@ -716,7 +732,8 @@
       if (err) errors.push(`${f.label}: ${err}`);
       if (f === files[files.length - 1] && markedForm()) {
         await sleep(500);
-        await waitFor(() => !uploading(markedForm()), 30000);
+        // A form the page redrew meanwhile has no upload left to wait for.
+        await waitFor(() => { const m = markedForm(); return !m || !uploading(m); }, 30000);
         await sleep(1500);
       }
     }
@@ -871,6 +888,14 @@
   const refusedCount = (text) => (String(text || '').match(REFUSED) || []).length;
   // Not "confirm": a wizard's review step ("/confirm") still needs a click.
   const SENT_URL = /thank|success|submitted|applied/i;
+  // A move to a thank-you address. Only when the address before didn't
+  // say so already: "/jobs/12-customer-success-manager" or "Applied
+  // Scientist" is the job's title, and a failed send can change it too.
+  function movedToSent(from, to) {
+    if (!from || !to || from === to) return false;
+    const a = new URL(from), b = new URL(to);
+    return SENT_URL.test(b.pathname + b.hash) && !SENT_URL.test(a.pathname + a.hash);
+  }
 
   // Presses submitButton(); what it returns is what outcome() compares with.
   function submit() {
@@ -900,15 +925,14 @@
     return [...new Set(bad.filter(Boolean))];
   }
 
-  // After submit(): 'submitted' when the form went away for good, the
-  // address moved to a thank-you page or a confirmation appeared; {failed}
-  // when the browser held it back or the form flags something new; null
-  // when ms pass with neither. An error already showing before the click
-  // ("Unable to fetch address suggestions") says nothing about the send.
-  // After a navigation it runs again on the new page with the same before.
-  // strict (an automatic run): a form that only went away is not enough,
-  // the site has to say so, so that one comes back as unconfirmed.
-  async function outcome(before = {}, ms = 20000, strict = false) {
+  // After submit(): 'submitted' when the address moved to a thank-you page
+  // or a confirmation appeared; {failed} when the browser held it back or
+  // the form flags something new; null when ms pass with neither. An error
+  // already showing before the click ("Unable to fetch address
+  // suggestions") says nothing about the send. After a navigation it runs
+  // again on the new page with the same before. A form that only went away
+  // is not enough, the site has to say so: that one is unconfirmed.
+  async function outcome(before = {}, ms = 20000) {
     const failed = (errors) => ({ failed: 'form errors: ' + errors.slice(0, 3).join(', ') });
     if (before.held && before.held.length) return failed(before.held);
     const f = markedForm();
@@ -918,17 +942,14 @@
       await sleep(500);
       const doc = f ? f.ownerDocument : document;
       const href = doc.defaultView.location.href;
-      const u = new URL(href);
       const text = doc.body ? doc.body.innerText : '';
-      const said = (before.url && href !== before.url && SENT_URL.test(u.pathname + u.hash))
-        || (strict ? sentCount(text, true) > (before.strong ?? before.sent ?? 0) : sentCount(text) > (before.sent || 0));
+      const said = movedToSent(before.url, href) || sentCount(text, true) > (before.strong ?? before.sent ?? 0);
       if (said) return notSentCount(text) > (before.notSent || 0) ? { failed: 'unconfirmed: the site may not have taken the application' } : 'submitted';
       if (refusedCount(text) > (before.refused || 0)) return { failed: 'captcha: human check refused the click' };
       // A form can hide while it sends and come back; a sent one stays gone.
       const there = f && f.isConnected && shown(f);
       if (f && !there) {
         goneSince = goneSince || Date.now();
-        if (Date.now() - goneSince >= 2000 && !strict) return 'submitted';
         if (Date.now() - goneSince >= 8000) return { failed: 'unconfirmed: the form closed without a confirmation' };
       } else goneSince = 0;
       const fresh = there ? fieldErrors(f).filter((e) => !(before.errors || []).includes(e)) : [];
@@ -945,33 +966,36 @@
     const note = (msg) => chrome.runtime.sendMessage(msg).catch(() => null);
     const text = () => (document.body ? document.body.innerText : '');
     const pressed = () => {
-      const before = { url: location.href, sent: sentCount(text()) };
+      const before = { url: location.href, sent: sentCount(text(), true) };
       note({ type: 'sendClick' });
       const until = Date.now() + 30000;
       const tick = () => {
-        const u = new URL(location.href);
         // Ashby's and Workable's own thank-you panels count as well.
-        if ((location.href !== before.url && SENT_URL.test(u.pathname + u.hash)) || sentCount(text()) > before.sent
+        if (movedToSent(before.url, location.href) || sentCount(text(), true) > before.sent
           || document.querySelector('.ashby-application-form-success-container, [data-ui="successful-submit"]')) {
           note({ type: 'sentPage' });
         } else if (Date.now() < until) setTimeout(tick, 1000);
       };
       setTimeout(tick, 1000);
     };
+    // Only the user's own press (not a page script's), inside the form that
+    // was filled: "Send" on a newsletter box beside it sends no application.
+    // A page where no form can be told apart (redrawn after an error) keeps any final button.
+    const inForm = (e) => { const f = markedForm() || findForm(); return !f || e.composedPath().includes(f); };
     document.addEventListener('click', (e) => {
+      if (!e.isTrusted || !inForm(e)) return;
       const b = e.composedPath().find((el) => el instanceof Element && el.matches('button, input[type="submit"], [role="button"]'));
       if (b && buttonKind(caption(b)) === 'final') pressed();
     }, true);
     // Enter in a field sends a form with no button pressed.
-    document.addEventListener('submit', (e) => { if (!e.submitter) pressed(); }, true);
+    document.addEventListener('submit', (e) => { if (e.isTrusted && !e.submitter && inForm(e)) pressed(); }, true);
     return true;
   }
 
   // On the page a send led to: whether it says the application went through.
   function sentHere(fromUrl) {
-    const u = new URL(location.href);
     if (location.href.split('#')[0] === String(fromUrl || '').split('#')[0]) return false;
-    return (SENT_URL.test(u.pathname + u.hash) || sentCount(document.body ? document.body.innerText : '') > 0) && formHere().score === 0;
+    return (movedToSent(String(fromUrl || ''), location.href) || sentCount(document.body ? document.body.innerText : '', true) > 0) && formHere().score === 0;
   }
 
   // For the fill button and for picking the frame to fill: how strongly
@@ -1001,6 +1025,6 @@
   // evidence: how a form (findForm()'s, by default) weighs as an application, for logs and the corpus harness.
   const evidenceOf = (box) => { const f = box || markedForm() || findForm(); return f ? evidence(f) : null; };
   root.oojAts.generic = { matches, onSite, read, fill, submit, outcome, formHere, postingHere, submitButton, submitInfo, next, nextOutcome, wall, watchSend, sentHere,
-    evidence: evidenceOf };
-  if (typeof module === 'object' && module.exports) module.exports = { buttonKind, sentCount, notSentCount, contactOnly, weigh };
+    evidence: evidenceOf, sentCount };
+  if (typeof module === 'object' && module.exports) module.exports = { buttonKind, sentCount, notSentCount, contactOnly, weigh, movedToSent };
 })(globalThis);

@@ -206,7 +206,7 @@ function render(s) {
       e.preventDefault();
       if (!input.value.trim()) return input.focus();
       save.disabled = true;
-      const r = await chrome.runtime.sendMessage({ type: 'answer', question: n.question, answer: input.value.trim(), job_id: n.job_id });
+      const r = await chrome.runtime.sendMessage({ type: 'answer', question: n.question, answer: input.value.trim(), job_id: n.job_id, draft: n.draft });
       if (r && r.ok) return render(await chrome.runtime.sendMessage({ type: 'status' }));
       save.disabled = false;
       const err = li.querySelector('.answer-error') || li.appendChild(document.createElement('span'));
@@ -220,7 +220,10 @@ function render(s) {
   $('pause').textContent = paused ? 'Resume' : 'Pause';
   $('state').textContent = paused
     ? 'Auto apply is paused.'
-    : s.lastRun ? `Last checked ${new Date(s.lastRun).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Not checked yet';
+    : !s.lastRun ? 'Not checked yet'
+      // lastError: the last run stopped on an error, kept until a run gets through.
+      : `${s.lastError ? 'Last check failed at' : 'Last checked'} ${new Date(s.lastRun).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+        + (s.lastError ? '. It tries again in 15 minutes.' : '');
 }
 
 // The queue: the count on open, the jobs once expanded.

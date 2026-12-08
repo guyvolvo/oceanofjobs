@@ -164,14 +164,18 @@
   // After the Review page's Submit: Workday's own confirmation, then the
   // general check in its strict mode (a form that only went away is
   // unconfirmed).
-  const DONE = /application (has been |was )?(successfully )?submitted|thank(s| you) for (applying|your application|submitting)|congratulations/i;
+  // Only once the page says it more often than before the click (before.strong,
+  // generic.submit's count): a job description or a Review page can already
+  // carry the words, and "congratulations" alone was one of them.
+  const DONE = /application (has been |was )?(successfully )?submitted|thank(s| you) for (applying|your application|submitting)/i;
   async function outcome(before = {}, ms = 20000) {
     const until = Date.now() + ms;
     for (;;) {
-      if (!$('pageFooterNextButton') && !$('bottom-navigation-next-button') && DONE.test(text())) return 'submitted';
+      if (!$('pageFooterNextButton') && !$('bottom-navigation-next-button') && DONE.test(text())
+        && root.oojAts.generic.sentCount(text(), true) > (before.strong ?? 0)) return 'submitted';
       const fresh = problem(true);
       if (fresh && !(before.errors || []).includes(fresh)) return { failed: 'form errors: ' + fresh };
-      if (Date.now() >= until) return root.oojAts.generic.outcome(before, 1000, true);
+      if (Date.now() >= until) return root.oojAts.generic.outcome(before, 1000);
       await sleep(500);
     }
   }

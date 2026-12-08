@@ -377,17 +377,8 @@
       && !(f.type === 'checkbox' && (!(f.options || []).length || isStatement([f.label, ...f.options].join(' ')))));
   }
 
-  function sameDay(a, b) {
-    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  }
-
   // Applications that went out: sent is the user's own Submit on the site, unconfirmed.
   const WENT_OUT = ['submitted', 'unconfirmed', 'sent'];
-
-  function appliedToday(history, now) {
-    const today = new Date(now);
-    return (history || []).filter((h) => (h.status === 'submitted' || h.status === 'sent') && sameDay(new Date(h.at), today)).length;
-  }
 
   function isBlocked(domain, blocked) {
     const d = String(domain || '').toLowerCase();
@@ -420,7 +411,11 @@
         && Date.parse(h.at) >= since);
       if (recent) return 'applied to this company recently';
     }
-    if (ctx.minMatch != null && (job.match_score || 0) < ctx.minMatch) return 'below your minimum match';
+    // min_match is a percent of the user's skills (Settings: "Minimum skills
+    // match (%)"); match_score counts them, at most 15 (api/job_filters.py).
+    if (ctx.minMatch != null && ctx.skills > 0 && 100 * (job.match_score || 0) / Math.min(ctx.skills, 15) < ctx.minMatch) {
+      return 'below your minimum match';
+    }
     return null;
   }
 
@@ -443,14 +438,6 @@
     const companies = new Set(queued.map((j) => j.company_domain));
     const perCompany = (guardrails || {}).one_per_company_days > 0;
     return [...queued, ...picked.filter((j) => !ids.has(j.id) && !(perCompany && companies.has(j.company_domain)))];
-  }
-
-  // How many more applications this run may send.
-  function budget(usage, history, guardrails, now, perRun) {
-    let left = Math.min(usage.remaining, perRun);
-    const daily = (guardrails || {}).daily_limit;
-    if (daily != null) left = Math.min(left, daily - appliedToday(history, now));
-    return Math.max(0, left);
   }
 
   // Whether Fill application goes on to submit the form it filled. Full
@@ -615,7 +602,7 @@
 
   const api = {
     notJobSite, jobish, pickFrame, normalise, classify, nationalNumber, profileValue, findAnswer, pickOption, fitsType, numberValue, planFill, isEeo, isStatement, mustAnswer, suggestable,
-    appliedToday, isBlocked, screenJob, OPT_OUT, pickJobs, withQueued, budget, autoSubmit, holdCode, countryOf, plural, reasonText, filledText, sentText, SUBMITTED, UNCONFIRMED,
+    isBlocked, screenJob, OPT_OUT, pickJobs, withQueued, autoSubmit, holdCode, countryOf, plural, reasonText, filledText, sentText, SUBMITTED, UNCONFIRMED,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.oojMatch = api;

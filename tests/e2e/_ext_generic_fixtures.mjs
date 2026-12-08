@@ -419,7 +419,7 @@ for (const [name, html, want] of OUTCOMES) {
 const strictWatch = (ms) => page.evaluate(async (ms) => {
   const g = globalThis.oojAts.generic;
   await g.read();
-  return g.outcome(g.submit(), ms, true);
+  return g.outcome(g.submit(), ms);
 }, ms);
 await check("strict outcome: a form that only goes away is unconfirmed", async () => {
   await serve(`<form id="f" onsubmit="event.preventDefault(); setTimeout(() => f.remove(), 300)">${FIELDS}<button>Submit</button></form>`);
@@ -574,11 +574,33 @@ await check("Workday's country code prompt with another country and no list: an 
   assert.deepEqual(r, { errors: ["Country Phone Code: no options to pick from"], code: "" }, JSON.stringify(r));
 });
 
-await check("a pinned form area wins over a bigger form elsewhere", async () => {
-  await serve(`<form id="other">${FIELDS}<label>A <input name="a1"></label><label>B <input name="b1"></label><textarea></textarea></form>
-    <div data-ooj-root><label>Given name <input name="g"></label><label>Email <input type="email" name="e"></label><label>Phone <input type="tel" name="t"></label></div>`);
+await check("the question above a box beats its placeholder when it says more about the same thing", async () => {
+  await serve(`<form><label>Full name <input name="n"></label><label>Email <input type="email" name="e"></label>
+    <div>Referrer's email</div><input name="r" placeholder="Email">
+    <h3>Personal details</h3><input name="f" placeholder="First name"></form>`);
+  const labels = await page.evaluate(async () => (await globalThis.oojAts.generic.read()).fields.map((f) => f.label));
+  assert.ok(labels.includes("Referrer's email") && labels.includes("First name"), JSON.stringify(labels));
+});
+
+// ats/workday.js pins Workday's form; the pin counts on Workday only.
+const PINNED = `<form id="other">${FIELDS}<label>A <input name="a1"></label><label>B <input name="b1"></label><textarea></textarea></form>
+    <div data-ooj-root><label>Given name <input name="g"></label><label>Email <input type="email" name="e"></label><label>Phone <input type="tel" name="t"></label></div>`;
+async function serveAt(html, at) {
+  await page.route(at, (r) => r.fulfill({ contentType: "text/html", body: html }));
+  await page.goto(at);
+  await page.addScriptTag({ path: path.resolve("extension/lib/match.js") });
+  await page.addScriptTag({ path: path.resolve("extension/ats/generic.js") });
+}
+await check("a pinned form area wins over a bigger form elsewhere, on Workday", async () => {
+  await serveAt(PINNED, "https://acme.wd1.myworkdayjobs.com/en-US/careers/job/Tel-Aviv/Engineer_R1/apply");
   const labels = await page.evaluate(async () => (await globalThis.oojAts.generic.read()).fields.map((f) => f.label));
   assert.deepEqual(labels, ["Given name", "Email", "Phone"]);
+});
+await check("a page's own data-ooj-root counts for nothing off Workday", async () => {
+  await serve(PINNED);
+  const r = await page.evaluate(async () => ({ labels: (await globalThis.oojAts.generic.read()).fields.map((f) => f.label),
+    pinned: !!document.querySelector("[data-ooj-root]") && globalThis.oojAts.generic.evidence(document.querySelector("[data-ooj-root]")).score }));
+  assert.ok(!r.labels.includes("Given name"), JSON.stringify(r));
 });
 
 await check("web components: fields inside open shadow roots are read, labelled and filled", async () => {

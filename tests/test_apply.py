@@ -269,7 +269,13 @@ check("and costs nothing", apply.usage(t3, "u", NOW)["used"] == 0)
 for url, want in [(gh, "greenhouse:8015242003"), ("https://boards.greenhouse.io/celonis/jobs/8015242003", "greenhouse:8015242003"),
                   ("https://jobs.ashbyhq.com/synthesia/ce402b96-d2c2-4651-bb20-2b8cf6166acc/application", "ashby:ce402b96-d2c2-4651-bb20-2b8cf6166acc"),
                   ("https://apply.workable.com/j/969FF41C4F", "workable:969ff41c4f"), ("https://apply.workable.com/acme/j/969FF41C4F/apply", "workable:969ff41c4f"),
-                  ("https://www.Example.com/Careers/Job-1/?utm=x", "example.com/careers/job-1"), ("", "")]:
+                  ("https://www.Example.com/Careers/Job-1/?utm=x", "example.com/careers/job-1"), ("", ""),
+                  # The job's id in the query: each job is its own, tracking keys still dropped.
+                  ("https://iscar-fr.hunterhrms.com/?jobId=4658&utm_source=x", "iscar-fr.hunterhrms.com?jobid=4658"),
+                  ("https://careers.checkpoint.com/index.php?m=cpcareers&a=show&joborderid=123", "careers.checkpoint.com/index.php?joborderid=123"),
+                  ("https://jobs.clalitapps.co.il/clalit/redmatch-apply/redmatch.apply.html?compPositionID=50242",
+                   "jobs.clalitapps.co.il/clalit/redmatch-apply/redmatch.apply.html?comppositionid=50242"),
+                  ("https://example.com/jobs?gclid=1&fbclid=2", "example.com/jobs")]:
     check(f"canonical {want or 'nothing'}", apply.canonical_job(url) == want, apply.canonical_job(url))
 
 print()
