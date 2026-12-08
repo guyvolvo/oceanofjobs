@@ -284,10 +284,12 @@
     // through but showed no success container, so a gone form plus Ashby's
     // thank-you text also counts.
     const formGone = !document.querySelector('.ashby-application-form-container input, .ashby-application-form-container textarea');
-    const thanks = /thank(s| you) for (applying|your (application|interest))|application (has been |was )?(submitted|received)|we('ve| have) received your application/i
+    // Not "thank you for your interest": a posting's own text and a closed
+    // one's notice say that, with no form on the page either.
+    const thanks = /thank(s| you) for (applying|your application)|application (has been |was )?(submitted|received)|we('ve| have) received your application/i
       .test(document.body ? document.body.innerText : '');
     return decide({
-      success: !!document.querySelector('.ashby-application-form-success-container') || (formGone && thanks),
+      success: !!document.querySelector('.ashby-application-form-success-container') || (formGone && thanks && !failure),
       failure: failure && failure.innerText.replace(/\s+/g, ' ').trim().slice(0, 200),
       captcha: [...document.querySelectorAll('iframe')].some((f) => /recaptcha\/(api2|enterprise)\/bframe|hcaptcha|challenges\.cloudflare/.test(f.src) && visible(f)),
       errors,

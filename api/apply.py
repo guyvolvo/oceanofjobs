@@ -25,7 +25,7 @@ neutral default and the user changes it in onboarding.
 
 import re
 from datetime import datetime, timezone
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 from boto3.dynamodb.conditions import Key
 
@@ -275,7 +275,9 @@ def approve(table, user_id: str, question, job_id, answer, decision: str) -> dic
     if decision not in ("approved", "rejected"):
         raise ValueError("decision must be approved or rejected")
     profile = get_profile(table, user_id)
-    key = (normalise_question(question), str(job_id or ""))
+    # Keyed as add_answer saves it: a job only for a job-specific question, so a
+    # client may send the job it was asked for with any question.
+    key = (normalise_question(question), str(job_id or "") if job_specific(question) else "")
     hit = next((a for a in profile["answers"] if answer_key(a) == key), None)
     if not hit:
         raise LookupError("no saved answer to that question")
@@ -337,7 +339,10 @@ def _applied(table, user_id: str) -> list[dict]:
 
 # One job, whichever address it was reached by: the board's listing URL and
 # a company careers page that embeds the same form both name the ATS's own
-# job id. Anything else falls back to host and path.
+# job id. Anything else falls back to host and path, plus the query keys
+# that name a job (Check Point's joborderid, Niloosoft's jobId, Clalit's
+# compPositionID): without them every job on such a site was one job.
+# extension/background.js pageJobId keeps the same keys.
 _CANONICAL = [
     (re.compile(r"greenhouse\.io/.*?(?:[?&](?:token|gh_jid)=|/jobs/)(\d+)", re.I), "greenhouse"),
     (re.compile(r"[?&]gh_jid=(\d+)", re.I), "greenhouse"),
@@ -345,6 +350,9 @@ _CANONICAL = [
     (re.compile(r"workable\.com/(?:[^/?#]+/)?j(?:obs)?/([A-Z0-9]{6,})", re.I), "workable"),
     (re.compile(r"jobs\.lever\.co/[^/?#]+/([0-9a-f-]{36})", re.I), "lever"),
 ]
+
+
+JOB_QUERY_KEY = re.compile(r"^(id|job|jid)$|(job|position|posting|req|requisition|opportunity|vacancy|order)_?id$", re.I)
 
 
 def canonical_job(url: str | None) -> str:
@@ -355,7 +363,10 @@ def canonical_job(url: str | None) -> str:
             return f"{ats}:{m.group(1).lower()}"
     p = urlsplit(u)
     host = p.netloc.lower().removeprefix("www.")
-    return f"{host}{p.path.rstrip('/').lower()}" if host else ""
+    if not host:
+        return ""
+    ids = sorted((k.lower(), v.strip().lower()) for k, v in parse_qsl(p.query) if JOB_QUERY_KEY.search(k) and v.strip())
+    return f"{host}{p.path.rstrip('/').lower()}" + ("?" + "&".join(f"{k}={v}" for k, v in ids) if ids else "")
 
 
 def submitted_already(table, user_id: str, job_id: str, url: str | None = None) -> bool:

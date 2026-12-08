@@ -66,7 +66,8 @@ const SERVER_GONE = "Couldn't connect to Ocean of Jobs, so nothing was submitted
 // The codes the server's attempt and filled routes refuse with (api/handler.py
 // _ATTEMPT_REFUSALS). Any other answer (a one-off 401, a Cloudflare 403 page)
 // is not the server deciding, so the call is kept and repeated.
-const REFUSALS = new Set(['not_found', 'expired', 'not_eligible', 'limit_reached', 'job_taken', 'not_disputable', 'conflict', 'needs_review', 'invalid']);
+const REFUSALS = new Set(['not_found', 'expired', 'not_eligible', 'limit_reached', 'job_taken', 'company_recent', 'not_disputable', 'conflict',
+  'needs_review', 'invalid']);
 
 // One attempt call: {data} on success, {refused: code, error} when the
 // server said no (final), {transient: true} when it couldn't be reached or
@@ -184,19 +185,22 @@ async function recoverInflight(runs = false) {
   await flushOutbox();
 }
 
-// Reserve a credit for one job. {attemptId} or {error, limit, taken}.
-async function reserve(job) {
+// Reserve a credit for one job. {attemptId} or {error, limit, taken, recent}.
+// auto: an automatic run's job, which the server also holds to the
+// one-per-company guardrail (it sees every attempt; a run sees 200 rows).
+async function reserve(job, auto = false) {
   const attemptId = newAttemptId();
   await track(attemptId, 'reserved');
   const r = await attemptCall('/me/apply/attempts', {
     attempt_id: attemptId, job_id: job.id, url: job.url, title: job.title, company: job.company_name || job.company_domain,
-    company_domain: job.company_domain, tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    company_domain: job.company_domain, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(auto ? { auto: true } : {}),
   });
   if (r.data) return { attemptId };
   await track(attemptId, null);
   // Reserved but the answer was lost: release it rather than wait 30 minutes.
   if (r.transient) await sendDurable(`/me/apply/attempts/${attemptId}/settle`, { outcome: 'failed', reason: SERVER_GONE });
-  return { error: r.error || SERVER_GONE, limit: r.refused === 'limit_reached', taken: r.refused === 'job_taken' };
+  return { error: r.error || SERVER_GONE, limit: r.refused === 'limit_reached', taken: r.refused === 'job_taken',
+    recent: r.refused === 'company_recent' };
 }
 
 // The Submit gate: true only when the server acknowledged submission start.
@@ -267,6 +271,7 @@ async function draftAnswer(field, profile, preferences, job, ai) {
         'anthropic-dangerous-direct-browser-access': 'true',
       },
       body: JSON.stringify({ model: ai.model, max_tokens: 4000, messages: [{ role: 'user', content: prompt }] }),
+      signal: AbortSignal.timeout(DRAFT_TIMEOUT),
     });
     const data = await res.json();
     if (!res.ok || data.stop_reason === 'refusal') return undefined;
@@ -276,6 +281,7 @@ async function draftAnswer(field, profile, preferences, job, ai) {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${ai.key}` },
       body: JSON.stringify({ model: ai.model, messages: [{ role: 'user', content: prompt }] }),
+      signal: AbortSignal.timeout(DRAFT_TIMEOUT),
     });
     const data = await res.json();
     if (!res.ok) return undefined;
@@ -376,6 +382,10 @@ async function inTab(tabId, ats, method, args = [], frameId) {
 async function waitForOutcome(tabId, atsName, redirectTo, frameId) {
   const ats = globalThis.oojAts[atsName];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // A redirect to the company's own board (.../acme) is a prefix of the form
+  // (.../acme/jobs/1) as well: then only the ATS's own outcome counts.
+  const from = ((await chrome.tabs.get(tabId).catch(() => null)) || {}).url || '';
+  if (redirectTo && from.startsWith(redirectTo)) redirectTo = null;
   for (let i = 0; i < 45; i++) {
     await sleep(1000);
     const tab = await chrome.tabs.get(tabId).catch(() => null);
@@ -588,7 +598,7 @@ async function viaGeneral(job, ctx, id, tabId, state) {
   let out = null;
   while (!out && Date.now() < until) {
     out = await (workday ? inTab(tabId, 'workday', 'outcome', [before, until - Date.now()])
-      : inTab(tabId, 'generic', 'outcome', [before, until - Date.now(), true], frameId)).catch(() => null);
+      : inTab(tabId, 'generic', 'outcome', [before, until - Date.now()], frameId)).catch(() => null);
     if (!out) await new Promise((r) => setTimeout(r, 1000));
   }
   // The page's human check refused the click: nothing went, so the same as a CAPTCHA.
@@ -642,8 +652,12 @@ async function applyTo(job, ctx) {
   const optOut = job.automation_opt_out ?? ((await fetchJob(job.id)) || {}).automation_opt_out;
   // Reserve before opening the form (contract R1). Every way out below
   // settles the attempt; before the gate that always releases the credit.
-  const held = await reserve(job);
+  const held = await reserve(job, true);
   if (held.limit) return 'limit';
+  if (held.recent) {
+    await report(job.id, 'skipped', 'applied to this company recently');
+    return 'skipped';
+  }
   // Held by an attempt still open, perhaps one a stopped worker left: not
   // applied, so not reported as applied. A job applied before is screened out.
   if (held.taken) return 'taken';
@@ -748,17 +762,21 @@ async function optedOut(job) {
   return !!(listed && listed.automation_opt_out);
 }
 
-async function autoCandidates(preferences) {
+// One page of auto mode's candidates: {jobs, full}, full when the page was
+// whole and another may follow.
+const CANDIDATES = 25;
+async function autoCandidates(preferences, offset = 0) {
   // Sites with a filler of their own, and those the general one applies on.
   const dedicated = Object.keys(ATS_FILES).filter((n) => n !== 'generic' && globalThis.oojAts[n].read);
-  const p = new URLSearchParams({ ats: [...dedicated, ...GENERAL_ATS].join(','), limit: '25', max_age_days: '14', count: 'skip' });
+  const p = new URLSearchParams({ ats: [...dedicated, ...GENERAL_ATS].join(','), limit: String(CANDIDATES), offset: String(offset),
+    max_age_days: '14', count: 'skip' });
   if (preferences.skills && preferences.skills.length) p.set('skills', preferences.skills.join(','));
   if (preferences.seniority) p.set('seniority', preferences.seniority);
   if (preferences.workplace && preferences.workplace.length) p.set('workplace', preferences.workplace.join(','));
   if (preferences.country && preferences.country.length) p.set('country', preferences.country.join(','));
   if (preferences.city && preferences.city.length) p.set('city', preferences.city.join(','));
   const { jobs = [] } = await api('/jobs?' + p, { auth: false });
-  return jobs.filter(canRun);
+  return { jobs: jobs.filter(canRun), full: jobs.length >= CANDIDATES };
 }
 
 let running = false;
@@ -1029,6 +1047,7 @@ async function run() {
     if ((await chrome.storage.local.get('token')).token) await syncStorage().catch(() => {});
     const st = await chrome.storage.local.get(['token', 'paused', 'cv', 'ai']);
     if (!st.token) return;
+    await chrome.storage.local.remove('lastError');
     await recoverInflight(true);
     if (st.paused || !st.cv) return;
     const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -1067,8 +1086,17 @@ async function run() {
     const queuedIds = new Set(queued.map((j) => j.id));
     let jobs = queued;
     if (!queueMode) {
-      const picked = oojMatch.pickJobs(await autoCandidates(preferences),
-        { history, guardrails, now, retrySkipped: false, minMatch: guardrails.min_match });
+      // Page on until there are enough untried jobs: the newest 25 alone can all be tried already.
+      const pick = { history, guardrails, now, retrySkipped: false, minMatch: guardrails.min_match, skills: (preferences.skills || []).length };
+      const candidates = [];
+      let picked = [];
+      for (let page = 0; page < 4 && picked.length < left; page++) {
+        const { jobs: more, full } = await autoCandidates(preferences, page * CANDIDATES);
+        // A job posted between two pages shifts the next one: never the same job twice.
+        candidates.push(...more.filter((j) => !candidates.some((c) => c.id === j.id)));
+        picked = oojMatch.pickJobs(candidates, pick);
+        if (!full) break;
+      }
       jobs = oojMatch.withQueued(queued, picked, guardrails);
     }
 
@@ -1096,12 +1124,24 @@ async function run() {
   }
 }
 
+// The query keys that name a job: Greenhouse's, then any like
+// api/apply.py JOB_QUERY_KEY (Check Point's joborderid, Niloosoft's jobId).
+// Without them every job on such a site had one id, and the first
+// application blocked the rest as already applied.
+const JOB_KEY = /^(id|job|jid)$|(job|position|posting|req|requisition|opportunity|vacancy|order)_?id$/i;
+function jobQuery(u) {
+  const greenhouse = ['for', 'token', 'gh_jid'].map((k) => `${k}=${u.searchParams.get(k) || ''}`).join('&');
+  const ids = [...u.searchParams].filter(([k, v]) => JOB_KEY.test(k) && v.trim()).map(([k, v]) => `${k.toLowerCase()}=${v.trim().toLowerCase()}`).sort();
+  // Greenhouse's alone when there are none, so a page keeps the id it always had.
+  return ids.length ? `${greenhouse}&${ids.join('&')}` : greenhouse;
+}
+
 // A form the user opened themselves (detect.js). The job may not be in
 // our database, so its id is a hash of the page address: stable, and the
 // shape claim() accepts.
 async function pageJobId(url) {
   const u = new URL(url);
-  const key = u.origin + u.pathname + '?' + ['for', 'token', 'gh_jid'].map((k) => `${k}=${u.searchParams.get(k) || ''}`).join('&');
+  const key = u.origin + u.pathname + '?' + jobQuery(u);
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)));
   return [...bytes.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -1168,9 +1208,8 @@ async function jobForTab(tabId, url, title, company) {
 // with the same Greenhouse job in the query. Another job on the host is not.
 function sameJob(saved, url) {
   const a = new URL(saved), b = new URL(url);
-  const ids = (u) => ['for', 'token', 'gh_jid'].map((k) => u.searchParams.get(k) || '').join('&');
   const pa = a.pathname.replace(/\/+$/, ''), pb = b.pathname.replace(/\/+$/, '');
-  return a.origin === b.origin && ids(a) === ids(b) && (pb === pa || pb.startsWith(pa + '/'));
+  return a.origin === b.origin && jobQuery(a) === jobQuery(b) && (pb === pa || pb.startsWith(pa + '/'));
 }
 
 // The employer the page names: the posting's structured data, then a title
@@ -1215,8 +1254,14 @@ async function recordFilled(job, tabId, frameId, email, held) {
 const WATCH_FOR = 2 * 60 * 60 * 1000;
 const SEND_WINDOW = 60 * 1000;
 
+// watched: the tab ids in sendWatch, kept in memory once read, so a POST
+// in a tab nobody watches (every POST, with access to every site) costs no
+// storage read. null until this worker has read them.
+let watched = null;
 async function watches() {
-  return (await chrome.storage.session.get('sendWatch')).sendWatch || {};
+  const all = (await chrome.storage.session.get('sendWatch')).sendWatch || {};
+  watched = new Set(Object.keys(all).map(Number));
+  return all;
 }
 function setWatch(tabId, w) {
   return serial(async () => {
@@ -1224,6 +1269,7 @@ function setWatch(tabId, w) {
     if (w) all[tabId] = w;
     else delete all[tabId];
     await chrome.storage.session.set({ sendWatch: all });
+    watched = new Set(Object.keys(all).map(Number));
   });
 }
 async function watchFor(tabId) {
@@ -1250,7 +1296,7 @@ function carries(body, email) {
 const sendPosts = new Map();
 const SEND_FILTER = { urls: ['https://*/*'], types: ['main_frame', 'sub_frame', 'xmlhttprequest', 'other'] };
 chrome.webRequest.onBeforeRequest.addListener((d) => {
-  if (d.method !== 'POST' || d.tabId < 0) return;
+  if (d.method !== 'POST' || d.tabId < 0 || (watched && !watched.has(d.tabId))) return;
   sendPosts.set(d.requestId, watchFor(d.tabId).then((w) => !!w && carries(d.requestBody, w.email)));
 }, SEND_FILTER, ['requestBody']);
 chrome.webRequest.onCompleted.addListener(async (d) => {
@@ -1737,7 +1783,7 @@ async function watchHere(tabId, frameId, before, workday) {
   const until = Date.now() + 20000;
   while (Date.now() < until) {
     const r = await (workday ? inTab(tabId, 'workday', 'outcome', [before, until - Date.now()])
-      : inTab(tabId, 'generic', 'outcome', [before, until - Date.now(), true], frameId)).catch(() => null);
+      : inTab(tabId, 'generic', 'outcome', [before, until - Date.now()], frameId)).catch(() => null);
     if (r) return r;
     await new Promise((res) => setTimeout(res, 1000));
   }
@@ -1878,7 +1924,9 @@ async function syncAllSites() {
 }
 
 chrome.runtime.onInstalled.addListener(() => { schedule(); syncAllSites(); recoverInflight(); });
-chrome.runtime.onStartup.addListener(() => { schedule(); recoverInflight(); });
+// pendingHere is keyed by tab id, and Chrome numbers tabs afresh after a
+// restart: recoverInflight settles those attempts, so the old keys go.
+chrome.runtime.onStartup.addListener(() => { schedule(); chrome.storage.local.remove('pendingHere').then(() => recoverInflight()); });
 chrome.permissions.onAdded.addListener(syncAllSites);
 chrome.permissions.onRemoved.addListener(syncAllSites);
 chrome.alarms.onAlarm.addListener((a) => {
@@ -1911,6 +1959,20 @@ chrome.storage.onChanged.addListener((changes) => {
   if (changes.token && !changes.token.newValue) setBadge(0);
 });
 
+// An answer from Needs attention in the popup. The AI's draft kept as it
+// was is the user's approval of it, recorded as one (the AI still wrote it);
+// anything else is the user's own answer.
+async function saveAnswer({ question, answer, job_id, draft }) {
+  if (draft && answer === String(draft).trim()) {
+    try {
+      return await api('/me/apply/answers/approve', { method: 'POST', body: { question, answer, job_id, decision: 'approved' } });
+    } catch (e) {
+      if (e.status !== 404) throw e; // the draft isn't saved: kept below as the user's
+    }
+  }
+  return api('/me/apply/answers', { method: 'POST', body: { question, answer, job_id } });
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return false;
   if (msg.type === 'status') { status().then(reply); return true; }
@@ -1920,7 +1982,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     return true;
   }
   if (msg.type === 'answer') {
-    api('/me/apply/answers', { method: 'POST', body: { question: msg.question, answer: msg.answer, job_id: msg.job_id } }).then(async () => {
+    saveAnswer(msg).then(async () => {
       accountCache = null;
       // The job goes back in the queue once every question it waited on
       // has a saved answer; a page that isn't on the board answers 404.

@@ -353,6 +353,24 @@ with mock_aws():
     check("the summary shows what's held and what's left", s["in_progress"] == 3 and s["remaining"] == 0 and s["used"] == 0
           and s["daily_max"] == 3 and s["plan"] == "free" and s["period"] == "month", repr(s))
 
+    # One application per company: an automatic run's reservation is refused
+    # while an earlier one to that company is inside one_per_company_days.
+    t, A = fresh_table()
+    apply.put_profile(t, "u", {"settings": {"guardrails": {"one_per_company_days": 30}}})
+    first = {**job(1), "company_domain": "acme.com", "auto": True}
+    A.reserve("u", "co-0000001", first, NOW)
+    A.submission_started("u", "co-0000001", NOW)
+    A.settle("u", "co-0000001", "submitted", now=NOW)
+    check("an automatic run skips a company applied to within the window",
+          raises(lambda: A.reserve("u", "co-0000002", {**job(2), "company_domain": "acme.com", "auto": True}, NOW + timedelta(days=5)),
+                 at.CompanyRecent))
+    check("the user's own Submit is not held back",
+          A.reserve("u", "co-0000003", {**job(3), "company_domain": "acme.com"}, NOW + timedelta(days=5))["state"] == at.RESERVED)
+    check("another company goes ahead",
+          A.reserve("u", "co-0000004", {**job(4), "company_domain": "other.com", "auto": True}, NOW + timedelta(days=5))["state"] == at.RESERVED)
+    check("and the same company again after the window",
+          A.reserve("u", "co-0000005", {**job(5), "company_domain": "acme.com", "auto": True}, NOW + timedelta(days=31))["state"] == at.RESERVED)
+
     # Filled today: every job the extension filled in, sent or not, each once.
     t, A = fresh_table()
     A.filled("u", "fil-000001", job(1), NOW)

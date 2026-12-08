@@ -173,6 +173,10 @@ with mock_aws():
     apply.add_answer(table, "u", "Why do you want to work here?", "Acme's mission", job_id="a1a1a1a1a1a1a1a1", source="ai")
     s, b = call("POST", "answers/approve", {"question": "Why do you want to work here?", "job_id": "a1a1a1a1a1a1a1a1", "decision": "approved"})
     check("a job-specific answer is approved for its own job", s == 200 and b["answer"]["job_id"] == "a1a1a1a1a1a1a1a1" and b["answer"]["approval"] == "approved")
+    apply.add_answer(table, "u", "Years of Rust?", "3", source="ai")
+    s, b = call("POST", "answers/approve", {"question": "Years of Rust?", "answer": "3", "job_id": "b2b2b2b2b2b2b2b2", "decision": "approved"})
+    check("a general answer is approved whatever job asked it (the popup sends one)", s == 200 and b["answer"]["approval"] == "approved"
+          and b["answer"]["source"] == "ai")
 
     # The answer's language.
     check("an answer language can be picked", agent.put(table, "u", {**agent.get(table, "u"), "style": {"language": "he"}})["style"]["language"] == "he")
