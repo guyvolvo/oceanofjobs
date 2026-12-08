@@ -103,6 +103,7 @@ async function setup(ctx, state, { signedIn = true, mode = "dark" } = {}) {
     }
     if (p.startsWith("/api/me/tokens/")) { state.tokens = state.tokens.filter((t) => t.id !== p.split("/").pop()); return json(null, 204); }
     if (p === "/api/me/apply") return json(null, 204);
+    if (p === "/api/me/account" && m === "DELETE") return json({ deleted: true });
     if (p === "/api/jobs") {
       const ids = url.searchParams.get("ids");
       if (ids) return json({ jobs: ids.split(",").map((id) => Array.from({ length: 60 }, (_, i) => job(i)).find((j) => j.id === id)).filter(Boolean).map((j, i) => (i === 2 ? { ...j, closed_at: ago(30) } : j)) });
@@ -282,7 +283,7 @@ const last = (pred) => [...requests].reverse().find(pred);
   await page.getByRole("button", { name: "Delete my account" }).click();
   await page.waitForTimeout(800);
   const seq = requests.slice(before).filter((r) => r.path?.startsWith("/api/me/")).map((r) => `${r.method} ${r.path.replace(/\/[^/]+$/, (s) => (/(alerts|saved|tokens)\//.test(r.path) ? "/:id" : s))}`);
-  check("delete account removes everything, then empties the profile", seq[0] === "GET /api/me/alerts" && seq.includes("DELETE /api/me/apply") && seq.at(-1) === "PUT /api/me/profile", seq.join(", "));
+  check("delete account is one request to the server", seq.length === 1 && seq[0] === "DELETE /api/me/account", seq.join(", "));
   await page.waitForTimeout(1500);
   check("then signs out", await page.getByRole("heading", { name: "Log in" }).isVisible());
 

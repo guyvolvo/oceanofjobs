@@ -40,6 +40,7 @@ resource "aws_iam_policy" "role_boundary" {
         Action = ["s3:*", "dynamodb:*", "logs:*", "cloudwatch:*", "ses:SendEmail", "ses:SendRawEmail",
           "ssm:GetParameter", "ssm:SendCommand", "ssm:GetCommandInvocation", "ssm:ListCommandInvocations",
           "ssm:ListCommands", "kms:Decrypt", "cognito-idp:AdminGetUser", "cognito-idp:AdminCreateUser",
+          "cognito-idp:AdminDeleteUser",
           "cognito-idp:AdminSetUserPassword", "cognito-idp:AdminInitiateAuth", "cognito-idp:AdminRespondToAuthChallenge",
           "cognito-idp:ListUserPools", "cognito-idp:ListUserPoolClients", "lambda:UpdateFunctionCode",
           "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:PublishVersion",

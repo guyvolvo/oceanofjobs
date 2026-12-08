@@ -95,7 +95,7 @@ def set_mode(table, user_id: str, mode: str, consent: bool = False) -> dict:
                           ExpressionAttributeNames={"#m": "mode"},
                           ExpressionAttributeValues={":m": "account", ":t": _now(), ":v": CONSENT_VERSION})
     elif mode == "local":
-        _delete_cv_object(user_id)
+        delete_cv_object(user_id)
         table.put_item(Item={"user_id": user_id, "alert_id": ROW, "mode": "local"})
     else:
         raise ValueError("mode must be account or local")
@@ -148,13 +148,13 @@ def get_cv(table, user_id: str) -> dict | None:
             "data": base64.b64encode(obj["Body"].read()).decode()}
 
 
-def _delete_cv_object(user_id: str):
+def delete_cv_object(user_id: str):
     if _bucket():
         boto3.client("s3").delete_object(Bucket=_bucket(), Key=PREFIX + user_id)
 
 
 def delete_cv(table, user_id: str) -> dict:
-    _delete_cv_object(user_id)
+    delete_cv_object(user_id)
     table.update_item(Key={"user_id": user_id, "alert_id": ROW}, UpdateExpression="REMOVE cv")
     return view(table, user_id)
 
@@ -207,5 +207,5 @@ def get_secrets(table, user_id: str) -> dict:
 
 def forget(table, user_id: str) -> None:
     """Deleting the account."""
-    _delete_cv_object(user_id)
+    delete_cv_object(user_id)
     table.delete_item(Key={"user_id": user_id, "alert_id": ROW})

@@ -1,6 +1,8 @@
 """Sets up what "Save my settings to: Account" needs (api/user_files.py):
 a KMS key that encrypts members' CVs, Workday passwords and AI keys, and
 the box role's right to use it and the user-files/ prefix of the data bucket.
+Also the box role's right to delete a member's Cognito user, which
+deleting an account needs (api/account.py).
 
     python scripts/setup_user_storage.py           # shows what it would do
     python scripts/setup_user_storage.py --apply   # does it
@@ -50,6 +52,8 @@ def main(apply: bool):
         {"Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
          "Resource": f"arn:aws:s3:::{BUCKET}/user-files/*"},
         {"Effect": "Allow", "Action": ["kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey"], "Resource": key_arn},
+        # Deleting an account (api/account.py) deletes its sign-in last.
+        {"Effect": "Allow", "Action": ["cognito-idp:AdminDeleteUser"], "Resource": f"arn:aws:cognito-idp:{REGION}:{ACCOUNT}:userpool/*"},
     ]}
     if apply:
         aws("iam", "put-role-policy", "--role-name", ROLE, "--policy-name", POLICY, "--policy-document", json.dumps(policy))

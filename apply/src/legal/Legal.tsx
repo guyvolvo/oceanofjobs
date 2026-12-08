@@ -77,7 +77,7 @@ function Privacy() {
   <p>Cloudflare and CloudFront log requests, including IP addresses, for security and operational purposes. Our application server logs the requested URL, timestamp and user agent of each request. Because traffic reaches the server through a tunnel, it never receives your IP address. Server logs are retained for approximately one week.</p>
 
   <h2>Retention and deletion</h2>
-  <p>Alerts are retained while active and removed immediately when deleted. Delete account removes your alerts, revokes your personal access tokens and clears your profile. Your sign-in record, saved jobs and generated overview are retained until you request their removal, at which point they are deleted in full. You may also request a copy of all data we hold about you.</p>
+  <p>Alerts are retained while active and removed immediately when deleted. Deleting your account deletes everything stored with it: alerts, saved jobs, your profile and overview, your application profile and history, anything in cloud storage, your newsletter and waitlist choices, your access tokens and your sign-in record. It finishes within 10 minutes. We keep the record of any paid plan, which holds its plan, status, dates and Dodo Payments IDs but not your name or email, for refunds and our accounting. Dodo Payments keeps its own records of your payments. You may also request a copy of all data we hold about you.</p>
 
   <h2>Job listings</h2>
   <p>Listings are collected from companies' public career pages and public applicant tracking system APIs. This is publicly available corporate information, not user data.</p>

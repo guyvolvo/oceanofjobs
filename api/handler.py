@@ -49,6 +49,7 @@ import company_page
 import job_page
 from listing_text import automation_opt_out
 import page_chrome
+import account
 import ai_answers
 import apply
 import agent
@@ -743,6 +744,23 @@ def lambda_handler(event, context):
                 consent.forget(_alerts_table, claims["sub"])  # deleting the account
                 return _response(204, "")
             return _response(405, json.dumps({"error": "method not allowed"}))
+        if path == "/me/account":
+            # Deleting the account (account.py): all of it, here, in one request.
+            claims = _authenticated_claims(event)
+            if method != "DELETE":
+                return _response(405, json.dumps({"error": "method not allowed"}))
+            if _token_origin(event):
+                return _response(403, json.dumps({"error": "this personal access token cannot use this route"}))
+            account.request(_alerts_table, claims["sub"], claims.get("cognito:username") or claims["sub"])
+            try:
+                done = account.run(_alerts_table, claims["sub"])
+            except Exception:  # noqa: BLE001 -- recorded above, so the sweep finishes it
+                traceback.print_exc()
+                return _response(503, json.dumps({"deleted": False, "retryable": True,
+                                                  "error": "Couldn't finish deleting your account. Try again."}))
+            if not done:
+                return _response(202, json.dumps({"deleted": False, "pending": True, "minutes": account.SWEEP_MINUTES}))
+            return _response(200, json.dumps({"deleted": True}))
         if path == "/me/email":
             # The newsletter switch in account settings.
             claims = _authenticated_claims(event)
