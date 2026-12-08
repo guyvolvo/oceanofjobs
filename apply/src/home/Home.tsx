@@ -16,7 +16,7 @@ import { PRICING_INTRO } from "./plans";
 
 const FEATURES = [
   { title: "Salary disclosure", text: "Most companies do not disclose their salary ranges, that's why there is a salary estimation algorithm to help you decide better." },
-  { title: "Real-time data", text: "Jobs appear on Ocean of Jobs a few minutes after companies publish them, and at most 2 hours for companies that post less often." },
+  { title: "Fresh listings", text: "New listings usually appear within about half an hour, and within a few hours for companies that rarely post. Companies you follow with an alert are checked every 30 minutes.", delay: true },
   { title: "Smart alerts", text: "Sign-up to set up email alerts based on your preferences." },
   { title: "Public API usage", text: "Free JSON API endpoint that does not require an API key.",
     links: [["API documentation", "/docs/api"], ["OpenAPI specification", "/api/openapi.json"]] },
@@ -51,6 +51,7 @@ export function Home() {
                 <div key={f.title} className="home-feature py-2 min-[641px]:pr-6">
                   <h3>{f.title}</h3>
                   <p>{f.text}</p>
+                  {f.delay ? <p id="listing-delay" hidden /> : null}
                   {f.links ? <div className="home-feature-links mt-3 flex flex-wrap gap-x-3.5 gap-y-1.5 text-sm">{f.links.map(([label, href]) => <a key={href} href={href}>{label}</a>)}</div> : null}
                 </div>
               ))}

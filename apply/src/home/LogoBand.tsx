@@ -10,7 +10,8 @@ import { useEffect, useRef } from "react";
 const WORDMARKS: Record<string, [string, number, number]> = { "amazon.com": ["amazon-com.webp", 98, 30], "andurilindustries.com": ["andurilindustries-com.webp", 126, 23], "anthropic.com": ["anthropic-com.webp", 161, 18], "apple.com": ["apple-com.webp", 24, 30], "aws.amazon.com": ["aws-amazon-com.webp", 51, 30], "brex.com": ["brex-com.webp", 88, 30], "checkpoint.com": ["checkpoint-com.webp", 67, 30], "cloudflare.com": ["cloudflare-com.webp", 190, 16], "coinbase.com": ["coinbase-com.webp", 126, 23], "coreweave.com": ["coreweave-com.webp", 145, 20], "crowdstrike.com": ["crowdstrike-com.webp", 128, 23], "crusoe.com": ["crusoe-com.webp", 111, 26], "databricks.com": ["databricks-com.webp", 135, 21], "elastic.co": ["elastic-co.webp", 88, 30], "gitlab.com": ["gitlab-com.webp", 97, 30], "google.com": ["google-com.webp", 93, 30], "microsoft.com": ["microsoft-com.webp", 117, 25], "mongodb.com": ["mongodb-com.webp", 107, 27], "nebius.com": ["nebius-com.webp", 137, 21], "nvidia.com": ["nvidia-com.webp", 125, 23], "openai.com": ["openai-com.webp", 104, 28], "paloaltonetworks.com": ["paloaltonetworks-com.webp", 125, 23], "samsara.com": ["samsara-com.webp", 134, 22], "snowflake.com": ["snowflake-com.webp", 114, 26], "spacex.com": ["spacex-com.webp", 154, 19], "stripe.com": ["stripe-com.webp", 72, 30], "zscaler.com": ["zscaler-com.webp", 118, 24] };
 
 type Company = { domain: string; name?: string };
-type Stats = { totals?: { open_jobs?: number }; workplace?: { workplace: string; n: number }[]; top_companies_logos?: Company[]; top_companies?: Company[] };
+type Stats = { totals?: { open_jobs?: number }; workplace?: { workplace: string; n: number }[]; top_companies_logos?: Company[]; top_companies?: Company[];
+  listing_delay?: { p50_minutes: number | null; p90_minutes: number | null; days: number } | null };
 
 const CACHE_KEY = "otj-ticker";
 const fmt = (n: number | undefined) => Number(n || 0).toLocaleString("en-US");
@@ -75,6 +76,14 @@ export function LogoBand() {
       tickerRows(companies);
       if (text.current) text.current.textContent = `${fmt(t.open_jobs)} open jobs, ${fmt(remote)} of them remote.` +
         (companies.length ? ` Hiring now: ${companies.slice(0, 10).map((c) => c.name || c.domain).join(", ")}.` : "");
+      // The Features section's measured line (Home.tsx), from loader/precompute.py listing_delay.
+      const d = stats.listing_delay;
+      const delayEl = document.getElementById("listing-delay");
+      if (d && d.p50_minutes != null && d.p90_minutes != null && delayEl) {
+        const dur = (m: number) => (m < 120 ? `${m} minute${m === 1 ? "" : "s"}` : `${+(m / 60).toFixed(1)} hours`);
+        delayEl.textContent = `In the last ${d.days} days, half of new Greenhouse, Ashby and SmartRecruiters listings appeared here within ${dur(d.p50_minutes)} of being posted, and 9 in 10 within ${dur(d.p90_minutes)}.`;
+        delayEl.hidden = false;
+      }
     }
     // The browser's own copy for its max-age (60s, set by the publisher),
     // then a revalidation, rather than a forced round trip on every visit.

@@ -25,7 +25,7 @@ import json
 import os
 import sqlite3
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # Two layouts to satisfy. In the repo these live under api/; in the
@@ -161,6 +161,45 @@ NARROW_JOBS = (
 )
 
 
+# The ATS whose posted_at is the employer's own publish time (probe.py):
+# Greenhouse first_published, Ashby publishedAt, SmartRecruiters
+# releasedDate. Lever is left out: its createdAt is when the posting was
+# drafted, which can be days before it went live.
+DELAY_ATS = ("greenhouse", "ashby", "smartrecruiters")
+DELAY_DAYS = 7
+
+
+def listing_delay(conn: sqlite3.Connection, now: datetime | None = None) -> dict:
+    """p50 and p90 minutes from the employer publishing a listing to our
+    first sight of it, over listings published in the last DELAY_DAYS.
+
+    Bounded by posted_at, so it walks idx_jobs_posted_at for one week of
+    rows. Rows where posted_at is missing or not before first_seen carry
+    no publish time of the employer's. A board's first read is left out
+    too: a job counts only if the same company already had a listing we
+    saw before this one was published, or a newly added board would
+    report its whole backlog as delay."""
+    now = now or datetime.now(timezone.utc)
+    since = (now - timedelta(days=DELAY_DAYS)).isoformat(timespec="seconds")
+    marks = ",".join("?" * len(DELAY_ATS))
+    delays = sorted(r[0] for r in conn.execute(
+        f"""
+        SELECT (julianday(j.first_seen) - julianday(j.posted_at)) * 1440.0
+        FROM jobs j
+        WHERE j.posted_at >= ? AND j.ats IN ({marks})
+          AND julianday(j.posted_at) < julianday(j.first_seen)
+          AND EXISTS (SELECT 1 FROM jobs o WHERE o.company_domain = j.company_domain
+                      AND o.first_seen < j.posted_at)
+        """, (since, *DELAY_ATS)))
+
+    def pct(p: float) -> int | None:
+        # Nearest rank.
+        return round(delays[min(len(delays) - 1, int(p * len(delays)))]) if delays else None
+
+    return {"p50_minutes": pct(0.5), "p90_minutes": pct(0.9), "listings": len(delays),
+            "days": DELAY_DAYS, "ats": list(DELAY_ATS)}
+
+
 def narrow_copy(db_path: Path, out: Path) -> Path:
     """A copy of db_path with only what build() reads: the NARROW_JOBS
     columns, the small tables whole, and every index whose columns
@@ -216,6 +255,9 @@ def build(db_path: Path, pause=None, narrow: bool = True) -> dict[str, dict]:
         # For the landing page's row of logos. Only here, not in compute_stats: the page
         # reads the static file, and the live /api/stats has no use for it.
         stats["top_companies_logos"] = top_companies_with_logos(conn)
+        pause()
+        # Read by /api/health and the landing page, never computed live.
+        stats["listing_delay"] = listing_delay(conn)
         pause()
         # Keyed by confidence, because that is the one filter the page
         # always sends and never leaves empty. The board defaults to
