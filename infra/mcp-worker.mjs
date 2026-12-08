@@ -102,8 +102,12 @@ const INSTRUCTIONS =
   "when the place matters. " +
   "Each job carries a lifetime: how long it has been listed and whether it is still open. Lead " +
   "with it when it matters, for example a role listed for months. " + LIFETIME_NOTE + " " +
-  "Search results are candidates, not answers: search_jobs says how to search in few calls, " +
-  "and a job is judged on its description from get_job, not its title. Answer with a short " +
+  "Search results are candidates, not answers. Put one or two core title or skill words in query and use the " +
+  "filters for place, seniority and dates. Search once; if that gives nothing useful, broaden query once with the " +
+  "same filters. Treat the same id or apply_url as one job. Open only the strongest few candidates with get_job " +
+  "and read their descriptions before ranking them, and give the number of recommendations asked for when enough " +
+  "jobs fit. Say a listing was reposted only when lifetime.reposted is true, never from its age or " +
+  "lifetime.reappeared_at alone. A job is judged on its description from get_job, not its title. Answer with a short " +
   "ranked list, each entry giving title, company, location and the reason it fits, then url (the " +
   "Ocean of Jobs page) and apply_url (the employer's page) on their own lines, never inside a " +
   "table cell. Results are capped at 25 per call and offset 200; for " +
@@ -111,7 +115,12 @@ const INSTRUCTIONS =
   "The account tools (saved jobs, the auto apply queue and history, alerts, preferences, best matches, plan and " +
   "usage, needs attention, auto apply settings and the AI agent) work on the user's own Ocean of Jobs account. The " +
   "first one called asks the user to sign in and choose what you may do; the search tools never need it. Change " +
-  "anything only when the user asks for it, and never save an answer or a fact the user didn't give you.";
+  "anything only when the user asks for it, and never save an answer or a fact the user didn't give you. " +
+  "Queue a job for auto apply only when the user asks for that job: show them the job queue_for_auto_apply " +
+  "returns with a confirm_token, and call again with the token only after they say yes. Never call an " +
+  "application submitted when its status is unconfirmed or sent, and never treat a missing outcome as no reply. " +
+  "A list given to update_preferences, update_auto_apply_settings or update_ai_agent replaces the old one, so " +
+  "read the current settings first to add to a list.";
 
 const JOB_PROPS = {
   id: { type: "string" },
@@ -227,20 +236,9 @@ const TOOLS = [
       "(IL for Israel; most listings are in the US). Returns up to 25 jobs per call, best match " +
       "first when there is a query, newest first otherwise, with the total number of matches. " +
       "Every job includes its lifetime (days listed, first and last seen) and two links: url, the " +
-      "Ocean of Jobs page, to show first, and apply_url, the employer's page.\n\n" +
-      "How to search well:\n" +
-      "- Put one or two core title or skill words in query, such as \"backend\", \"python\" or " +
-      "\"devops\", and use the filters for place, seniority and dates. Every word in query must " +
-      "match, so a long description of the person returns little or nothing.\n" +
-      "- Search once. If that gives relevant candidates, do not search again for synonyms. If it " +
-      "gives nothing useful, change or broaden query once, keeping the same filters.\n" +
-      "- Across searches, treat the same id or the same apply_url as one job.\n" +
-      "- Open only the strongest few candidates with get_job, and read their descriptions for " +
-      "seniority, required skills and where the job can be done from before ranking them.\n" +
-      "- Give the number of recommendations asked for when enough jobs fit, and say so when " +
-      "fewer do.\n" +
-      "- Say a listing was reposted only when lifetime.reposted is true. Never infer it from its age " +
-      "or from lifetime.reappeared_at alone.",
+      "Ocean of Jobs page, and apply_url, the employer's page. Every word in query must match, so one " +
+      "or two title or skill words such as \"backend\" or \"python\" work best, with the filters for " +
+      "place, seniority and dates.",
     inputSchema: {
       type: "object",
       properties: {
@@ -389,16 +387,15 @@ const TOOLS = [
     title: "Queue a job for auto apply",
     description:
       "Queue a job for the Ocean of Jobs Chrome extension to apply to with the user's profile and resume. " +
-      "The extension applies to queued jobs on its next check, every 15 minutes, so the user needs " +
-      "the extension installed and connected. The user must also turn on \"Jobs queued by my AI " +
-      "assistant through MCP\" in their auto apply settings. For now the extension fills Greenhouse " +
-      "Ashby and Workable forms only (an apply_url on boards.greenhouse.io, job-boards.greenhouse.io, " +
-      "jobs.ashbyhq.com or apply.workable.com); a job on any other site is refused, so pick those jobs. This sends a real application, so " +
-      "queue a job only when the user asks for it. Needs the user signed in. " +
-      "Every job needs the user's yes first. Called with only an id, it queues nothing and returns the job's title, " +
-      "company and location with a confirm_token. Show the user that job and ask them. Only if they say yes, call " +
-      "again with the same id and confirm_token within 2 minutes. A token works once, for that job and that user. " +
-      "Apps that support elicitation ask the user directly instead. " +
+      "This sends a real application. The extension applies to queued jobs on its next check, every 15 minutes, " +
+      "so the user needs the extension installed and connected, and \"Jobs queued by my AI assistant through " +
+      "MCP\" turned on in their auto apply settings. The extension fills Greenhouse, Ashby and Workable forms " +
+      "only (an apply_url on boards.greenhouse.io, job-boards.greenhouse.io, jobs.ashbyhq.com or " +
+      "apply.workable.com); a job on any other site is refused. Needs the user signed in. " +
+      "Each job needs the user's yes. Called with only an id, it queues nothing and returns the job's title, " +
+      "company and location with a confirm_token. Called with the same id and that confirm_token within 2 " +
+      "minutes, it queues the job. A token works once, for that job and that user. In apps that support " +
+      "elicitation, the server asks the user directly instead. " +
       "Queueing the same job twice is harmless: a job already in the queue, from anywhere, stays one entry. " +
       "A job already applied to or being applied to is refused.",
     inputSchema: {
@@ -470,8 +467,8 @@ const TOOLS = [
       "the job came from and the outcome the user reported. status is the extension's: submitted " +
       "means the site confirmed it; unconfirmed means it was sent or may have been, with no " +
       "confirmation; sent means the user sent it with the site's own button and the site didn't " +
-      "confirm it. Never call unconfirmed or sent submitted. outcome is only what the user marked (interview, " +
-      "offer, rejected, no_reply) and null when they haven't; never treat silence as no reply. " +
+      "confirm it. outcome is only what the user marked (interview, " +
+      "offer, rejected, no_reply) and null when they haven't marked one. " +
       "Needs the user signed in.",
     inputSchema: {
       type: "object",
@@ -510,8 +507,8 @@ const TOOLS = [
     title: "Mark what happened after applying",
     description:
       "Record what the user says happened with an application that went out (submitted, " +
-      "unconfirmed or sent): interview, offer, rejected or no_reply, or none to clear it. Only when the user " +
-      "tells you; never guess. It changes nothing else: not the status and not the user's credits. " +
+      "unconfirmed or sent): interview, offer, rejected or no_reply, or none to clear it. " +
+      "It changes nothing else: not the status and not the user's credits. " +
       "Needs the user signed in.",
     inputSchema: {
       type: "object",
@@ -549,7 +546,7 @@ const TOOLS = [
     description:
       "Create a job alert: Ocean of Jobs emails the user new jobs that match the filter, at the " +
       "times set in their preferences. Up to 5 alerts per account. The email goes to the address " +
-      "the account had when it was connected. Create one only when the user asks for it. Needs " +
+      "the account had when it was connected. Needs " +
       "the user signed in.",
     inputSchema: {
       type: "object",
@@ -608,9 +605,9 @@ const TOOLS = [
     title: "Change search preferences",
     description:
       "Change some of the user's search preferences. Only the fields given change; a list given " +
-      "replaces the old list, so read get_preferences first to add to one. Skills outside Ocean of " +
-      "Jobs' own list are dropped, and the answer shows what was kept. Change them only when the " +
-      "user asks. Needs the user signed in.",
+      "replaces the old list. Skills outside Ocean of " +
+      "Jobs' own list are dropped, and the answer shows what was kept. " +
+      "Needs the user signed in.",
     inputSchema: {
       type: "object",
       properties: PREFERENCE_PROPS,
@@ -652,8 +649,8 @@ const TOOLS = [
     name: "answer_question",
     title: "Save the user's answer to a question",
     description:
-      "Save the user's answer to an application question, so the extension uses it next time. Send only words the " +
-      "user gave you, never an answer you made up. job_id is needed when the question is about one company, such as " +
+      "Save the user's answer to an application question, so the extension uses it next time. " +
+      "job_id is needed when the question is about one company, such as " +
       "why they want to work there. Needs the user signed in, with Needs attention (write).",
     inputSchema: {
       type: "object",
@@ -683,9 +680,9 @@ const TOOLS = [
     title: "Change auto apply settings",
     description:
       "Change some auto apply settings. Give only the sections to change, in the shape get_auto_apply_settings " +
-      "returns; a section given replaces that section, so read first and send it back whole with your change. " +
+      "returns; a section given replaces that section. " +
       "Full automatic, Auto-apply mode and which sources it applies from can't be changed here: the user turns those " +
-      "on at " + SITE + "/apply/settings. Change only what the user asks. Needs the user signed in, with Auto " +
+      "on at " + SITE + "/apply/settings. Needs the user signed in, with Auto " +
       "apply settings (write).",
     inputSchema: {
       type: "object",
@@ -712,8 +709,8 @@ const TOOLS = [
     name: "update_ai_agent",
     title: "Change the AI agent",
     description:
-      "Change the user's AI agent. Only the fields given change; a list given replaces the old list, so read " +
-      "get_ai_agent first to add to one. facts must be true things the user told you about themselves. The resume " +
+      "Change the user's AI agent. Only the fields given change; a list given replaces the old list. " +
+      "facts are things the user said about themselves. The resume " +
       "is added only on the website. Needs the user signed in, with AI agent (write) and a Basic or Pro plan.",
     inputSchema: {
       type: "object",
