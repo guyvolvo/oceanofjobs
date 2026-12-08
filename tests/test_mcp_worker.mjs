@@ -122,8 +122,11 @@ test("tools/list has the three public read-only tools, then the account's saved-
   const hints = Object.fromEntries(body.result.tools.map((t) => [t.name, t.annotations]));
   for (const n of ["search_jobs", "get_job", "get_company", "list_saved_jobs", "list_auto_apply_queue", "list_auto_apply_history"]) assert.equal(hints[n].readOnlyHint, true, n);
   assert.equal(hints.set_application_outcome.readOnlyHint, false);
-  assert.equal(hints.set_application_outcome.destructiveHint, false);
   assert.equal(hints.queue_for_auto_apply.readOnlyHint, false);
+  // Sending an application can't be undone; the updates overwrite what the user set.
+  for (const n of ["queue_for_auto_apply", "set_application_outcome", "update_alert", "update_preferences", "update_auto_apply_settings", "update_ai_agent"]) {
+    assert.equal(hints[n].destructiveHint, true, n);
+  }
   assert.equal(hints.remove_from_auto_apply_queue.destructiveHint, true);
   assert.equal(hints.save_job.readOnlyHint, false);
   assert.equal(hints.remove_saved_job.destructiveHint, true);
@@ -224,10 +227,15 @@ test("queue, list and remove send the token to the box, and a refusal reads as t
   route("/api/jobs/67ff4ef965d91ef7", 200, job());
   const auth = { authorization: "Bearer " + TOKEN };
   const tool = async (id, name, args) => (await (await post({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }, auth)).json()).result;
-  const queued = await tool(70, "queue_for_auto_apply", { id: "67ff4ef965d91ef7" });
+  const confirmed = async (id, jobId) => {
+    const first = (await tool(id, "queue_for_auto_apply", { id: jobId })).structuredContent;
+    return tool(id, "queue_for_auto_apply", { id: jobId, confirm_token: first.confirm_token });
+  };
+  const queued = await confirmed(70, "67ff4ef965d91ef7");
   assert.deepEqual(queued.structuredContent, { id: "67ff4ef965d91ef7", queued: true, url: "https://oceanofjobs.com/job/67ff4ef965d91ef7?ref=mcp" });
-  assert.equal(calls[0].url, "https://box.oceanofjobs.com/api/me/apply/queue/67ff4ef965d91ef7");
-  assert.equal(calls[0].headers.authorization, "Bearer " + TOKEN);
+  const put = calls.find((c) => c.method === "PUT");
+  assert.equal(put.url, "https://box.oceanofjobs.com/api/me/apply/queue/67ff4ef965d91ef7");
+  assert.equal(put.headers.authorization, "Bearer " + TOKEN);
   const list = await tool(71, "list_auto_apply_queue", {});
   assert.deepEqual(list.structuredContent.jobs.map((j) => [j.id, j.added_at, j.source, j.sources.map((x) => x.source)]),
     [["67ff4ef965d91ef7", "2026-10-20T10:00:00+00:00", "mcp", ["mcp", "board"]]]);
@@ -235,11 +243,12 @@ test("queue, list and remove send the token to the box, and a refusal reads as t
   assert.deepEqual(removed.structuredContent, { id: "67ff4ef965d91ef7", queued: false });
   assert.ok(![...store.keys()].some((k) => k.includes("/api/me/")), "nothing personal is in the shared cache");
   routes.unshift({ prefix: "/api/me/apply/queue/", status: 403, body: { error: "Turn on \"Jobs queued by my AI assistant through MCP\" in your auto apply settings at https://oceanofjobs.com/account#aa-settings" }, headers: { "content-type": "application/json" } });
-  const refused = await tool(73, "queue_for_auto_apply", { id: "67ff4ef965d91ef7" });
+  const refused = await confirmed(73, "67ff4ef965d91ef7");
   assert.equal(refused.isError, true);
   assert.match(refused.content[0].text, /Turn on "Jobs queued by my AI assistant through MCP".*#aa-settings/);
   routes.unshift({ prefix: "/api/me/apply/queue/", status: 422, body: { error: "The extension can't apply on this job's site (workday) yet. It fills Greenhouse forms for now." }, headers: { "content-type": "application/json" } });
-  const unfillable = await tool(74, "queue_for_auto_apply", { id: "97602f3e8d77ca9a" });
+  route("/api/jobs/97602f3e8d77ca9a", 200, job({ id: "97602f3e8d77ca9a" }));
+  const unfillable = await confirmed(74, "97602f3e8d77ca9a");
   assert.equal(unfillable.isError, true);
   assert.equal(unfillable.content[0].text, "Ocean of Jobs refused that: The extension can't apply on this job's site (workday) yet. It fills Greenhouse forms for now.");
 });
@@ -765,4 +774,146 @@ test("every tool has the title and explicit hints the Claude and ChatGPT directo
     for (const h of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) assert.equal(typeof t.annotations[h], "boolean", `${t.name} ${h}`);
     if (t.annotations.readOnlyHint) assert.equal(t.annotations.destructiveHint, false, t.name);
   }
+});
+
+// queue_for_auto_apply holds every job until the user says yes to it.
+const JOB_ID = "67ff4ef965d91ef7";
+const OTHER_TOKEN = "ooj_dTI.9a8b7c6d.zyxwvutsrqponmlkjihgfedcba987654";
+
+function confirmRoutes() {
+  route("/api/me/apply/queue/", 204, null);
+  route("/api/jobs/", 200, job());
+}
+
+async function queueCall(args, token = TOKEN, extra = {}) {
+  const res = await post({ jsonrpc: "2.0", id: nextId++, method: "tools/call", params: { name: "queue_for_auto_apply", arguments: args, ...extra } },
+    { authorization: "Bearer " + token });
+  return (await res.json()).result;
+}
+
+const puts = () => calls.filter((c) => c.method === "PUT");
+
+test("confirm: a first call queues nothing and returns the job with a 2 minute token", async () => {
+  confirmRoutes();
+  const r = await queueCall({ id: JOB_ID });
+  assert.equal(r.isError, false);
+  const out = r.structuredContent;
+  assert.equal(out.queued, false);
+  assert.deepEqual([out.title, out.company, out.location, out.apply_url], ["Backend Engineer", "Acme", "Tel Aviv, Israel", "https://boards.greenhouse.io/acme/jobs/1"]);
+  assert.match(out.confirm_token, /^\d+\.[0-9a-f]{32}\.[A-Za-z0-9_-]{43}$/);
+  assert.equal(out.expires_at, new Date(clock + 120000).toISOString());
+  assert.match(out.next_step, /ask if they want to apply/);
+  assert.equal(puts().length, 0, "nothing reaches the queue");
+});
+
+test("confirm: the token queues that job, and the box gets the nonce to spend once", async () => {
+  confirmRoutes();
+  const { confirm_token } = (await queueCall({ id: JOB_ID })).structuredContent;
+  const r = await queueCall({ id: JOB_ID, confirm_token });
+  assert.deepEqual(r.structuredContent, { id: JOB_ID, queued: true, url: "https://oceanofjobs.com/job/67ff4ef965d91ef7?ref=mcp" });
+  assert.equal(puts().length, 1);
+  assert.deepEqual(JSON.parse(puts()[0].body), { confirm: confirm_token.split(".")[1] });
+  // The box refuses the nonce the second time.
+  routes.unshift({ prefix: "/api/me/apply/queue/", status: 409, body: { error: "That confirmation was already used. Ask the user again" }, headers: { "content-type": "application/json" } });
+  const again = await queueCall({ id: JOB_ID, confirm_token });
+  assert.equal(again.isError, true);
+  assert.match(again.content[0].text, /already used/);
+});
+
+test("confirm: an expired, malformed, other job's or other user's token is refused before the box", async () => {
+  confirmRoutes();
+  const { confirm_token } = (await queueCall({ id: JOB_ID })).structuredContent;
+  const [exp, ...rest] = confirm_token.split(".");
+  const tampered = [Number(exp) + 3600, ...rest].join("."); // a later expiry the signature doesn't cover
+  const cases = [
+    [{ id: "deadbeefdeadbeef", confirm_token }, TOKEN, /different job or account/],
+    [{ id: JOB_ID, confirm_token }, OTHER_TOKEN, /different job or account/],
+    [{ id: JOB_ID, confirm_token: "yes" }, TOKEN, /isn't valid/],
+    [{ id: JOB_ID, confirm_token: tampered }, TOKEN, /different job or account/],
+  ];
+  for (const [args, token, why] of cases) {
+    const r = await queueCall(args, token);
+    assert.equal(r.isError, true, JSON.stringify(args));
+    assert.match(r.content[0].text, why);
+    assert.match(r.content[0].text, /Nothing was queued/);
+  }
+  clock += 121000;
+  const late = await queueCall({ id: JOB_ID, confirm_token });
+  assert.equal(late.isError, true);
+  assert.match(late.content[0].text, /expired/);
+  assert.equal(puts().length, 0);
+});
+
+test("confirm: with no ORIGIN_KEY no token is made or accepted", async () => {
+  confirmRoutes();
+  const key = env.ORIGIN_KEY;
+  env.ORIGIN_KEY = "";
+  try {
+    const r = await queueCall({ id: JOB_ID });
+    assert.equal(r.isError, true);
+    assert.equal(puts().length, 0);
+  } finally {
+    env.ORIGIN_KEY = key;
+  }
+});
+
+async function modernQueue(params, meta = META, token = TOKEN) {
+  return modern("tools/call", { name: "queue_for_auto_apply", ...params }, { authorization: "Bearer " + token }, meta);
+}
+
+const ELICIT = { ...META, "io.modelcontextprotocol/clientCapabilities": { elicitation: {} } };
+
+test("confirm: 2026-07-28 without elicitation uses the token too", async () => {
+  confirmRoutes();
+  const first = (await modernQueue({ arguments: { id: JOB_ID } })).body.result;
+  assert.equal(first.resultType, "complete");
+  assert.equal(first.structuredContent.queued, false);
+  const bare = (await modernQueue({ arguments: { id: JOB_ID }, requestState: "x", inputResponses: { confirm: { action: "accept", content: { apply: true } } } })).body.result;
+  assert.equal(bare.structuredContent.queued, false, "an answer the server never asked for queues nothing");
+  assert.equal(puts().length, 0);
+  const second = (await modernQueue({ arguments: { id: JOB_ID, confirm_token: first.structuredContent.confirm_token } })).body.result;
+  assert.equal(second.structuredContent.queued, true);
+  assert.equal(puts().length, 1);
+});
+
+test("confirm: 2026-07-28 with elicitation asks the user with a form, and only an accepted yes queues", async () => {
+  confirmRoutes();
+  const asked = (await modernQueue({ arguments: { id: JOB_ID } }, ELICIT)).body.result;
+  assert.equal(asked.resultType, "input_required");
+  const req = asked.inputRequests.confirm;
+  assert.equal(req.method, "elicitation/create");
+  assert.equal(req.params.mode, "form");
+  assert.match(req.params.message, /^Apply to Backend Engineer at Acme, Tel Aviv, Israel\?/);
+  assert.deepEqual(req.params.requestedSchema.required, ["apply"]);
+  assert.equal(typeof asked.requestState, "string");
+  assert.equal(asked.structuredContent, undefined);
+  const state = asked.requestState;
+  const retry = (answer, meta = ELICIT, token = TOKEN, id = JOB_ID) =>
+    modernQueue({ arguments: { id }, requestState: state, inputResponses: { confirm: answer } }, meta, token).then((r) => r.body.result);
+
+  const declined = await retry({ action: "decline" });
+  assert.deepEqual([declined.resultType, declined.structuredContent.queued], ["complete", false]);
+  assert.equal((await retry({ action: "accept", content: { apply: false } })).structuredContent.queued, false);
+  assert.equal((await retry({ action: "accept", content: { apply: true } }, ELICIT, OTHER_TOKEN)).resultType, "input_required", "another user's state asks again");
+  assert.equal((await retry({ action: "accept", content: { apply: true } }, ELICIT, TOKEN, "deadbeefdeadbeef")).resultType, "input_required", "another job's state asks again");
+  assert.equal((await retry({ action: "accept", content: { apply: true } }, META)).structuredContent.queued, false, "no elicitation, no form answer");
+  const swapped = (await modernQueue({ arguments: { id: JOB_ID, confirm_token: state } }, META)).body.result;
+  assert.equal(swapped.isError, true, "the form's state can't stand in for a confirm_token");
+  assert.equal(puts().length, 0);
+
+  const yes = await retry({ action: "accept", content: { apply: true } });
+  assert.deepEqual(yes.structuredContent, { id: JOB_ID, queued: true, url: "https://oceanofjobs.com/job/67ff4ef965d91ef7?ref=mcp" });
+  assert.deepEqual(JSON.parse(puts()[0].body), { confirm: state.split(".")[1] });
+  clock += 601000;
+  assert.equal((await retry({ action: "accept", content: { apply: true } })).resultType, "input_required", "an expired form asks again");
+  assert.equal(puts().length, 1);
+});
+
+test("confirm: legacy clients never get a form, whatever they send", async () => {
+  confirmRoutes();
+  const r = await queueCall({ id: JOB_ID }, TOKEN, { requestState: "x", inputResponses: { confirm: { action: "accept", content: { apply: true } } } });
+  assert.equal(r.resultType, "complete");
+  assert.equal(r.structuredContent.queued, false);
+  assert.ok(r.structuredContent.confirm_token);
+  assert.equal(puts().length, 0);
 });

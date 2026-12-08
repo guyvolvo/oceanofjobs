@@ -386,20 +386,32 @@ const TOOLS = [
       "Ashby and Workable forms only (an apply_url on boards.greenhouse.io, job-boards.greenhouse.io, " +
       "jobs.ashbyhq.com or apply.workable.com); a job on any other site is refused, so pick those jobs. This sends a real application, so " +
       "queue a job only when the user asks for it. Needs the user signed in. " +
+      "Every job needs the user's yes first. Called with only an id, it queues nothing and returns the job's title, " +
+      "company and location with a confirm_token. Show the user that job and ask them. Only if they say yes, call " +
+      "again with the same id and confirm_token within 2 minutes. A token works once, for that job and that user. " +
+      "Apps that support elicitation ask the user directly instead. " +
       "Queueing the same job twice is harmless: a job already in the queue, from anywhere, stays one entry. " +
       "A job already applied to or being applied to is refused.",
     inputSchema: {
       type: "object",
-      properties: { id: { type: "string", description: "The job's id, e.g. 67ff4ef965d91ef7." } },
+      properties: {
+        id: { type: "string", description: "The job's id, e.g. 67ff4ef965d91ef7." },
+        confirm_token: { type: "string", description: "From the first call for this job, sent only after the user said yes to it." },
+      },
       required: ["id"],
       additionalProperties: false,
     },
     outputSchema: {
       type: "object",
-      properties: { id: { type: "string" }, queued: { type: "boolean" }, url: { type: "string" } },
+      properties: {
+        id: { type: "string" }, queued: { type: "boolean" }, url: { type: "string" },
+        title: { type: "string" }, company: { type: "string" }, location: { type: ["string", "null"] }, apply_url: { type: ["string", "null"] },
+        confirm_token: { type: "string" }, expires_at: { type: "string" },
+        next_step: { type: "string", description: "What to do next when nothing was queued." },
+      },
       required: ["id", "queued", "url"],
     },
-    annotations: { title: "Queue a job for auto apply", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    annotations: { title: "Queue a job for auto apply", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
   },
   {
     name: "list_auto_apply_queue",
@@ -506,7 +518,7 @@ const TOOLS = [
       properties: { id: { type: "string" }, outcome: { type: ["string", "null"] }, outcome_at: { type: ["string", "null"] } },
       required: ["id", "outcome", "outcome_at"],
     },
-    annotations: { title: "Mark what happened after applying", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { title: "Mark what happened after applying", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   {
     name: "list_alerts",
@@ -556,7 +568,7 @@ const TOOLS = [
       additionalProperties: false,
     },
     outputSchema: ALERT,
-    annotations: { title: "Change a job alert", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { title: "Change a job alert", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   {
     name: "delete_alert",
@@ -596,7 +608,7 @@ const TOOLS = [
       additionalProperties: false,
     },
     outputSchema: PREFERENCES,
-    annotations: { title: "Change search preferences", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { title: "Change search preferences", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   {
     name: "get_best_matches",
@@ -675,7 +687,7 @@ const TOOLS = [
       additionalProperties: false,
     },
     outputSchema: { type: "object" },
-    annotations: { title: "Change auto apply settings", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { title: "Change auto apply settings", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   {
     name: "get_ai_agent",
@@ -705,7 +717,7 @@ const TOOLS = [
       additionalProperties: false,
     },
     outputSchema: { type: "object" },
-    annotations: { title: "Change the AI agent", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { title: "Change the AI agent", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
 ];
 
@@ -1164,10 +1176,122 @@ async function listSavedJobs(args, env, ctx, trace, now, token) {
   return withListings(saved, limit, ["saved_at"], env, ctx, trace, now);
 }
 
-async function queueForAutoApply(args, env, ctx, trace, now, token) {
+// Queueing sends a real application, so the user says yes to each job
+// first. A tool description can't make an assistant ask, and "Always
+// allow" in Claude skips the client's own prompt, so the Worker holds the
+// job until a call comes back with a confirmation it signed. Clients on
+// 2026-07-28 that support elicitation get a form the user answers
+// (requestState carries the signature). Every other client gets a
+// confirm_token the assistant sends back after the user's yes. Both are
+// HMAC-signed with ORIGIN_KEY over the caller's token, the job id and an
+// expiry, so they work for no other user or job. The box keeps the nonce
+// and refuses a second use (apply.use_confirmation).
+const CONFIRM_MS = { token: 120000, form: 600000 };
+const CONFIRM_FIELD = "apply";
+
+// shortcut: the old key's tokens stop working on an ORIGIN_KEY rotation; they last minutes, so that's fine.
+async function confirmKey(env, usage) {
+  if (!env.ORIGIN_KEY) throw new ToolError("Ocean of Jobs can't confirm applications right now. Try again shortly.");
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(env.ORIGIN_KEY), { name: "HMAC", hash: "SHA-256" }, false, [usage]);
+}
+
+function b64url(bytes) {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+// What a confirmation signs: its kind, the caller, the job, expiry, nonce.
+async function confirmText(kind, token, id, exp, nonce) {
+  const who = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
+  return new TextEncoder().encode(["mcp-confirm", kind, who, id, exp, nonce].join("|"));
+}
+
+async function mintConfirm(kind, token, id, env, now) {
+  const exp = Math.floor((now + CONFIRM_MS[kind]) / 1000);
+  const nonce = crypto.randomUUID().replace(/-/g, "");
+  const sig = await crypto.subtle.sign("HMAC", await confirmKey(env, "sign"), await confirmText(kind, token, id, exp, nonce));
+  return { value: `${exp}.${nonce}.${b64url(sig)}`, expires_at: new Date(exp * 1000).toISOString() };
+}
+
+// The nonce of a valid confirmation, or the reason it isn't one.
+async function checkConfirm(kind, value, token, id, env, now) {
+  const m = typeof value === "string" && value.match(/^(\d{1,12})\.([0-9a-f]{32})\.([A-Za-z0-9_-]{43})$/);
+  if (!m) return { error: "That confirm_token isn't valid." };
+  const sig = Uint8Array.from(atob(m[3].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  const ok = await crypto.subtle.verify("HMAC", await confirmKey(env, "verify"), sig, await confirmText(kind, token, id, m[1], m[2]));
+  if (!ok) return { error: "That confirm_token is for a different job or account." };
+  if (Number(m[1]) * 1000 < now) return { error: "That confirm_token has expired." };
+  return { nonce: m[2] };
+}
+
+// A tool's answer that asks the client for input (2026-07-28 elicitation).
+class InputRequired {
+  constructor(result) { this.result = result; }
+}
+
+function canElicit(params) {
+  const meta = (params && params._meta) || {};
+  const e = MODERN.includes(meta[META_VERSION]) && (meta[META_CAPS] || {}).elicitation;
+  // An empty elicitation object means form mode.
+  return !!e && typeof e === "object" && (!Object.keys(e).length || !!e.form);
+}
+
+async function queueForAutoApply(args, env, ctx, trace, now, token, params) {
   const id = jobId(args);
-  await me("PUT", `/api/me/apply/queue/${id}`, token, env);
-  return { id, queued: true, url: link(`/job/${encodeURIComponent(id)}`) };
+  const url = link(`/job/${encodeURIComponent(id)}`);
+  const queue = async (nonce) => {
+    await me("PUT", `/api/me/apply/queue/${id}`, token, env, { confirm: nonce });
+    return { id, queued: true, url };
+  };
+  if (args.confirm_token !== undefined) {
+    const c = await checkConfirm("token", args.confirm_token, token, id, env, now);
+    if (c.error) throw new ToolError(`${c.error} Nothing was queued. Call queue_for_auto_apply with only the id, show the user the job and ask them again.`);
+    return queue(c.nonce);
+  }
+  const elicit = canElicit(params);
+  if (elicit && params.requestState !== undefined) {
+    const c = await checkConfirm("form", params.requestState, token, id, env, now);
+    const answer = ((params.inputResponses || {}).confirm) || null;
+    if (!c.error && answer && answer.action === "accept" && (answer.content || {})[CONFIRM_FIELD] === true) return queue(c.nonce);
+    if (!c.error && answer) {
+      trace.outcome = "declined";
+      return { id, queued: false, url, next_step: "The user didn't confirm, so nothing was queued." };
+    }
+    // No answer, or state that doesn't verify: ask again.
+  }
+  const { status, body } = await api(`/api/jobs/${id}`, {}, env, ctx, trace);
+  if (status === 404) throw new ToolError(`No job with id ${id}. It may have been removed; search again.`);
+  const job = shapeJob(body, now);
+  trace.outcome = "confirm";
+  if (elicit) {
+    const state = await mintConfirm("form", token, id, env, now);
+    return new InputRequired({
+      resultType: "input_required",
+      inputRequests: {
+        confirm: {
+          method: "elicitation/create",
+          params: {
+            mode: "form",
+            message: `Apply to ${job.title} at ${job.company}${job.location ? `, ${job.location}` : ""}? ` +
+              "The Ocean of Jobs extension sends the application with your profile and resume.",
+            requestedSchema: {
+              type: "object",
+              properties: { [CONFIRM_FIELD]: { type: "boolean", title: "Send this application", default: false } },
+              required: [CONFIRM_FIELD],
+            },
+          },
+        },
+      },
+      requestState: state.value,
+    });
+  }
+  const confirm = await mintConfirm("token", token, id, env, now);
+  return {
+    id, queued: false, url, title: job.title, company: job.company, location: job.location, apply_url: job.apply_url,
+    confirm_token: confirm.value, expires_at: confirm.expires_at,
+    next_step: "Nothing is queued yet. Show the user this job's title, company and location and ask if they want to apply. " +
+      "Only if they say yes, call queue_for_auto_apply again with this id and confirm_token before expires_at. " +
+      "Don't send the token without their yes.",
+  };
 }
 
 async function removeFromAutoApplyQueue(args, env, ctx, trace, now, token) {
@@ -1365,7 +1489,8 @@ async function callTool(params, env, ctx, trace, token = null) {
   try {
     if (typeof args !== "object" || Array.isArray(args)) throw new ToolError("arguments must be an object.");
     unknownArgs(name, args);
-    const out = await handler(args, env, ctx, trace, Date.now(), token);
+    const out = await handler(args, env, ctx, trace, Date.now(), token, params);
+    if (out instanceof InputRequired) return { result: out.result };
     return { result: { content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out, isError: false } };
   } catch (e) {
     if (e instanceof AuthNeeded) return { auth: e.message };

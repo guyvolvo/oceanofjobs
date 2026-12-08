@@ -1241,6 +1241,13 @@ def route_apply(user_id: str, method: str, sub: str, event: dict, params: dict) 
             # Putting a job back (Undo, questions answered) isn't finding it
             # again. The extension's only queue PUT is that re-queue.
             requeue = origin == "extension" or body.get("requeue") is True
+            # The MCP server's confirmation of the user's yes works once.
+            if "confirm" in body:
+                try:
+                    if not apply.use_confirmation(_alerts_table, user_id, body["confirm"]):
+                        return ok(409, {"error": "That confirmation was already used. Ask the user again"})
+                except ValueError as e:
+                    return ok(400, {"error": str(e)})
             # One queue entry per job across every surface, and none for a job
             # in progress or already sent, matched by the job itself, not only its id.
             try:
