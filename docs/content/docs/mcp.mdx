@@ -1,7 +1,7 @@
 ---
 title: Job search MCP server
 icon: mcp
-description: The Ocean of Jobs MCP server lets AI assistants search job listings, read job descriptions, and look up companies directly from Ocean of Jobs.
+description: A free job search MCP server. Connect Claude, ChatGPT, Cursor or any MCP client to search open jobs read from employers' own hiring systems, and automate your job search with an AI agent. No API key.
 ---
 
 import { ClientIcon } from '@/components/client-icon';
@@ -133,6 +133,23 @@ If your client only supports locally running MCP servers, you can connect throug
   }
 }
 ```
+
+## Try these prompts
+
+**"Find senior backend jobs in Tel Aviv posted this week that are still open."**
+The agent calls `search_jobs` with `query` backend, `city` Tel Aviv, `seniority` senior and `max_age_days` 7, then reads the strongest few with `get_job` before ranking them. Search only returns open listings.
+
+**"Is Wix hiring data engineers right now?"**
+The agent calls `get_company` with wix.com for its open jobs and the newest listings, then `search_jobs` with `company` wix.com and `query` data engineer.
+
+**"Find remote staff DevOps jobs in the US and rank the best five for someone who knows Terraform and AWS."**
+The agent calls `search_jobs` with `query` devops, `country` US, `workplace` remote and `seniority` staff, and ranks the results on what each description asks for.
+
+**"How long has this job been listed, and is it a repost?"**
+The agent reads the job's `lifetime`. `reposted` is true when the employer re-dated a listing we had already seen. `reappeared_at` only means the listing was missing from our reads of the employer's board for at least two days.
+
+**"Save the best three and email me new jobs like these."**
+The agent calls `save_job` for each and `create_alert` with a filter built from your search. These are account tools, so your client asks you to sign in first.
 
 ## Available tools
 
@@ -323,3 +340,22 @@ A reappearance doesn't necessarily mean the employer reposted the job. A tempora
 You can also access Ocean of Jobs data directly through the public [REST API](/api). It returns JSON over HTTPS and requires no API key or account.
 
 Use the REST API when you need larger result sets or more direct control over your requests.
+
+## Automate a daily search
+
+Run Claude Code without a session, from cron or any scheduler. This runs at 8:00 every day and adds the results to a file:
+
+```bash
+0 8 * * * claude -p "Find senior backend jobs in Tel Aviv posted in the last day. List title, company, url and apply_url." --allowedTools "mcp__oceanofjobs__search_jobs,mcp__oceanofjobs__get_job" >> ~/jobs.md
+```
+
+Add the server with `claude mcp add --transport http --scope user oceanofjobs https://oceanofjobs.com/mcp` so cron can use it from your home folder.
+
+Without an agent, the REST API returns the same jobs as JSON:
+
+```bash
+curl -s "https://oceanofjobs.com/api/jobs?search=backend&city=Tel%20Aviv&seniority=senior&max_age_days=1&limit=100" \
+  | jq -r '.jobs[] | "\(.title) | \(.company_name // .company_domain) | \(.url)"'
+```
+
+In the REST API, `url` is the employer's page. To report only jobs you haven't seen, store each job's `id` between runs. New listings usually appear within about half an hour of the employer posting them, and within a few hours for companies that rarely post.
