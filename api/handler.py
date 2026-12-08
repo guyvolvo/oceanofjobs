@@ -118,16 +118,46 @@ GREENHOUSE_APPLY_URL_SQL = """CASE
     ELSE jobs.url END AS url"""
 
 
-def _reopened_select(conn) -> str:
-    """reopened_at once the loader has added it (load_to_sqlite._NEW_COLUMNS),
-    NULL until then. Code ships before the next apply migrates the file,
-    and NULL already means what the column says before it has seen a
-    listing come back."""
+def _job_column(conn, name: str) -> str:
+    """A loader-added jobs column (load_to_sqlite._NEW_COLUMNS), NULL until
+    it exists. Code ships before the next apply migrates the file."""
     try:
-        has = any(r[1] == "reopened_at" for r in conn.execute("PRAGMA table_info(jobs)"))
+        has = any(r[1] == name for r in conn.execute("PRAGMA table_info(jobs)"))
     except Exception:
         has = False
-    return "reopened_at" if has else "NULL AS reopened_at"
+    return name if has else f"NULL AS {name}"
+
+
+def _reopened_select(conn) -> str:
+    """reopened_at, and NULL already means what the column says before it
+    has seen a listing come back."""
+    return _job_column(conn, "reopened_at")
+
+
+def _repost_select(conn) -> str:
+    """Workday re-datings the loader counted (_WORKDAY_REPOST), and the
+    date the first one replaced."""
+    return f"{_job_column(conn, 'reposts')}, {_job_column(conn, 'first_posted_at')}"
+
+
+def _confirmed_open_select(conn) -> str:
+    """When a read of an open listing's board last succeeded. last_seen
+    stays put on a 304 and companies.last_checked does not. Not
+    board_observed.observed_at, which is stamped on failed reads too.
+    NULL when closed, when the last read failed (error set) or when the
+    company row is on another board. One primary-key lookup per row, like
+    logo_url."""
+    if not all(_has_company_column(conn, c) for c in ("ats", "error", "last_checked")):
+        return "NULL AS confirmed_open_at"
+    return ("(SELECT c.last_checked FROM companies c WHERE c.domain = jobs.company_domain AND c.ats = jobs.ats"
+            " AND COALESCE(c.error, '') = '' AND jobs.closed_at IS NULL) AS confirmed_open_at")
+
+
+def _board_error_select(conn) -> str:
+    """Why the last read of the company's board failed, for the job page."""
+    if not _has_company_column(conn, "error"):
+        return "NULL AS board_error"
+    return "(SELECT error FROM companies WHERE domain = jobs.company_domain) AS board_error"
 
 
 def _apply_url_select(conn) -> str:
@@ -279,7 +309,8 @@ def route_job_page(job_id: str):
                {category_sql(conn)} AS category, seniority, workplace_type,
                {_apply_url_select(conn)}, posted_at, description, first_seen, last_seen, closed_at,
                salary_text, salary_is_estimate, {salary_source_select(conn)}, {place_select},
-               {company_name_select}, {logo_select}, {"role_class" if has_role_class(conn) else "NULL AS role_class"}
+               {company_name_select}, {logo_select}, {"role_class" if has_role_class(conn) else "NULL AS role_class"},
+               {_confirmed_open_select(conn)}, {_board_error_select(conn)}
         FROM jobs WHERE id = ?
         """,
         (job_id,),
@@ -1639,7 +1670,8 @@ def _route_jobs(conn, params: dict) -> dict:
         SELECT id, company_domain, ats, title, location, department,
                {category_sql(conn)} AS category, seniority, workplace_type,
                {_apply_url_select(conn)},
-               posted_at, confidence, first_seen, last_seen, closed_at, {_reopened_select(conn)},
+               posted_at, confidence, first_seen, last_seen, {_confirmed_open_select(conn)}, closed_at,
+               {_reopened_select(conn)}, {_repost_select(conn)},
                skills, salary_text, salary_is_estimate, {salary_source_select(conn)},
                -- The company's own name as its ATS reports it.
                -- company_domain is often a hostname discovery guessed and
@@ -1753,7 +1785,8 @@ def route_job_detail(job_id: str) -> dict | None:
         SELECT id, company_domain, ats, external_id, title, location, department,
                {category_sql(conn)} AS category, seniority,
                workplace_type, {_apply_url_select(conn)},
-               posted_at, description, confidence, first_seen, last_seen, closed_at, {_reopened_select(conn)},
+               posted_at, description, confidence, first_seen, last_seen, {_confirmed_open_select(conn)}, closed_at,
+               {_reopened_select(conn)}, {_repost_select(conn)},
                {company_name_select},
                {logo_select}
         FROM jobs WHERE id = ?

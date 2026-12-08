@@ -81,14 +81,19 @@ const LIFETIME_NOTE =
   "first_seen is when Ocean of Jobs first found the listing on the employer's own applicant " +
   "tracking system. last_seen is the last time a read of that board returned the listing with " +
   "any change; a board that answers 'unchanged' was still checked, so the listing may have been " +
-  "confirmed more recently than last_seen says. closed_at is when a successful read of the board " +
+  "confirmed more recently than last_seen says. confirmed_open_at is the last time a read of the board " +
+  "succeeded, 'unchanged' answers included, while the listing was on it; null when closed, when the last " +
+  "read failed, or when unknown. closed_at is when a successful read of the board " +
   "no longer included it; null means it was still listed at the last successful read. " +
   "reappeared_at is when this same listing (the same ATS id) was last seen again after being " +
   "missing from our reads of the board for at least two days; null means no such absence was seen " +
   "(recorded since 2026-10-19). It says what was observed, not that the employer reposted it: our " +
-  "own failed reads can look the same, so do not call a listing reposted on this or on an old " +
-  "first_seen. A new posting for the same role is a new listing. posted_at is the employer's own date where " +
-  "the ATS gives one, and can be missing.";
+  "own failed reads can look the same. A new posting for the same role is a new listing. posted_at is the " +
+  "employer's own date where the ATS gives one, and can be missing. reposted is true when that date is more " +
+  "than 7 days after first_seen, which means the employer re-dated a listing we already had (never counted " +
+  "for Greenhouse). first_posted_at is the employer's earlier date, kept when a Workday listing was re-dated. " +
+  "Say a listing was reposted only when lifetime.reposted is true; never infer it from age or from " +
+  "reappeared_at alone.";
 
 const INSTRUCTIONS =
   "Ocean of Jobs lists open jobs read directly from each employer's own applicant tracking " +
@@ -122,11 +127,15 @@ const JOB_PROPS = {
       days_listed: { type: ["integer", "null"] },
       first_seen: { type: ["string", "null"] },
       last_seen: { type: ["string", "null"] },
+      confirmed_open_at: { type: ["string", "null"] },
       closed_at: { type: ["string", "null"] },
       reappeared_at: { type: ["string", "null"] },
       posted_at: { type: ["string", "null"] },
+      reposted: { type: "boolean" },
+      first_posted_at: { type: ["string", "null"] },
     },
-    required: ["summary", "status", "days_listed", "first_seen", "last_seen", "closed_at", "reappeared_at", "posted_at"],
+    required: ["summary", "status", "days_listed", "first_seen", "last_seen", "confirmed_open_at", "closed_at",
+      "reappeared_at", "posted_at", "reposted", "first_posted_at"],
   },
   url: { type: "string", description: "The listing's page on Ocean of Jobs. Show this first." },
   apply_url: { type: ["string", "null"], description: "The employer's own application page." },
@@ -230,8 +239,8 @@ const TOOLS = [
       "seniority, required skills and where the job can be done from before ranking them.\n" +
       "- Give the number of recommendations asked for when enough jobs fit, and say so when " +
       "fewer do.\n" +
-      "- Never call a listing reposted because of its age. Use lifetime.reappeared_at, and say " +
-      "when the tracked history is too short to tell.",
+      "- Say a listing was reposted only when lifetime.reposted is true. Never infer it from its age " +
+      "or from lifetime.reappeared_at alone.",
     inputSchema: {
       type: "object",
       properties: {
@@ -931,24 +940,45 @@ function day(ts) {
   return ts ? String(ts).slice(0, 10) : "an unknown date";
 }
 
+function minute(ts) {
+  const t = ts ? Date.parse(ts) : NaN;
+  return Number.isNaN(t) ? null : new Date(t).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+}
+
+// Same rule as the board's isReposted (apply/src/board/util.ts): the
+// employer's date more than 7 days after we first saw the listing.
+const REPOST_GAP_DAYS = 7;
+function reposted(job) {
+  // Greenhouse rows stored before 2026-10-12 carry the last-edit date as posted_at.
+  if (job.ats === "greenhouse" || !job.posted_at || !job.first_seen) return false;
+  return (Date.parse(job.posted_at) - Date.parse(job.first_seen)) / DAY_MS > REPOST_GAP_DAYS;
+}
+
 function lifetime(job, now = Date.now()) {
   const first = job.first_seen ? Date.parse(job.first_seen) : NaN;
   const end = job.closed_at ? Date.parse(job.closed_at) : now;
   const days = Number.isNaN(first) ? null : Math.max(0, Math.floor((end - first) / DAY_MS));
   const span = days === null ? "" : ` (${days} day${days === 1 ? "" : "s"} listed)`;
   const back = job.reopened_at ? ` Seen again on ${day(job.reopened_at)} after at least two days missing from the board.` : "";
+  const re = reposted(job);
+  const confirmed = job.closed_at ? null : minute(job.confirmed_open_at);
   const summary = (job.closed_at
     ? `Closed on ${day(job.closed_at)}, first seen ${day(job.first_seen)}${span}.`
-    : `Open: first seen ${day(job.first_seen)}${span}, last seen ${day(job.last_seen)}.`) + back;
+    : `Open: first seen ${day(job.first_seen)}${span}, ` +
+      (confirmed ? `still listed on the employer's board as of ${confirmed}.` : `last seen ${day(job.last_seen)}.`)) +
+    (re ? ` The employer re-dated it on ${day(job.posted_at)}.` : "") + back;
   return {
     summary,
     status: job.closed_at ? "closed" : "open",
     days_listed: days,
     first_seen: job.first_seen ?? null,
     last_seen: job.last_seen ?? null,
+    confirmed_open_at: confirmed ? job.confirmed_open_at : null,
     closed_at: job.closed_at ?? null,
     reappeared_at: job.reopened_at ?? null,
     posted_at: job.posted_at ?? null,
+    reposted: re,
+    first_posted_at: job.first_posted_at ?? null,
   };
 }
 

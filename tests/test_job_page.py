@@ -197,6 +197,16 @@ check("the hiring snapshot reads as sentences, escaped",
       "has 12 open jobs on Ocean of Jobs, 3 of them added in the last 7 days." in snap
       and "Most of its open jobs are in Tel Aviv and Haifa." in snap and "hiring most in R&amp;D." in snap and "2 of them are remote." in snap)
 
+# "checked N ago" is the board's last good read; last_seen sits still on a 304.
+quiet = job_page.render(job(last_seen=(NOW - timedelta(days=11)).isoformat(),
+                            confirmed_open_at=(NOW - timedelta(hours=2)).isoformat()), NOW)
+check("a 304-only board says checked 2 hours ago, not 11 days", "checked 2 hours ago" in quiet and "11 days" not in quiet)
+check("with no confirmed read, no check time is claimed", "checked " not in job_page.render(job(last_seen=NOW.isoformat()), NOW))
+failed = job_page.render(job(board_error="HTTP 503", confirmed_open_at=None), NOW)
+check("a failed read says so plainly", "We couldn't read Wix's job board on our last check." in failed and "checked " not in failed)
+check("a closed job keeps its closed notice, not the read failure",
+      "couldn't read" not in job_page.render(job(board_error="HTTP 503", closed_at=(NOW - timedelta(days=3)).isoformat()), NOW))
+
 # Meta description is bounded and readable.
 long = job_page.render(job(description="word " * 100), NOW)
 md = re.search(r'<meta name="description" content="([^"]*)"', long).group(1)

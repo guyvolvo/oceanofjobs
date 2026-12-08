@@ -492,6 +492,38 @@ test("a listing that came back says so, and only from reopened_at", async () => 
   assert.doesNotMatch(old.lifetime.summary, /Seen again/);
 });
 
+test("a quiet board's check time is the board's, and a failed read claims nothing", async () => {
+  route("/api/jobs?", 200, { jobs: [
+    job({ id: "q1", last_seen: "2026-10-07T09:13:07+00:00", first_seen: "2026-10-01T00:00:00+00:00",
+          confirmed_open_at: "2026-10-18T05:40:12+00:00" }),
+    job({ id: "f1", url: "https://x/f1", last_seen: "2026-10-07T09:13:07+00:00", confirmed_open_at: null }),
+  ], total: 2 });
+  const [quiet, failed] = (await call("search_jobs", { country: "IL" })).out.jobs;
+  assert.equal(quiet.lifetime.confirmed_open_at, "2026-10-18T05:40:12+00:00");
+  assert.equal(quiet.lifetime.last_seen, "2026-10-07T09:13:07+00:00", "last_seen is passed through unchanged");
+  assert.match(quiet.lifetime.summary, /still listed on the employer's board as of 2026-10-18 05:40 UTC\.$/);
+  assert.equal(failed.lifetime.confirmed_open_at, null);
+  assert.match(failed.lifetime.summary, /last seen 2026-10-07\.$/);
+  assert.doesNotMatch(failed.lifetime.summary, /still listed/);
+});
+
+test("reposted follows the board's rule: Workday re-dated counts, Greenhouse never does", async () => {
+  const dates = { first_seen: "2026-09-05T00:00:00+00:00", posted_at: "2026-10-17T00:00:00+00:00" };
+  route("/api/jobs?", 200, { jobs: [
+    job({ id: "w1", ats: "workday", url: "https://x/w1", ...dates, first_posted_at: "2026-09-01T00:00:00+00:00", reposts: 1 }),
+    job({ id: "g1", ats: "greenhouse", url: "https://x/g1", ...dates }),
+    job({ id: "n1", ats: "lever", url: "https://x/n1", first_seen: "2026-10-09T00:00:00+00:00", posted_at: "2026-10-15T00:00:00+00:00" }),
+  ], total: 3 });
+  const [wd, gh, near] = (await call("search_jobs", { country: "IL" })).out.jobs;
+  assert.equal(wd.lifetime.reposted, true);
+  assert.equal(wd.lifetime.first_posted_at, "2026-09-01T00:00:00+00:00");
+  assert.match(wd.lifetime.summary, /The employer re-dated it on 2026-10-17\.$/);
+  assert.equal(gh.lifetime.reposted, false, "Greenhouse dates are skipped, as isReposted does");
+  assert.doesNotMatch(gh.lifetime.summary, /re-dated/);
+  assert.equal(near.lifetime.reposted, false, "6 days is inside the 7-day gap");
+  assert.equal(near.lifetime.first_posted_at, null);
+});
+
 test("paging hints stop at the offset cap", async () => {
   route("/api/jobs?", 200, { jobs: Array.from({ length: 25 }, (_, i) => job({ id: "j" + i })), total: 900 });
   assert.match((await call("search_jobs", { country: "IL", limit: 25 })).out.more, /offset 25\./);
