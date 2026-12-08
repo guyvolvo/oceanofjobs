@@ -117,7 +117,7 @@ entries = {e.find("s:loc", ns).text: (e.find("s:lastmod", ns).text if e.find("s:
 check("the site pages, with the board and Explore dated to the snapshot and the rest undated",
       entries == {"https://oceanofjobs.com/": None, "https://oceanofjobs.com/board": "2026-09-18T12:00:00Z",
                   "https://oceanofjobs.com/stats": "2026-09-18T12:00:00Z", "https://oceanofjobs.com/companies": "2026-09-18T12:00:00Z",
-                  "https://oceanofjobs.com/docs": None, "https://oceanofjobs.com/docs/mcp": None, "https://oceanofjobs.com/docs/extension": None,
+                  "https://oceanofjobs.com/docs": None, "https://oceanofjobs.com/docs/mcp": None, "https://oceanofjobs.com/docs/mcp-job-search": None, "https://oceanofjobs.com/docs/extension": None,
                   "https://oceanofjobs.com/docs/api": None,
                   "https://oceanofjobs.com/contact": None, "https://oceanofjobs.com/privacy": None,
                   "https://oceanofjobs.com/pricing": None, "https://oceanofjobs.com/terms": None, "https://oceanofjobs.com/refunds": None, "https://oceanofjobs.com/login": None,

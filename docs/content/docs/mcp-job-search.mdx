@@ -1,0 +1,126 @@
+---
+title: Automate job search with an AI agent and MCP
+icon: robot
+description: Connect Claude, ChatGPT, Cursor or any MCP client to a free job search MCP server and search open jobs read from employers' own hiring systems. No API key.
+---
+
+Ocean of Jobs lists open jobs read directly from employers' applicant tracking systems, such as Greenhouse, Ashby, Lever, Workday and Comeet, and records each listing's lifetime: when it was first seen, when it closed and when it reappeared. It's strongest in Israeli tech, but most listings are elsewhere, mainly in the US.
+
+The MCP server lets an AI agent search those jobs, read full descriptions and look up companies. Searching needs no account and no API key.
+
+**Server URL:** https://oceanofjobs.com/mcp
+
+## Connect your client
+
+The server uses Streamable HTTP. Pick your client below. For Gemini CLI, Codex, Hermes Agent and Kimi Code, see the [MCP server reference](/mcp#connect-a-client).
+
+### Claude
+
+1. In Claude, open **Customize**, then **Connectors**.
+2. Select **Add**, then **Add custom connector**.
+3. Paste `https://oceanofjobs.com/mcp` and select **Continue**.
+
+Turn the connector on in a chat from the tools menu. Free plans can add one custom connector.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http --scope user oceanofjobs https://oceanofjobs.com/mcp
+```
+
+`--scope user` makes the server available in every folder. Run `/mcp` in a session to check that it's connected.
+
+### ChatGPT
+
+Turn on developer mode, then add a custom MCP server with the URL `https://oceanofjobs.com/mcp` and OAuth as the authentication. ChatGPT has moved these settings between versions, so follow [OpenAI's developer mode guide](https://developers.openai.com/api/docs/guides/developer-mode) for where they are now. Developer mode is available on some plans only.
+
+### Cursor
+
+Add this to `~/.cursor/mcp.json` for every project, or to `.cursor/mcp.json` in one project:
+
+```json
+{
+  "mcpServers": {
+    "oceanofjobs": {
+      "url": "https://oceanofjobs.com/mcp"
+    }
+  }
+}
+```
+
+### VS Code
+
+Run **Chat: Open Customizations** from the Command Palette, select **MCP Servers**, choose **HTTP (HTTP or Server-Sent Events)** and enter `https://oceanofjobs.com/mcp`. VS Code has changed where it stores MCP configuration, so check [VS Code's MCP docs](https://code.visualstudio.com/docs/copilot/customization/mcp-servers) if your version shows different menus.
+
+### Any other MCP client
+
+Use `https://oceanofjobs.com/mcp` as a Streamable HTTP server with no headers. Clients with a JSON configuration usually take:
+
+```json
+{
+  "mcpServers": {
+    "oceanofjobs": {
+      "type": "http",
+      "url": "https://oceanofjobs.com/mcp"
+    }
+  }
+}
+```
+
+The exact format differs between clients, so check your client's docs.
+
+## Try these prompts
+
+**"Find senior backend jobs in Tel Aviv posted this week that are still open."**
+The agent calls `search_jobs` with `query` set to backend, `city` Tel Aviv, `seniority` senior and `max_age_days` 7. Search only returns open listings. It then opens the strongest few with `get_job` and checks each description before ranking them.
+
+**"Is Wix hiring data engineers right now?"**
+The agent calls `get_company` with wix.com for the number of open jobs, how many are new this week and the newest listings. Then it calls `search_jobs` with `company` wix.com and `query` data engineer.
+
+**"Find remote staff DevOps jobs in the US and rank the best five for someone who knows Terraform and AWS."**
+The agent calls `search_jobs` with `query` devops, `country` US, `workplace` remote and `seniority` staff, reads the top candidates with `get_job`, and ranks them on what each description asks for.
+
+**"How long has this job been listed, and has it disappeared and come back?"**
+The agent reads the job's `lifetime`: `days_listed`, `first_seen`, `closed_at` and `reappeared_at`. A reappearance means the listing was missing from Ocean of Jobs' reads of the employer's board for at least two days, not necessarily that the employer reposted it.
+
+**"Save the best three and email me new jobs like these."**
+The agent calls `save_job` for each and `create_alert` with a filter built from your search. These are account tools, so your client asks you to sign in first.
+
+Each job comes with two links, its Ocean of Jobs page and the employer's application page. Search returns up to 25 jobs per call.
+
+## What needs sign-in
+
+`search_jobs`, `get_job` and `get_company` work without an account.
+
+Everything else works on your own Ocean of Jobs account: saved jobs, alerts, search preferences, best matches, the auto apply queue and history, plan and usage, and auto apply settings. The first time your agent uses one of these, Claude and ChatGPT ask you to sign in and choose what the agent can do. Other clients can send a [personal access token](/mcp#create-a-token) instead. The [MCP server reference](/mcp#available-tools) lists every tool and the permission it needs.
+
+## Automate it
+
+### A daily search with Claude Code
+
+Run Claude Code without a session, from cron or any scheduler. This runs at 8:00 every day and adds the results to a file:
+
+```bash
+0 8 * * * claude -p "Find senior backend jobs in Tel Aviv posted in the last day. List title, company, url and apply_url." --allowedTools "mcp__oceanofjobs__search_jobs,mcp__oceanofjobs__get_job" >> ~/jobs.md
+```
+
+`--allowedTools` lets the run call the two search tools without asking. Add the server with `--scope user` so cron can use it from your home folder. To run it in the cloud instead of on your machine, use a [Claude Code cloud scheduled task](https://code.claude.com/docs/en/routines) and add Ocean of Jobs as a connector on the task.
+
+### The REST API
+
+For scripts and agent frameworks, the [REST API](/api) returns the same jobs as JSON with no key and no account. This fetches senior backend jobs in Tel Aviv posted in the last day:
+
+```bash
+curl "https://oceanofjobs.com/api/jobs?search=backend&city=Tel%20Aviv&seniority=senior&max_age_days=1&limit=100"
+```
+
+To print one line per job with jq:
+
+```bash
+curl -s "https://oceanofjobs.com/api/jobs?search=backend&city=Tel%20Aviv&seniority=senior&max_age_days=1&limit=100" \
+  | jq -r '.jobs[] | "\(.title) | \(.company_name // .company_domain) | \(.url)"'
+```
+
+Other useful parameters are `country`, `company`, `workplace`, `skills` and `offset`. Closed jobs are left out unless you add `include_closed=1`. In the REST API, `url` is the employer's page. To report only jobs you haven't seen, store each job's `id` between runs.
+
+Listings are read from employers' boards several times an hour. Every parameter and field is in the [API reference](/api).
