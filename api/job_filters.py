@@ -192,9 +192,11 @@ def bool_param(params: dict, name: str) -> bool:
     return params.get(name, "").lower() in ("1", "true", "yes")
 
 
-def _add_in_filter(where: list, args: list, params: dict, param_name: str, column: str) -> None:
+def _add_in_filter(where: list, args: list, params: dict, param_name: str, column: str,
+                   or_null: bool = False) -> None:
     """?param=a,b,c -> `column IN (?,?,?)`. Shared by every multi-select
-    filter (ats, company, department, seniority, etc.).
+    filter (ats, company, department, seniority, etc.). or_null lets a row
+    with no value through as well.
     """
     raw = params.get(param_name)
     if not raw:
@@ -202,7 +204,8 @@ def _add_in_filter(where: list, args: list, params: dict, param_name: str, colum
     values = [v.strip() for v in raw.split(",") if v.strip()]
     if not values:
         return
-    where.append(f"{column} IN (%s)" % ",".join("?" * len(values)))
+    in_sql = f"{column} IN (%s)" % ",".join("?" * len(values))
+    where.append(f"({in_sql} OR {column} IS NULL)" if or_null else in_sql)
     args.extend(values)
 
 
@@ -816,6 +819,71 @@ def city_clauses(pairs: list) -> tuple:
     return " OR ".join(clauses), args
 
 
+# Israeli places that listings name in more than one way: a region
+# ("גוש דן", "Center", "שפלה") or a city in Hebrew and in English. A saved
+# alert for "גוש דן" used to match only listings whose city was that exact
+# text, and none of Ramat Gan's (2026-12-08). Only alerts widen by these
+# (include_unknown), so the board's facets keep their own counts.
+# Matched by LIKE, which ignores ASCII case.
+_IL_REGIONS = {
+    ("Gush Dan", "גוש דן"): ("Tel Aviv", "Ramat Gan", "Givatayim", "Bnei Brak", "Holon", "Bat Yam", "Petah Tikva",
+                            "Kiryat Ono", "Or Yehuda", "Yehud", "Herzliya", "Ramat Hasharon", "Airport City"),
+    ("Sharon", "שרון", "השרון"): ("Herzliya", "Raanana", "Kfar Saba", "Hod Hasharon", "Netanya", "Ramat Hasharon",
+                                 "Even Yehuda", "Kibbutz Shefayim"),
+    ("Shfela", "שפלה", "השפלה"): ("Rehovot", "Rishon LeZion", "Ness Ziona", "Yavne", "Gedera", "Modiin", "Lod", "Ramla",
+                                 "Be'er Ya'akov", "Shoham"),
+    ("North", "צפון", "Northern District"): ("Haifa", "Yokneam", "Migdal Haemek", "Caesarea", "Karmiel",
+                                            "Kiryat Bialik", "Afula", "Nazareth", "Tel Hai", "Hadera"),
+    ("South", "דרום", "Southern District"): ("Beer Sheva", "Ashkelon", "Kiryat Gat", "Dimona", "Eilat", "Sderot",
+                                            "Netivot", "Sdom"),
+}
+# The Center is the three regions around Tel Aviv together.
+_IL_REGIONS[("Center", "מרכז", "Central District", "Center District", "Hamerkaz", "המרכז והשפלה")] = tuple(
+    c for names, cities in _IL_REGIONS.items() if names[0] in ("Gush Dan", "Sharon", "Shfela") for c in cities)
+_IL_CITY_NAMES = (
+    ("Tel Aviv", 'ת"א', "תל אביב", "תל אביב-יפו", "יפו", "Tel Aviv-Yafo", "TLV Office"),
+    ("Ramat Gan", "רמת גן"), ("Givatayim", "גבעתיים"), ("Bnei Brak", "בני ברק"), ("Holon", "חולון"),
+    ("Bat Yam", "בת ים"), ("Petah Tikva", "פתח תקווה", "Petach Tikva"), ("Kiryat Ono", "קרית אונו"),
+    ("Or Yehuda", "אור יהודה"), ("Yehud", "יהוד"), ("Herzliya", "הרצליה"), ("Ramat Hasharon", "רמת השרון"),
+    ("Airport City", 'נתב"ג'), ("Raanana", "רעננה", "Ra'anana"), ("Kfar Saba", "כפר סבא"),
+    ("Hod Hasharon", "הוד השרון"), ("Netanya", "נתניה"), ("Rehovot", "רחובות"),
+    ("Rishon LeZion", "ראשון לציון"), ("Ness Ziona", "נס ציונה"), ("Yavne", "יבנה"), ("Modiin", "מודיעין", "Modi'in"),
+    ("Lod", "לוד"), ("Ramla", "רמלה"), ("Be'er Ya'akov", "באר יעקב", "Beer Yaakov"), ("Shoham", "שוהם"),
+    ("Haifa", "חיפה"), ("Yokneam", "יקנעם"), ("Afula", "עפולה"), ("Hadera", "חדרה"), ("Beer Sheva", "באר שבע"),
+    ("Ashkelon", "אשקלון"), ("Kiryat Gat", "קרית גת"), ("Dimona", "דימונה"), ("Eilat", "אילת"), ("Sderot", "שדרות"),
+    ("Netivot", "נתיבות"), ("Jerusalem", "ירושלים"), ("Ashdod", "אשדוד"), ("Beit Shemesh", "בית שמש"),
+)
+
+
+def _il_place_index() -> dict[str, set[str]]:
+    """Each known name, folded, to every name an alert for it should
+    also match: a city's other spellings and the regions around it; a
+    region's other names, its cities and theirs."""
+    spellings = {n.casefold(): set(group) for group in _IL_CITY_NAMES for n in group}
+    out: dict[str, set[str]] = {}
+    for key, group in spellings.items():
+        out[key] = set(group)
+    for names, cities in _IL_REGIONS.items():
+        members = {s for c in cities for s in spellings.get(c.casefold(), {c})}
+        for n in names:
+            out.setdefault(n.casefold(), set()).update(names, members)
+        for m in members:
+            out.setdefault(m.casefold(), set()).update(names)
+    return out
+
+
+_IL_PLACES = _il_place_index()
+
+
+def widen_city_pairs(pairs: list) -> list[tuple]:
+    """pairs plus every other name the same Israeli place goes by."""
+    out = list(pairs)
+    for code, name in pairs:
+        if code in (None, "IL"):
+            out += [(code, n) for n in sorted(_IL_PLACES.get(name.casefold(), ())) if (code, n) not in out]
+    return out
+
+
 def wanted_cities(params: dict) -> list[str]:
     """The city names alone, for callers that only need to know which."""
     out: list[str] = []
@@ -949,9 +1017,14 @@ def build_jobs_where(params: dict, has_fts=False,
     # title), not the raw column -- _add_in_filter just interpolates
     # whatever column expression it's given.
     _add_in_filter(where, args, params, "department", caps.category_col or "category_of(department, title)")
-    _add_in_filter(where, args, params, "seniority", "seniority")
+    # include_unknown is set by alerts.py alone: an alert would rather
+    # mail a listing that never said its level or workplace than miss it.
+    # 80% of open Israeli listings say neither (2026-12-08), so ticking
+    # all three workplaces used to hide most of the country.
+    unknown = bool_param(params, "include_unknown")
+    _add_in_filter(where, args, params, "seniority", "seniority", or_null=unknown)
     _add_in_filter(where, args, params, "location", "location")
-    _add_in_filter(where, args, params, "workplace", "workplace_type")
+    _add_in_filter(where, args, params, "workplace", "workplace_type", or_null=unknown)
     # roles=tech: only listings the classifier (api/role_class.py) judged
     # technical work. Anything else, or nothing, is every role. The
     # handler drops the parameter when the snapshot predates the column.
@@ -1041,7 +1114,17 @@ def build_jobs_where(params: dict, has_fts=False,
         # country would not answer it. A city written with its own
         # country, "AR:Buenos Aires", is ANDed with that country inside
         # its clause, so two such cities in two countries still OR.
+        if unknown:
+            wanted_city_names = widen_city_pairs(wanted_city_names)
         clauses, city_args = city_clauses(wanted_city_names)
+        if unknown:
+            # A listing in the right country that names no city might be
+            # in the one asked for (a fifth of Israel's, 2026-12-08).
+            if wanted_countries:
+                clauses += " OR COALESCE(city, '') = ''"
+            for code in sorted({c for c, _ in wanted_city_names if c}):
+                clauses += " OR ((',' || COALESCE(country, '') || ',') LIKE ? AND COALESCE(city, '') = '')"
+                city_args.append(f"%,{code},%")
         where.append(f"({clauses})")
         args.extend(city_args)
 

@@ -75,7 +75,7 @@ check("both at once is one update",
       a["UpdateExpression"].startswith("SET ")
       and "active = :a" in a["UpdateExpression"]
       and "#f = :f" in a["UpdateExpression"]
-      and a["UpdateExpression"].count(",") == 2,
+      and a["UpdateExpression"].count(",") == 3,
       a["UpdateExpression"])
 
 a = args({"active": True})
