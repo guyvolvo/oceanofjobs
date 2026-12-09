@@ -4782,5 +4782,13 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-08"
+ },
+ {
+  "domain": "accnewzealand.com",
+  "token": "fa-ernw-saasfaprod1.fa.ocs.oraclecloud.com:CX_2001",
+  "jobs_seen": 1,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-09"
  }
 ]
