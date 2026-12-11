@@ -73,7 +73,8 @@ def evaluate_alerts(jobs_db_path: Path) -> dict:
         try:
             prof = profiles.get(alert["user_id"]) or {}
             cadence = prof.get("cadence") or "instant"
-            matches = [m for m in _find_new_matches(conn, alert) if is_fresh(m, now)]
+            found = _find_new_matches(conn, alert)
+            matches = [m for m in found if is_fresh(m, now)]
             # Before the first digest, the alert's own creation is the
             # last moment, so a daily alert made at ten waits for
             # tomorrow's nine rather than sending in the first pass.
@@ -84,7 +85,8 @@ def evaluate_alerts(jobs_db_path: Path) -> dict:
                 # digest when it is due, with whatever arrives meanwhile.
                 held += 1
                 continue
-            update = "SET last_notified_at = :t"
+            update = "SET last_notified_at = :t, sent_ids = :s, covered_from = :c"
+            sent_ids, covered = _remember(alert, found, matches, now)
             if matches:
                 try:
                     _send_digest(alert, matches)
@@ -96,7 +98,8 @@ def evaluate_alerts(jobs_db_path: Path) -> dict:
                     errors.append(f"{alert['user_id']}/{alert['alert_id']}: {e}")
                 update += ", last_digest_at = :t"
             mark = dict(Key={"user_id": alert["user_id"], "alert_id": alert["alert_id"]},
-                        UpdateExpression=update, ExpressionAttributeValues={":t": now.isoformat()})
+                        UpdateExpression=update,
+                        ExpressionAttributeValues={":t": now.isoformat(), ":s": sent_ids, ":c": covered})
             try:
                 table.update_item(**mark)
             except Exception:
@@ -206,7 +209,7 @@ def _recently_matching_domains(conn: sqlite3.Connection, alerts: list[dict]) -> 
     since = (datetime.now(timezone.utc) - timedelta(days=WATCH_LOOKBACK_DAYS)).isoformat()
     for alert in alerts:
         try:
-            where_sql, args = build_jobs_where(dict(alert.get("filter") or {}),
+            where_sql, args = build_jobs_where(alert_params(alert),
                                                has_fts_index(conn), has_places(conn))
             rows = conn.execute(
                 f"SELECT DISTINCT company_domain FROM jobs WHERE {where_sql} AND first_seen > ? "
@@ -256,16 +259,68 @@ def _scan_active_alerts(table) -> list[dict]:
     return items
 
 
-def _find_new_matches(conn: sqlite3.Connection, alert: dict) -> list[dict]:
-    filter_params = dict(alert.get("filter") or {})
-    where_sql, args = build_jobs_where(filter_params, has_fts_index(conn), has_places(conn))
+def alert_params(alert: dict) -> dict:
+    """The alert's filter as build_jobs_where reads it, widened the way
+    only alerts are: a listing that never said its workplace or city
+    still matches, and an Israeli city or region matches its other
+    names (job_filters.widen_city_pairs)."""
+    return {**(alert.get("filter") or {}), "include_unknown": "1"}
+
+
+# How far behind its watermark an alert looks again. A listing can come
+# to match after it was first seen: a later poll fixes Workday's
+# "3 Locations" to a real city, or the nightly backfill
+# (box/describe_backfill.py) indexes the description that holds the
+# keyword. Two days covers the backfill's nightly run.
+LOOKBACK = timedelta(days=2)
+# Sent ids kept per alert to stop the look-back sending a job twice. Past
+# this many, covered_from moves up instead, which keeps the item small.
+SENT_KEEP = 500
+
+
+def _since(alert: dict) -> str:
+    """Where this pass starts: LOOKBACK behind the watermark, but never
+    before the alert existed, before its filter last changed, or before
+    covered_from (everything older was dealt with)."""
     # Always present: route_create_alert (api/handler.py) sets this to
     # created_at at creation time specifically so a brand-new alert's
     # first evaluation only picks up genuinely new postings, not every
     # already-open job that happened to match on day one.
-    watermark = alert["last_notified_at"]
+    watermark = _parse(alert["last_notified_at"])
+    if "sent_ids" not in alert:
+        # Saved before the look-back existed: nothing says what its
+        # earlier digests held, so looking back would send them again.
+        return watermark.isoformat()
+    floors = [watermark - LOOKBACK, _parse(alert.get("created_at")), _parse(alert.get("covered_from"))]
+    return min(watermark, max(f for f in floors if f)).isoformat()
+
+
+def _remember(alert: dict, found: list[dict], sent: list[dict], now: datetime) -> tuple[dict, str]:
+    """(sent_ids, covered_from) to store after this pass. A full fetch
+    (MAX_MATCHES) means the reader got the newest and was pointed at the
+    board for the rest, so everything up to now counts as covered."""
+    covered = alert.get("covered_from") or ""
+    if "sent_ids" not in alert:
+        # First pass with a sent list: what came before it went out
+        # under the old watermark, so the look-back starts there.
+        covered = max(covered, alert.get("last_notified_at") or "")
+    if len(found) >= MAX_MATCHES:
+        return {}, now.isoformat()
+    floor = (now - LOOKBACK).isoformat()
+    ids = {k: v for k, v in (alert.get("sent_ids") or {}).items() if v > floor}
+    ids.update({m["id"]: m.get("first_seen") or now.isoformat() for m in sent})
+    if len(ids) > SENT_KEEP:
+        keep = sorted(ids.items(), key=lambda kv: kv[1])[-SENT_KEEP:]
+        ids, covered = dict(keep), max(covered, keep[0][1])
+    return ids, covered
+
+
+def _find_new_matches(conn: sqlite3.Connection, alert: dict) -> list[dict]:
+    """Matches first seen since _since() that this alert has not sent."""
+    where_sql, args = build_jobs_where(alert_params(alert), has_fts_index(conn), has_places(conn))
     where_sql += " AND first_seen > ?"
-    args = [*args, watermark]
+    args = [*args, _since(alert)]
+    sent = alert.get("sent_ids") or {}
 
     # The digest shows more than a title and a domain now: the company's
     # own name, when it closed or opened, level, workplace and pay. Each
@@ -290,10 +345,10 @@ def _find_new_matches(conn: sqlite3.Connection, alert: dict) -> list[dict]:
     rows = conn.execute(
         f"SELECT id, title, company_domain, {name_sql}, {logo_sql}, {place_sql}, location, url, posted_at, first_seen, "
         f"seniority, workplace_type, salary_text, salary_is_estimate, {salary_source_select(conn)} FROM jobs "
-        f"WHERE {where_sql} ORDER BY first_seen DESC LIMIT {MAX_MATCHES}",
+        f"WHERE {where_sql} ORDER BY first_seen DESC LIMIT {MAX_MATCHES + len(sent)}",
         args,
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [dict(r) for r in rows if r["id"] not in sent][:MAX_MATCHES]
 
 
 def _send_digest(alert: dict, matches: list[dict]) -> None:
@@ -487,8 +542,10 @@ def count_text(n: int) -> str:
     """"12", or "50+" when the fetch stopped at MAX_MATCHES."""
     return f"{n}+" if n >= MAX_MATCHES else str(n)
 # A listing first posted longer ago than this stays out of the mail,
-# however recently the board happened to pick it up.
-MAX_AGE_DAYS = 30
+# however recently the board happened to pick it up. 60, up from 30
+# (2026-12-08): 30 kept about 5% of each week's new listings out, mostly
+# at companies just added, whose openings are new to the reader.
+MAX_AGE_DAYS = 60
 
 
 # Data cleanup, each a small function with a test in

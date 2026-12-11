@@ -195,15 +195,32 @@ export async function toggleQueue(id: string) {
 
 const RETRY_WAITS = [600, 1500, 3500];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// The caller's abort (a newer request) or the deadline, whichever comes first.
+function withDeadline(signal: AbortSignal | undefined, deadline: AbortSignal): AbortSignal {
+  if (!signal) return deadline;
+  if ("any" in AbortSignal) return AbortSignal.any([signal, deadline]);
+  // Safari before 17.4 has no AbortSignal.any.
+  const both = new AbortController();
+  for (const s of [signal, deadline]) {
+    if (s.aborted) both.abort(s.reason);
+    else s.addEventListener("abort", () => both.abort(s.reason), { once: true });
+  }
+  return both.signal;
+}
 export async function getJSON<T = any>(path: string, signal?: AbortSignal): Promise<T> {
   // A retried /facets or /stats is more load on the box at its slowest; they wait for the next ask.
   const retries = /^\/(facets|stats)(\?|$)/.test(path) ? 0 : RETRY_WAITS.length;
   for (let attempt = 0; ; attempt++) {
     let res: Response;
+    // A box that takes the request and stalls would hold the board on its skeleton for minutes.
+    const deadline = AbortSignal.timeout(20000);
     try {
-      res = await fetch(`${API_BASE}${path}`, signal ? { signal } : undefined);
+      res = await fetch(`${API_BASE}${path}`, { signal: withDeadline(signal, deadline) });
     } catch (err) {
-      if ((err as Error).name === "AbortError" || attempt >= retries) throw err;
+      if (signal?.aborted) throw err;
+      // Not an AbortError, so callers show their error state. A retry would only stall again.
+      if (deadline.aborted) throw new Error("Timed out");
+      if (attempt >= retries) throw err;
       await wait(RETRY_WAITS[attempt]);
       continue;
     }
@@ -404,7 +421,7 @@ const bootstrapFetches = new Map<string, Promise<any>>();
 function getBootstrap(params: string): Promise<{ params: string; jobs: JobsResponse } | null> {
   const url = BOOTSTRAP_FILES[params];
   if (!url) return Promise.resolve(null);
-  if (!bootstrapFetches.has(url)) bootstrapFetches.set(url, fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  if (!bootstrapFetches.has(url)) bootstrapFetches.set(url, fetch(url, { signal: AbortSignal.timeout(20000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
   return bootstrapFetches.get(url)!;
 }
 
@@ -1151,7 +1168,7 @@ async function countSavedSearches() {
     p.set("max_age_days", String(Math.max(1, Math.ceil((Date.now() - Date.parse(s.seen_at || "0")) / 864e5))));
     p.set("limit", "1");
     try {
-      const r = await fetch(`${API_BASE}/jobs?${p}`);
+      const r = await fetch(`${API_BASE}/jobs?${p}`, { signal: AbortSignal.timeout(20000) });
       if (r.ok) s.fresh = (await r.json()).total ?? null;
     } catch { /* the row keeps its last count */ }
   }));
@@ -1171,7 +1188,7 @@ function normalizeLocationFacets(rows: unknown): Country[] {
 
 async function getStaticFacets(confidence: string) {
   try {
-    const r = await fetch("/facets.json", { cache: "no-store" });
+    const r = await fetch("/facets.json", { cache: "no-store", signal: AbortSignal.timeout(20000) });
     if (r.ok) {
       const byConfidence = await r.json();
       if (byConfidence && byConfidence[confidence]) return byConfidence[confidence];
@@ -1181,7 +1198,7 @@ async function getStaticFacets(confidence: string) {
 }
 async function getStaticOrApi<T>(staticPath: string, apiPath: string): Promise<T> {
   try {
-    const r = await fetch(staticPath, { cache: "no-store" });
+    const r = await fetch(staticPath, { cache: "no-store", signal: AbortSignal.timeout(20000) });
     if (r.ok) return await r.json();
   } catch { /* falls through to the API */ }
   return getJSON(apiPath);
@@ -1319,14 +1336,14 @@ async function maybeAskCountry() {
   if (F.country.length) return;
   let country: string | null = null;
   try {
-    const geo = await fetch("/api/geo").then((r) => (r.ok ? r.json() : null));
+    const geo = await fetch("/api/geo", { signal: AbortSignal.timeout(20000) }).then((r) => (r.ok ? r.json() : null));
     country = geo && geo.country;
   } catch { return; }
   if (!country) return;
   let where = countryLabel(country);
   if (where === country) {
     try {
-      const r = await fetch("/facets.json", { cache: "no-store" });
+      const r = await fetch("/facets.json", { cache: "no-store", signal: AbortSignal.timeout(20000) });
       if (r.ok) {
         const byConfidence = await r.json();
         const facets = byConfidence && (byConfidence[F.confidence || "verified"] || byConfidence.verified);

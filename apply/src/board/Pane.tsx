@@ -90,7 +90,8 @@ function Body({ job, d, actionsRef }: { job: Job; d: NonNullable<typeof U.detail
         <CopyButton text={jobPermalink(job.id)} />
       </div>
       <div className="grid grid-cols-2 overflow-hidden rounded-sm border border-b-0 max-[800px]:gap-x-5 max-[800px]:rounded-none max-[800px]:border-x-0">
-        <Fact label="Monthly salary"><Salary job={job} /></Fact>
+        {/* Our estimates are monthly; an employer's figure is in their own terms ($100K - $180K is a year). */}
+        <Fact label={job.salary_text && salarySource(job).estimate ? "Monthly salary" : "Salary"}><Salary job={job} /></Fact>
         <Fact label="Posted">{age === null ? "Unreported" : isReposted(job) ? `Reposted ${fmtAgeAgo(age)} · first seen ${fmtAgeAgo(ageDays(job.first_seen))}` : fmtAgeAgo(age)}</Fact>
         {applied ? <Fact label="Applied"><span className="font-semibold text-[var(--ooj-green-text)]">Applied {fmtAgeAgo((Date.now() - new Date(applied).getTime()) / 86400000)}</span></Fact> : null}
         <Fact label="Department">{job.department || "-"}</Fact>

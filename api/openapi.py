@@ -96,8 +96,11 @@ FILTER_PARAMS = [
        schema={"type": "string", "enum": ["verified", "best_effort", "all"], "default": "verified"}),
     _q("include_closed", "Set to 1 to include roles closed within the last 30 days."),
     _q("include_outdated", "Set to 1 to include open postings older than 1 year (hidden by default)."),
-    _q("min_age_days", "Only listings at least this many days old.", schema={"type": "integer", "minimum": 0}),
-    _q("max_age_days", "Only listings posted within this many days.", schema={"type": "integer", "minimum": 0}),
+    _q("min_age_days", "Only listings that first appeared at least this many days ago.",
+       schema={"type": "integer", "minimum": 0}),
+    _q("max_age_days", "Only listings that first appeared within this many days. Age counts from the "
+                        "employer's original date or our first sighting, whichever is earlier, so a "
+                        "re-dated listing keeps its age. Past 7 days only the employer's date is checked.", schema={"type": "integer", "minimum": 0}),
     _q("salary_min", "Lowest monthly gross salary in shekels. Keeps listings with no shekel figure "
                      "unless salary_known=1.", schema={"type": "integer", "minimum": 0}),
     _q("salary_max", "Highest monthly gross salary in shekels. Same rule as salary_min.",

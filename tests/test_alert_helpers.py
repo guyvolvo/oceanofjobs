@@ -55,12 +55,12 @@ check("a name passes through", alerts.country_name("Israel") == "Israel")
 check("an unknown code is upper-cased and kept", alerts.country_name("zz") == "ZZ")
 check("empty stays empty", alerts.country_name("") == "")
 
-# The 30-day window, on the posted date.
-recent = {"posted_at": (NOW - timedelta(days=29)).isoformat(), "first_seen": NOW.isoformat()}
-old = {"posted_at": (NOW - timedelta(days=31)).isoformat(), "first_seen": NOW.isoformat()}
-undated = {"posted_at": None, "first_seen": (NOW - timedelta(days=40)).isoformat()}
-check("29 days old is in", alerts.is_fresh(recent, NOW))
-check("31 days old is out even though it was scraped today", not alerts.is_fresh(old, NOW))
+# The 60-day window, on the posted date.
+recent = {"posted_at": (NOW - timedelta(days=59)).isoformat(), "first_seen": NOW.isoformat()}
+old = {"posted_at": (NOW - timedelta(days=61)).isoformat(), "first_seen": NOW.isoformat()}
+undated = {"posted_at": None, "first_seen": (NOW - timedelta(days=70)).isoformat()}
+check("59 days old is in", alerts.is_fresh(recent, NOW))
+check("61 days old is out even though it was scraped today", not alerts.is_fresh(old, NOW))
 check("with no posted date, first seen stands in", not alerts.is_fresh(undated, NOW))
 check("no date at all is let through", alerts.is_fresh({}, NOW))
 

@@ -97,10 +97,12 @@ const RETRY_WAITS = [600, 1500, 3500];
 export async function pub<T = unknown>(path: string): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     let res: Response;
+    const deadline = AbortSignal.timeout(20000);
     try {
-      res = await fetch(`/api${path}`);
+      res = await fetch(`/api${path}`, { signal: deadline });
     } catch (err) {
-      if (attempt >= RETRY_WAITS.length) throw err;
+      // A box that took the request and stalled would only stall again.
+      if (deadline.aborted || attempt >= RETRY_WAITS.length) throw err;
       await new Promise((r) => setTimeout(r, RETRY_WAITS[attempt]));
       continue;
     }

@@ -266,3 +266,24 @@ resource "aws_cloudwatch_metric_alarm" "box_disk_full" {
   alarm_actions       = local.alarm_actions
   ok_actions          = local.alarm_actions
 }
+
+# Alert digests stopped. The applier evaluates alerts every 10 minutes,
+# deferring up to 30 behind a backlog, and an evaluation that fails only
+# prints to the journal, so a broken evaluator looks like a quiet day.
+# AlertsOkAgeMinutes is the time since one last ran without failing
+# (box/metrics.py). It also climbs when no fragments arrive at all.
+resource "aws_cloudwatch_metric_alarm" "alerts_not_running" {
+  alarm_name          = "${var.project_name}-alerts-not-running"
+  alarm_description   = "Job alert digests have not been evaluated successfully for 90 minutes. Look for 'alert evaluation' in the applier's journal on the box (box/shadow_apply.py)."
+  namespace           = "OceanOfJobs"
+  metric_name         = "AlertsOkAgeMinutes"
+  statistic           = "Minimum"
+  period              = 900
+  evaluation_periods  = 2
+  datapoints_to_alarm = 2
+  threshold           = 90
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+  ok_actions          = local.alarm_actions
+}

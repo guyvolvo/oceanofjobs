@@ -250,7 +250,7 @@ const TOOLS = [
         country: { type: "string", description: "Two-letter country code, e.g. IL or US." },
         seniority: { type: "string", enum: ["intern", "junior", "mid", "senior", "staff", "principal", "lead", "manager", "director", "exec"] },
         workplace: { type: "string", enum: ["remote", "hybrid", "onsite"], description: "Only matches listings whose employer states a work type. Most Israeli listings don't, so also try the word in query." },
-        max_age_days: { type: "integer", minimum: 0, description: "Only jobs posted within this many days." },
+        max_age_days: { type: "integer", minimum: 0, description: "Only jobs that first appeared within this many days, counted from the employer's original date or first_seen, whichever is earlier. A re-dated listing keeps its age. Past 7 days only the employer's date is checked." },
         salary_min: { type: "integer", minimum: 0, description: "Lowest monthly gross salary in shekels. Only Israeli listings have a shekel figure, so outside Israel this finds almost nothing. Most figures are our estimates, marked (estimate). Listings with no figure are left out." },
         salary_disclosed: { type: "boolean", description: "Only listings whose employer stated the salary, in any currency." },
         limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: 10 },

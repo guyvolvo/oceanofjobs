@@ -17,6 +17,7 @@ quiet for three hours is not a quiet market, it is a stalled scraper.
 
 import shutil
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -84,6 +85,11 @@ def publish(db: Path, bucket: str, cw=None, s3=None, now: datetime | None = None
         data.append({"MetricName": "PendingFragments", "Value": pending, "Unit": "Count"})
     disk = shutil.disk_usage(db.parent)
     data.append({"MetricName": "DiskUsedPercent", "Value": round(100 * disk.used / disk.total, 1), "Unit": "Percent"})
+    ok = db.with_name("alerts-ok-at")
+    if ok.exists():
+        # Minutes since alerts last ran without failing (box/shadow_apply.py).
+        data.append({"MetricName": "AlertsOkAgeMinutes", "Unit": "None",
+                     "Value": round((time.time() - ok.stat().st_mtime) / 60, 1)})
     not_polled = None
     if bucket:
         try:

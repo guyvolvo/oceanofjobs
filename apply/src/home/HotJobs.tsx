@@ -50,7 +50,7 @@ export function HotJobs() {
 
   useEffect(() => {
     let gone = false;
-    fetch("/hot.json", { cache: "no-cache" })
+    fetch("/hot.json", { cache: "no-cache", signal: AbortSignal.timeout(20000) })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { jobs?: Hot[] } | null) => {
         if (gone) return;

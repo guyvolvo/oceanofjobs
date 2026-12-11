@@ -71,7 +71,7 @@ export function ContactForm() {
     if (Object.keys(bad).length) return;
     setBusy(true);
     try {
-      const r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" },
+      const r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(20000),
         // The topic also rides as the message's first line: the API ignores
         // the field, so the line is what carries it into the inbox.
         body: JSON.stringify({ name: name.trim(), email: email.trim(), topic, message: `Topic: ${topic}\n\n${message.trim()}`, website }) });
