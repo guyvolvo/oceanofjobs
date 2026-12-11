@@ -319,6 +319,7 @@ async function startEmailSignIn(email) {
   // SignUp API, see github_auth_handler.py's module docstring.
   const res = await fetch(`${AUTH_API_BASE}/auth/email/start`, {
     method: "POST",
+    signal: abortAfter(20000),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email }),
   });
@@ -352,6 +353,7 @@ async function exchangeGoogleCode(code) {
   sessionStorage.removeItem(PKCE_VERIFIER_KEY);
   const res = await fetch(`https://${COGNITO_DOMAIN}/oauth2/token`, {
     method: "POST",
+    signal: abortAfter(20000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: authQs({
       grant_type: "authorization_code",
