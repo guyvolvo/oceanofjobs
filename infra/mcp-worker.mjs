@@ -248,7 +248,7 @@ const TOOLS = [
         country: { type: "string", description: "Two-letter country code, e.g. IL or US." },
         seniority: { type: "string", enum: ["intern", "junior", "mid", "senior", "staff", "principal", "lead", "manager", "director", "exec"] },
         workplace: { type: "string", enum: ["remote", "hybrid", "onsite"] },
-        max_age_days: { type: "integer", minimum: 0, description: "Only jobs posted within this many days." },
+        max_age_days: { type: "integer", minimum: 0, description: "Only jobs that first appeared within this many days, counted from the employer's original date or first_seen, whichever is earlier. A re-dated listing keeps its age. Past 7 days only the employer's date is checked." },
         salary_min: { type: "integer", minimum: 0, description: "Lowest monthly gross salary in shekels." },
         limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: 10 },
         offset: { type: "integer", minimum: 0, maximum: MAX_OFFSET, default: 0 },
