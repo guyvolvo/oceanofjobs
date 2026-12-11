@@ -168,9 +168,10 @@ At least one of `query`, `company`, `city`, or `country` is required. Results ar
 | `city` | string | City name, such as `Tel Aviv`. |
 | `country` | string | Two-letter country code, such as `IL` or `US`. |
 | `seniority` | string | `intern`, `junior`, `mid`, `senior`, `staff`, `principal`, `lead`, `manager`, `director`, or `exec`. |
-| `workplace` | string | `remote`, `hybrid`, or `onsite`. |
+| `workplace` | string | `remote`, `hybrid`, or `onsite`. Only matches listings whose employer states a work type. Most Israeli listings don't, so also try the word in `query`. |
 | `max_age_days` | integer | Only return jobs posted within the specified number of days. |
-| `salary_min` | integer | Minimum monthly gross salary in shekels. Jobs with no shekel salary are still returned. |
+| `salary_min` | integer | Minimum monthly gross salary in shekels. Only Israeli listings have a shekel figure, so outside Israel this finds almost nothing. Most figures are our estimates, marked `(estimate)`. Listings with no figure are left out. |
+| `salary_disclosed` | boolean | Only listings whose employer stated the salary, in any currency. |
 | `limit` | integer | Results per call, from 1 to 25. Defaults to 10. |
 | `offset` | integer | Pagination offset, from 0 to 200. Defaults to 0. |
 
@@ -234,7 +235,7 @@ An alert is a saved search: Ocean of Jobs emails you new jobs that match it. "Em
 | Tool | What it does |
 |---|---|
 | `list_alerts` | Lists your alerts, each with its filter and whether it's on. |
-| `create_alert` | Creates an alert from a filter: `search`, `department`, `seniority`, `workplace`, `company`, `country`, `city`, `skills` or `salary_min`. |
+| `create_alert` | Creates an alert from a filter: `search`, `department`, `seniority`, `workplace`, `company`, `country`, `city`, `skills`, `salary_min` or `salary_disclosed`. A filter with `salary_min` skips listings with no shekel figure, as on the board. |
 | `update_alert` | Pauses or resumes an alert, or replaces its filter. A new filter only emails jobs posted from then on. |
 | `delete_alert` | Deletes an alert. |
 
@@ -242,7 +243,7 @@ The email goes to the address your account had when you made the token. A token 
 
 ## Search preferences
 
-Your preferences are your skills, the seniority, workplace and places you want, and when alert emails go out. Best matches on the board and your account overview use them.
+Your preferences are your skills, the seniority, workplace and places you want, and when alert emails go out. The best matches on your account overview use only your skills, and your country when exactly one is set.
 
 | Tool | What it does |
 |---|---|
