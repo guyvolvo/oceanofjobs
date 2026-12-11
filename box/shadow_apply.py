@@ -111,6 +111,9 @@ ALERTS_EVERY_S = 10 * 60
 # half the time it held the disk.
 ALERTS_DEFER_MAX_S = 30 * 60
 ALERTS_STAMP = DB.with_name("alerts-ran-at")
+# Touched only when an evaluation worked, for the AlertsOkAgeMinutes
+# metric. ALERTS_STAMP is touched before the run, so it moves on failure too.
+ALERTS_OK = DB.with_name("alerts-ok-at")
 
 
 def _write_status(phase: str, detail: str = "") -> None:
@@ -201,6 +204,11 @@ def _run_alerts() -> str:
         return ", alerts failed"
     if result.get("errors"):
         print(f"alert evaluation errors: {result['errors']}", file=sys.stderr)
+    if len(result.get("errors") or []) < result.get("alerts_checked", 0) or not result.get("alerts_checked"):
+        try:
+            ALERTS_OK.touch()
+        except OSError:
+            pass
     domains = result.get("watched_domains")
     if domains is not None:
         # None means evaluate_alerts declined to run at all, and an

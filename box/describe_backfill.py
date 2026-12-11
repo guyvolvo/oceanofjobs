@@ -8,12 +8,12 @@ JobPosting markup Google reads.
 
 Job pages, the API and MCP read the text from descriptions/{job_id}.json
 in S3 before the column (api/handler.py _description_from_s3), so this
-only writes that blob. It reads jobs.db and never writes it: the column
-stays empty, which means search does not match words in these
-descriptions. Newest listings first, up to --limit a run.
+writes that blob, and puts the text in the search index (jobs_fts) under
+the applier's lock, so search and keyword alerts match it. The column
+stays empty. Newest listings first, up to --limit a run.
 
-A listing is not asked again once it has a blob or its source answered
-for good (gone, or no text). The ids live in DONE, one per line, next to
+A listing is not asked again once its text is in S3 and the index, or its
+source answered for good (gone, or no text). The ids live in DONE, one per line, next to
 jobs.db. Timeouts, 429s and 5xx are retried on a later run.
 
 Two timers run it. Every hour, listings posted in the last 3 days, so a
@@ -106,6 +106,44 @@ def fetch(sess, row) -> tuple[str, str | None]:
     return job_id, text
 
 
+# Texts are indexed this many at a time, each under the applier's lock.
+INDEX_EVERY = 2000
+
+
+def index(texts: list[tuple[str, str]]) -> set[str]:
+    """Put fetched text into the search index, as the loader does when a
+    poll carries a description. Returns the ids indexed; none when the
+    lock stays busy or the index can't drop a row by rowid, and those are
+    fetched again next run. Before 2026-12-08 the text went to S3 only,
+    and a keyword alert never matched a third of Israel's listings."""
+    if not texts:
+        return set()
+    from lock import exclusive
+    # load_to_sqlite first: it puts api/ on the path job_filters lives on.
+    from load_to_sqlite import _fts_supports_rowid_delete, fts_columns, index_description
+    from job_filters import attach_fts
+
+    with exclusive("describe", wait=600) as got:
+        if not got:
+            return set()
+        conn = sqlite3.connect(DB, timeout=60)
+        conn.row_factory = sqlite3.Row
+        try:
+            attach_fts(conn, DB, readonly=False)
+            # A text-based delete needs the exact text indexed before,
+            # and the wrong one corrupts the index.
+            if not _fts_supports_rowid_delete(conn):
+                print("search index can't delete by rowid, not indexing", file=sys.stderr)
+                return set()
+            cols = fts_columns(conn)
+            with conn:
+                for jid, text in texts:
+                    index_description(conn, jid, text, None, True, cols)
+        finally:
+            conn.close()
+    return {jid for jid, _ in texts}
+
+
 def todo(limit: int, done: set[str], since: str = "") -> list[tuple]:
     """Open listings still without text, newest first. since (an ISO date)
     keeps those posted from then on: idx_jobs_open_posted answers that in
@@ -149,18 +187,31 @@ def main() -> int:
             counts["retry"] += 1
             return None
 
+    def record(ids):
+        if ids:
+            with DONE.open("a") as f:
+                f.write("".join(f"{i}\n" for i in ids))
+
     # Uploaded and recorded in batches, so a run stopped halfway keeps
-    # what it already fetched.
+    # what it already fetched. A text is recorded as done only once it
+    # is in the index too.
+    pending: list[tuple[str, str]] = []
+    counts["indexed"] = 0
     for start in range(0, len(rows), 500):
         with ThreadPoolExecutor(max_workers=WORKERS) as pool:
             results = [r for r in pool.map(one, rows[start:start + 500]) if r]
-        landed = put_many(bucket, [(i, t) for i, t in results if t])
+        texts = {i: t for i, t in results if t}
+        landed = put_many(bucket, list(texts.items()))
         counts["written"] += len(landed)
-        finished = landed | {i for i, t in results if t is None}
-        if finished:
-            with DONE.open("a") as f:
-                f.write("".join(f"{i}\n" for i in finished))
-        if time.monotonic() > deadline:
+        pending += [(i, texts[i]) for i in landed]
+        record({i for i, t in results if t is None})
+        stop = time.monotonic() > deadline
+        if len(pending) >= INDEX_EVERY or stop or start + 500 >= len(rows):
+            indexed = index(pending)
+            counts["indexed"] += len(indexed)
+            record(indexed)
+            pending = []
+        if stop:
             break
     print(f"described: {counts}")
     return 0

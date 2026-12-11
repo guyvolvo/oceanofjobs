@@ -2981,7 +2981,11 @@ def _alert_update_args(user_id: str, alert_id: str, body: dict) -> dict:
         if unknown:
             raise ValueError(f"unknown filter key(s): {', '.join(sorted(unknown))}")
         sets[":f"] = ("#f = :f", filter_params)
-        sets[":n"] = ("last_notified_at = :n", datetime.now(timezone.utc).isoformat())
+        edited = datetime.now(timezone.utc).isoformat()
+        sets[":n"] = ("last_notified_at = :n", edited)
+        # alerts.py looks back two days behind the watermark; never past
+        # the edit, or the new filter would mail jobs from before it.
+        sets[":c"] = ("covered_from = :c", edited)
     if not sets:
         raise ValueError("body must include 'active' and/or 'filter'")
 
