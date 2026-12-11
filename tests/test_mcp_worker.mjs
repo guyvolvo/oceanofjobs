@@ -297,6 +297,8 @@ test("alert and preference tools: the token goes to the box, bodies are JSON, pr
     assert.ok(!JSON.stringify(list).includes("dana@example.com"), "the address isn't passed on to the model");
     await tool("create_alert", { filter: { search: " devops ", country: "IL" } });
     assert.deepEqual([sent.at(-1).method, sent.at(-1).url.replace(BOX_URL, ""), sent.at(-1).body], ["POST", "/api/me/alerts", { filter: { search: "devops", country: "IL" } }]);
+    await tool("create_alert", { filter: { search: "devops", salary_min: "30000" } });
+    assert.deepEqual(sent.at(-1).body, { filter: { search: "devops", salary_min: "30000", salary_known: "1" } });
     assert.equal(sent.at(-1).headers["content-type"], "application/json");
     assert.equal(sent.at(-1).headers.authorization, "Bearer " + TOKEN);
     const paused = await tool("update_alert", { id: ALERT_ID, active: false });
@@ -388,6 +390,19 @@ test("sort follows the board: relevance with a query, newest without", async () 
   assert.equal(new URL(calls[1].url).searchParams.get("limit"), "10", "the default page is 10, not the API's 100");
 });
 
+test("salary_min also asks for a known salary, and salary_disclosed is sent as 1", async () => {
+  route("/api/jobs?", 200, { jobs: [], total: 0 });
+  await call("search_jobs", { country: "IL", salary_min: 60000 });
+  await call("search_jobs", { country: "IL", salary_disclosed: true });
+  await call("search_jobs", { country: "IL", salary_disclosed: false });
+  const q = calls.map((c) => new URL(c.url).searchParams);
+  assert.deepEqual([q[0].get("salary_min"), q[0].get("salary_known"), q[0].get("salary_disclosed")], ["60000", "1", null]);
+  assert.deepEqual([q[1].get("salary_known"), q[1].get("salary_disclosed")], [null, "1"]);
+  assert.equal(q[2].get("salary_disclosed"), null);
+  const bad = await call("search_jobs", { country: "IL", salary_disclosed: "yes" });
+  assert.match(bad.result.content[0].text, /salary_disclosed must be true or false/);
+});
+
 test("caps and bad arguments come back as tool errors the model can read", async () => {
   route("/api/jobs?", 200, { jobs: [], total: 0 });
   for (const [args, pattern] of [
@@ -414,10 +429,16 @@ test("a busy box is an error, and it is not cached", async () => {
   route("/api/jobs?", 503, { error: "busy" });
   const first = await call("search_jobs", { query: "devops" });
   assert.equal(first.result.isError, true);
-  assert.match(first.result.content[0].text, /busy/);
+  assert.match(first.result.content[0].text, /busy\. Try again in about 30 seconds/);
   await call("search_jobs", { query: "devops" });
   assert.equal(calls.length, 2, "asked again, not served from cache");
   assert.equal(store.size, 0);
+});
+
+test("a busy reply passes on the box's Retry-After", async () => {
+  route("/api/jobs?", 503, { error: "busy" }, { ...PUBLIC, "retry-after": "5" });
+  const { result } = await call("search_jobs", { query: "devops" });
+  assert.match(result.content[0].text, /Try again in about 5 seconds\./);
 });
 
 test("only public 200 JSON answers are stored", async () => {

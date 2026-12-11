@@ -195,7 +195,9 @@ const ALERT_FILTER = {
     country: { type: "string", description: "ISO country codes, e.g. \"IL\"." },
     city: { type: "string", description: "City names, e.g. \"Tel Aviv\"." },
     skills: { type: "string", description: "Skills, e.g. \"Python,Kubernetes\"." },
-    salary_min: { type: "string", description: "Lowest monthly salary in shekels, e.g. \"30000\"." },
+    salary_min: { type: "string", description: "Lowest monthly gross salary in shekels, e.g. \"30000\". Only listings with a shekel figure match, which means Israeli listings." },
+    salary_known: { type: "string", description: "\"1\" for only listings with a shekel figure. Set for you when salary_min is given." },
+    salary_disclosed: { type: "string", description: "\"1\" for only listings whose employer stated the salary, in any currency." },
   },
   additionalProperties: false,
 };
@@ -247,9 +249,10 @@ const TOOLS = [
         city: { type: "string", description: "City name, e.g. Tel Aviv." },
         country: { type: "string", description: "Two-letter country code, e.g. IL or US." },
         seniority: { type: "string", enum: ["intern", "junior", "mid", "senior", "staff", "principal", "lead", "manager", "director", "exec"] },
-        workplace: { type: "string", enum: ["remote", "hybrid", "onsite"] },
+        workplace: { type: "string", enum: ["remote", "hybrid", "onsite"], description: "Only matches listings whose employer states a work type. Most Israeli listings don't, so also try the word in query." },
         max_age_days: { type: "integer", minimum: 0, description: "Only jobs that first appeared within this many days, counted from the employer's original date or first_seen, whichever is earlier. A re-dated listing keeps its age. Past 7 days only the employer's date is checked." },
-        salary_min: { type: "integer", minimum: 0, description: "Lowest monthly gross salary in shekels." },
+        salary_min: { type: "integer", minimum: 0, description: "Lowest monthly gross salary in shekels. Only Israeli listings have a shekel figure, so outside Israel this finds almost nothing. Most figures are our estimates, marked (estimate). Listings with no figure are left out." },
+        salary_disclosed: { type: "boolean", description: "Only listings whose employer stated the salary, in any currency." },
         limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: 10 },
         offset: { type: "integer", minimum: 0, maximum: MAX_OFFSET, default: 0 },
       },
@@ -594,7 +597,7 @@ const TOOLS = [
     title: "Get search preferences",
     description:
       "The user's search preferences: their skills, the seniority, workplace and places they want, " +
-      "and when alert emails are sent. The board's best matches and the account overview use them. " +
+      "and when alert emails are sent. The account overview's best matches use only the skills, and the country when exactly one is set. " +
       "Needs the user signed in.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     outputSchema: PREFERENCES,
@@ -850,7 +853,7 @@ async function api(path, params, env, ctx, trace) {
   } catch {
     throw new ToolError("Ocean of Jobs could not be reached. Try again shortly.");
   }
-  if (res.status === 503) throw new ToolError("Ocean of Jobs is busy. Try again in a few seconds.");
+  if (res.status === 503) throw busy(res);
   if (res.status === 404) return { status: 404, body: null };
   if (res.status !== 200) throw new ToolError(`Ocean of Jobs answered ${res.status}. Try again shortly.`);
   const text = await res.text();
@@ -931,10 +934,16 @@ async function me(method, path, token, env, body = undefined) {
     const err = await res.json().catch(() => ({}));
     throw new ToolError(`Ocean of Jobs refused that: ${String(err.error || "bad request").replace(/\.$/, "")}.`);
   }
-  if (res.status === 503 || res.status === 429) throw new ToolError("Ocean of Jobs is busy. Try again in a few seconds.");
+  if (res.status === 503 || res.status === 429) throw busy(res);
   if (!res.ok) throw new ToolError(`Ocean of Jobs answered ${res.status}. Try again shortly.`);
   return res.status === 204 ? null : res.json();
 }
+// The box's Retry-After when it sends seconds, else 30.
+function busy(res) {
+  const s = Number(res.headers.get("retry-after"));
+  return new ToolError(`Ocean of Jobs is busy. Try again in about ${s > 0 ? s : 30} seconds.`);
+}
+
 function jobId(args) {
   const id = str(args, "id", 64);
   if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) throw new ToolError("id must be a job id such as 67ff4ef965d91ef7.");
@@ -1062,6 +1071,13 @@ function oneOf(args, name, allowed) {
   return v;
 }
 
+function salaryDisclosed(args) {
+  const v = args.salary_disclosed;
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== "boolean") throw new ToolError("salary_disclosed must be true or false.");
+  return v ? "1" : undefined;
+}
+
 function looksLikeDomain(s) {
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s);
 }
@@ -1098,6 +1114,7 @@ async function searchJobs(args, env, ctx, trace, now) {
   }
   const limit = int(args, "limit", 1, MAX_LIMIT, 10);
   const offset = int(args, "offset", 0, MAX_OFFSET, 0);
+  const salary_min = int(args, "salary_min", 0, 10000000, undefined);
   const params = {
     search: query && query.toLowerCase(),
     company: company && company.toLowerCase(),
@@ -1106,7 +1123,10 @@ async function searchJobs(args, env, ctx, trace, now) {
     seniority: oneOf(args, "seniority", seniorities),
     workplace: oneOf(args, "workplace", ["remote", "hybrid", "onsite"]),
     max_age_days: int(args, "max_age_days", 0, 3650, undefined),
-    salary_min: int(args, "salary_min", 0, 10000000, undefined),
+    salary_min,
+    // The board does the same once its slider moves: without it the API keeps every listing with no figure.
+    salary_known: salary_min !== undefined ? "1" : undefined,
+    salary_disclosed: salaryDisclosed(args),
     sort: query ? "relevance" : "age",
     limit,
     offset,
@@ -1371,6 +1391,8 @@ function alertFilter(args) {
     if (v) out[k] = v;
   }
   if (!Object.keys(out).length) throw new ToolError("filter needs at least one field.");
+  // What the board saves with a salary: without it the alert also mails every listing with no figure.
+  if (out.salary_min) out.salary_known = "1";
   return out;
 }
 
