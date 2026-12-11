@@ -100,7 +100,7 @@ FILTER_PARAMS = [
        schema={"type": "integer", "minimum": 0}),
     _q("max_age_days", "Only listings that first appeared within this many days. Age counts from the "
                         "employer's original date or our first sighting, whichever is earlier, so a "
-                        "re-dated listing keeps its age.", schema={"type": "integer", "minimum": 0}),
+                        "re-dated listing keeps its age. Past 7 days only the employer's date is checked.", schema={"type": "integer", "minimum": 0}),
     _q("salary_min", "Lowest monthly gross salary in shekels. Keeps listings with no shekel figure "
                      "unless salary_known=1.", schema={"type": "integer", "minimum": 0}),
     _q("salary_max", "Highest monthly gross salary in shekels. Same rule as salary_min.",

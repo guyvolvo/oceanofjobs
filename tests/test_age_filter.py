@@ -69,8 +69,10 @@ def ids(conn, **params) -> list[str]:
 
 conn = make_conn()
 check("max_age_days=1 keeps only listings new by every date", ids(conn, max_age_days="1"), ["fresh"])
-check("max_age_days=30 keeps the re-dated one but not the 40-day Workday date",
-      ids(conn, max_age_days="30"), ["fresh", "old", "redated"])
+check("max_age_days=7 drops the re-dated one and the 40-day Workday date",
+      ids(conn, max_age_days="7"), ["fresh"])
+check("past 7 days only the employer's date counts, which keeps 30 days fast",
+      ids(conn, max_age_days="30"), ["fresh", "old", "redated", "workday"])
 check("min_age_days=10 counts from the earliest date, undated rows from first_seen",
       ids(conn, min_age_days="10"), ["old", "redated", "undated_old", "workday"])
 
