@@ -39,7 +39,7 @@ export async function openDatabase(): Promise<Db> {
   // all come from one build, whatever gets published while it is open.
   let manifest: Manifest = null;
   try {
-    const res = await fetch(MANIFEST_URL, { cache: "no-store" });
+    const res = await fetch(MANIFEST_URL, { cache: "no-store", signal: AbortSignal.timeout(20000) });
     manifest = res.ok ? await res.json() : null;
   } catch { manifest = null; }
   const url = manifest?.url || "/explore.db";

@@ -87,7 +87,7 @@ export function LogoBand() {
     }
     // The browser's own copy for its max-age (60s, set by the publisher),
     // then a revalidation, rather than a forced round trip on every visit.
-    fetch("/stats.json").then((r) => (r.ok ? r.json() : fetch("/api/stats").then((x) => x.json()))).then(render).catch(() => {});
+    fetch("/stats.json", { signal: AbortSignal.timeout(20000) }).then((r) => (r.ok ? r.json() : fetch("/api/stats", { signal: AbortSignal.timeout(20000) }).then((x) => x.json()))).then(render).catch(() => {});
 
     // Drag a row and let go: it takes the speed and direction of the last
     // tenth of a second of the drag, holds close to it, then eases back
