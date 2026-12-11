@@ -134,8 +134,9 @@ class Job:
     seniority: str | None = None
     # remote/hybrid/onsite, or None if unstated. Some ATSes provide a
     # structured field (Ashby, Lever, SmartRecruiters, Recruitee, Comeet);
-    # otherwise resolve() falls back to a location-text guess via
-    # _classify_workplace() (Greenhouse has no structured field at all).
+    # otherwise resolve() falls back to a location-text guess, then a
+    # title-tag guess, via _classify_workplace() (Greenhouse and Workday
+    # have no structured field at all).
     workplace_type: str | None = None
     # Up to 5 tech/skill terms matched against title+description via
     # _extract_skills() -- see _fill_classifications(). Empty when
@@ -735,24 +736,37 @@ def _classify_seniority(title: str | None) -> str | None:
 
 # "remote" wins over "hybrid" if a location string somehow states both.
 # Word-boundary matching, same reasoning as _SENIORITY_RULES.
+_WORKPLACE_NEEDLES = [
+    ("remote", ["remote", "work from home", "wfh"]),
+    ("hybrid", ["hybrid"]),
+    ("onsite", ["on-site", "onsite", "on site"]),
+]
 _WORKPLACE_RULES: list[tuple[str, "re.Pattern[str]"]] = [
     (level, re.compile(r"\b(?:" + "|".join(re.escape(n) for n in needles) + r")\b", re.IGNORECASE))
-    for level, needles in [
-        ("remote", ["remote", "work from home", "wfh"]),
-        ("hybrid", ["hybrid"]),
-        ("onsite", ["on-site", "onsite", "on site"]),
-    ]
+    for level, needles in _WORKPLACE_NEEDLES
+]
+# In a title the word only counts as a tag of its own: after an opening
+# bracket, a pipe, comma, slash, colon or a spaced dash, and followed by
+# a closing bracket, one of those or the end. "Principal Engineer (Hybrid,
+# ISR)" and "Validation- Hybrid" match; "Remote Sensing Engineer" and
+# "Engineer - Hybrid Cloud" do not. Workday and Greenhouse send no
+# workplace field and often put it here (issue #107).
+_TITLE_WORKPLACE_RULES: list[tuple[str, "re.Pattern[str]"]] = [
+    (level, re.compile(r"(?:[(\[|,/:–—]|\s-|-\s)\s*(?:" + "|".join(re.escape(n) for n in needles)
+                       + r")(?=\s*(?:$|[)\],/|:;–—])|\s+-)", re.IGNORECASE))
+    for level, needles in _WORKPLACE_NEEDLES
 ]
 
 
-def _classify_workplace(location: str | None) -> str | None:
+def _classify_workplace(location: str | None, rules=_WORKPLACE_RULES) -> str | None:
     """Best-effort remote/hybrid/onsite from location text. Fallback for
     ATSes with no structured field. Mainly covers Greenhouse, where
-    locations like "United States - Remote" are common.
+    locations like "United States - Remote" are common. Pass
+    _TITLE_WORKPLACE_RULES to read a title instead.
     """
     if not location:
         return None
-    for level, pattern in _WORKPLACE_RULES:
+    for level, pattern in rules:
         if pattern.search(location):
             return level
     return None
@@ -4962,7 +4976,8 @@ def _fill_classifications(jobs: list[Job], domain: str | None = None) -> list[Jo
         if j.seniority is None:
             j.seniority = _classify_seniority(j.title)
         if j.workplace_type is None:
-            j.workplace_type = _classify_workplace(j.location)
+            j.workplace_type = (_classify_workplace(j.location)
+                                or _classify_workplace(j.title, _TITLE_WORKPLACE_RULES))
         j.skills = _extract_skills(j.title, j.description)
         j.country = country_string(j.location)
         j.city = city_string(j.location)
