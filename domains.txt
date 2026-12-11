@@ -28412,3 +28412,7 @@ albanycountylibrary.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 praxis.co.uk
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+augurai.com
+notonthehighstreet.com
