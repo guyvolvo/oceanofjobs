@@ -28419,3 +28419,6 @@ notonthehighstreet.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 fcrp.io
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+apryse.com
