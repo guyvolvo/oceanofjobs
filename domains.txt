@@ -28425,3 +28425,7 @@ apryse.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 aspiredental.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+atheer.com
+ombud.io
