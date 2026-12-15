@@ -4790,5 +4790,13 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-09"
+ },
+ {
+  "domain": "ebqb.fa.us2.oraclecloud.com",
+  "token": "ebqb.fa.us2.oraclecloud.com:BDOExperiencedCareers",
+  "jobs_seen": 651,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-15"
  }
 ]
