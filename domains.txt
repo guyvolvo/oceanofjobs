@@ -28457,3 +28457,12 @@ habitat.com
 islacare.com
 pilothq.io
 hayat.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+acoustic.com
+next2.ai
+bedegaming.com
+cicsacu.com
+adrenalinmedia.com
+bridgephilanthropicconsulting.com
+bet99.net
