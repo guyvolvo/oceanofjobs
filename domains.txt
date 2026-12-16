@@ -28445,3 +28445,9 @@ cymotive.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 guess.ai
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+gruppo.com
+hedepy.com
+sonymusicinternshipsus.com
+itss.ai
