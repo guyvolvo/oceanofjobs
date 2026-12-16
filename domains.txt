@@ -28442,3 +28442,6 @@ allstarservicesnow.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 cymotive.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+guess.ai
