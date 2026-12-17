@@ -4798,5 +4798,13 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-15"
+ },
+ {
+  "domain": "adf.com",
+  "token": "fa-escn-saasfaprod1.fa.ocs.oraclecloud.com:CX_1",
+  "jobs_seen": 1,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-17"
  }
 ]

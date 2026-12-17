@@ -28466,3 +28466,6 @@ cicsacu.com
 adrenalinmedia.com
 bridgephilanthropicconsulting.com
 bet99.net
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+covant.ai
