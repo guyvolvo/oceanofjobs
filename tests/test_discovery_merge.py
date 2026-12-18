@@ -151,7 +151,55 @@ try:
                                             {"ats": "workable", "token": "expired", "rejected": old}]))
     check("a rejected entry expires", [r["token"] for r in dc.load_rejected(tmp / "r.json")] == ["gone"])
     check("a missing rejected list is empty", dc.load_rejected(tmp / "missing.json") == [])
+    (tmp / "b.json").write_text(json.dumps([{"ats": "teamtailor", "token": "eworgmbh", "domain": "eworgmbh.com",
+                                             "blocked": "not jobs"}]))
+    check("a blocked entry never expires", [r["token"] for r in dc.load_rejected(tmp / "b.json")] == ["eworgmbh"])
+    live = {r.get("domain"): r for r in dc.load_rejected(ROOT / "discovery-rejected.json")}
+    check("eworgmbh.com is blocked in the repo's list", bool(live.get("eworgmbh.com", {}).get("blocked")), repr(live))
+    domains = (ROOT / "domains.txt").read_text(encoding="utf-8-sig").split()
+    check("and is not in domains.txt", "eworgmbh.com" not in domains)
 finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+# The merge drops a blocked domain from the queue, under any token, and
+# keeps it out of domains.txt, known.json and every side list.
+tmp = Path(tempfile.mkdtemp())
+saved = (mdb.ROOT, mdb.QUEUE_PATH, mdb.DOMAINS_PATH, mdb.TENANTS_PATH, mdb.ORACLE_PATH, mdb.REJECTED_PATH,
+         mdb.recent_fast_poll_had_errors, mdb.latest_fast_poll_duration_ms, mdb.subprocess.run, mdb.s3_update_json)
+try:
+    mdb.ROOT = tmp
+    mdb.QUEUE_PATH = tmp / "queue.json"
+    mdb.DOMAINS_PATH = tmp / "domains.txt"
+    mdb.TENANTS_PATH = tmp / "workday-tenants.json"
+    mdb.ORACLE_PATH = tmp / "oracle-boards.json"
+    mdb.REJECTED_PATH = tmp / "discovery-rejected.json"
+    mdb.REJECTED_PATH.write_text(json.dumps([{"domain": "eworgmbh.com", "ats": "teamtailor", "token": "eworgmbh",
+                                              "blocked": "not jobs"}]), encoding="utf-8")
+    mdb.QUEUE_PATH.write_text(json.dumps([
+        {"ats": "teamtailor", "token": "eworgmbh-2", "domain": "eworgmbh.com", "job_count": 100},
+        {"ats": "greenhouse", "token": "real", "domain": "real.com", "job_count": 3},
+        {"ats": None, "token": None, "domain": "dead.example", "job_count": 0},
+    ]), encoding="utf-8")
+    mdb.DOMAINS_PATH.write_text("existing.com\n", encoding="utf-8")
+    mdb.recent_fast_poll_had_errors = lambda: False
+    mdb.latest_fast_poll_duration_ms = lambda: 1000.0
+    mdb.subprocess.run = lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, json.dumps(
+        [{"domain": "dead.example", "ats": None, "retryable": False}]), "")
+    upserted = []
+    mdb.s3_update_json = lambda bucket, key, path, fn: upserted.extend(fn([]))
+    rc = mdb.main()
+    lines = mdb.DOMAINS_PATH.read_text(encoding="utf-8").split()
+    check("merge with a blocked candidate succeeds", rc == 0, repr(rc))
+    check("the blocked domain is not appended to domains.txt", "eworgmbh.com" not in lines and "real.com" in lines,
+          repr(lines))
+    check("nor upserted into known.json", [e["domain"] for e in upserted] == ["real.com"], repr(upserted))
+    check("nor left in the queue", json.loads(mdb.QUEUE_PATH.read_text(encoding="utf-8")) == [])
+    check("and its blocked entry survives the rejected list's rewrite",
+          [r["domain"] for r in dc.load_rejected(mdb.REJECTED_PATH)] == ["eworgmbh.com", "dead.example"],
+          mdb.REJECTED_PATH.read_text(encoding="utf-8"))
+finally:
+    (mdb.ROOT, mdb.QUEUE_PATH, mdb.DOMAINS_PATH, mdb.TENANTS_PATH, mdb.ORACLE_PATH, mdb.REJECTED_PATH,
+     mdb.recent_fast_poll_had_errors, mdb.latest_fast_poll_duration_ms, mdb.subprocess.run, mdb.s3_update_json) = saved
     shutil.rmtree(tmp, ignore_errors=True)
 
 pool = [f"t{i:02d}" for i in range(10)]

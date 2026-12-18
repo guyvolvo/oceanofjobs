@@ -514,19 +514,22 @@ def load_already_tracked(ats: str) -> set[str]:
 # (merge_discovered_batch.py writes it). Skipped here so the same dead
 # board is not verified and queued again every day; an entry expires
 # after REJECTED_DAYS so a company that opens a board later is retried.
+# An entry with "blocked" (the reason) never expires, and the merge also
+# drops its domain: a board that is not an employer's jobs, like EWOR's
+# founder fellowship (issue #114).
 REJECTED_PATH = Path(__file__).parent / "discovery-rejected.json"
 REJECTED_DAYS = 90
 
 
 def load_rejected(path: Path = REJECTED_PATH) -> list[dict]:
-    """The unexpired rejected entries. Missing or unreadable is an empty
-    list: the cost is a re-verify, not a lost company."""
+    """The unexpired rejected entries, plus every blocked one. Missing or
+    unreadable is an empty list: the cost is a re-verify, not a lost company."""
     try:
         rows = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
     cutoff = time.strftime("%Y-%m-%d", time.gmtime(time.time() - REJECTED_DAYS * 86400))
-    return [r for r in rows if isinstance(r, dict) and (r.get("rejected") or "") >= cutoff]
+    return [r for r in rows if isinstance(r, dict) and (r.get("blocked") or (r.get("rejected") or "") >= cutoff)]
 
 
 def rotate(items: list, limit: int, day: int) -> list:
