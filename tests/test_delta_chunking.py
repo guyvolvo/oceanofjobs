@@ -118,8 +118,14 @@ check("put_fragment writes one object per chunk",
       len(keys) == len(fake.puts) == 3, f"{len(keys)} keys, {len(fake.puts)} puts")
 check("the keys sort into the order they were produced",
       keys == sorted(keys), repr(keys))
-check("unchanged companies are still filtered out",
-      deltas.put_fragment("bucket", [{"domain": "x.com", "ats": "greenhouse", "unchanged": True}]) == [])
+fake.puts.clear()
+quiet = [{"domain": f"q{i}.com", "ats": "greenhouse", "token": "q", "unchanged": True, "etag": "W/1", "jobs": []}
+         for i in range(2000)]
+check("unchanged boards go out as stubs that ride along, not one fragment per 25",
+      len(deltas.put_fragment("bucket", quiet)) == 1, repr(fake.puts))
+check("a board never asked, or a confident miss, is not sent",
+      deltas.put_fragment("bucket", [{"domain": "d.com", "ats": None, "retryable": True, "deferred": True},
+                                     {"domain": "m.com", "ats": None, "error": "no match"}]) == [])
 check("and no bucket means no writes", deltas.put_fragment("", small) == [])
 
 

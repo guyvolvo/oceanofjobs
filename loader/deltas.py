@@ -7,8 +7,9 @@ sweep touched, at 50-170s each. A run that wanted 18 of them completed 1
 and threw the rest away.
 
 Polling and writing scale differently, and partitions only ever made
-sense for writing. A fragment holds just the companies that actually
-changed on one sweep, so it is kilobytes in steady state and the sweep
+sense for writing. A fragment holds the companies that actually
+changed on one sweep, plus a small stub for each board that was read
+unchanged or failed, so it is kilobytes in steady state and the sweep
 never opens a database at all.
 
 Ordering is by key. Fragment names are {iso-timestamp}-{run}.json, which
@@ -66,16 +67,18 @@ def _chunks(payload: list[dict]):
     applier always takes at least one fragment for the same reason.
     """
     batch: list[bytes] = []
-    size = 0
+    size = listed = 0
     for company in payload:
         blob = json.dumps(company, ensure_ascii=False).encode("utf-8")
-        too_many = len(batch) >= MAX_FRAGMENT_COMPANIES
+        # Stubs (see _stub) carry no jobs, so only the byte budget counts them.
+        too_many = listed >= MAX_FRAGMENT_COMPANIES
         too_big = batch and size + len(blob) > MAX_FRAGMENT_BYTES
         if too_many or too_big:
             yield batch
-            batch, size = [], 0
+            batch, size, listed = [], 0, 0
         batch.append(blob)
         size += len(blob)
+        listed += "jobs" in company
     if batch:
         yield batch
 
@@ -100,19 +103,37 @@ def unpacked_size(path) -> int:
         return int.from_bytes(fh.read(4), "little")
 
 
-def put_fragment(bucket: str, results: list[dict]) -> list[str]:
-    """Write one sweep's changed companies. Returns the keys written.
+# What the loader reads from an unchanged or failed read. Its unchanged
+# branch moves companies.last_checked, which is confirmed_open_at in the
+# API; its failed-read branch sets companies.error, which nulls it.
+STUB_KEYS = ("domain", "ats", "token", "job_count", "tried", "error", "retryable", "unchanged", "observed_at")
 
-    Only companies with real results are written: an unchanged company
-    carries no jobs and nothing to apply, so including it would just make
-    every fragment the size of the company list.
+
+def _stub(r: dict) -> dict | None:
+    """A changed board whole, an unchanged or failed read as a stub with no
+    jobs, anything else (a board never asked, a confident miss) nothing."""
+    if r.get("deferred"):
+        return None
+    if r.get("ats") and not r.get("unchanged"):
+        return r
+    if r.get("unchanged") or r.get("retryable"):
+        return {k: r[k] for k in STUB_KEYS if r.get(k) is not None}
+    return None
+
+
+def put_fragment(bucket: str, results: list[dict]) -> list[str]:
+    """Write one sweep's results. Returns the keys written.
+
+    Changed companies go whole. Unchanged and failed reads go as stubs of
+    a couple hundred bytes, so the loader records that the board was read
+    without any jobs to apply.
 
     results may be any iterable, including a generator reading a file one
     company at a time: nothing here holds more than one fragment's worth.
     """
     if not bucket:
         return []
-    payload = (r for r in results if r.get("ats") and not r.get("unchanged"))
+    payload = (s for s in map(_stub, results) if s)
 
     s3 = None
     keys: list[str] = []

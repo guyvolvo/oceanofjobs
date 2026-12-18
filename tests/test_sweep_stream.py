@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory() as td:
     check("meta keeps everything but the jobs",
           len(meta) == 3 and all("jobs" not in m for m in meta) and meta[0]["job_count"] == 1, repr(meta))
 
-    # put_fragment takes that stream and writes only the changed boards.
+    # put_fragment takes that stream: changed boards whole, unchanged as a stub.
     class FakeS3:
         def __init__(self):
             self.puts = []
@@ -91,11 +91,11 @@ with tempfile.TemporaryDirectory() as td:
     deltas.boto3 = type("m", (), {"client": staticmethod(lambda *a, **k: fake)})()
     meta2 = []
     keys = deltas.put_fragment("bucket", scrape_handler._stream_results(path, meta2))
-    check("put_fragment reads a generator and writes the changed boards only",
-          len(keys) == 1 and [c["domain"] for c in fake.puts[0]] == ["a.com"], repr(fake.puts))
+    check("put_fragment reads a generator, sends changed boards whole and unchanged ones as stubs",
+          len(keys) == 1 and [(c["domain"], "jobs" in c) for c in fake.puts[0]] == [("a.com", True), ("b.com", False)],
+          repr(fake.puts))
     check("and the scheduler's copy was filled on the way", len(meta2) == 3)
-    check("nothing changed means no client and no writes",
-          deltas.put_fragment("bucket", iter([{"domain": "b.com", "ats": "x", "unchanged": True}])) == [])
+    check("nothing read means no client and no writes", deltas.put_fragment("bucket", iter([])) == [])
 
 # A deferred board keeps its old due time; a polled one is rescheduled.
 state = {"a.com": {"interval_s": 300, "next_at": "2020-01-01T00:00:00+00:00"},

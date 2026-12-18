@@ -296,14 +296,14 @@ def main():
             time.sleep(IDLE_MAX_S)
             continue
 
-        # Changed boards go to the spool; the state is recorded in memory
-        # and saved only when the spool is sent (see FLUSH_S).
+        # Every result goes to the spool and put_fragment picks what is sent
+        # (unchanged and failed reads as stubs); the state is recorded in
+        # memory and saved only when the spool is sent (see FLUSH_S).
         meta = []
         with open(spool, "a", encoding="utf-8") as fh:
             for r in _results(out_path, meta):
-                if r.get("ats") and not r.get("unchanged"):
-                    fh.write(json.dumps(r, ensure_ascii=False) + "\n")
-                    spooled += 1
+                fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+                spooled += 1
         data = [r for r in meta if not r.get("deferred")]
         sched = scrape_state.record(state, data, watched=watched)
         dirty = True
