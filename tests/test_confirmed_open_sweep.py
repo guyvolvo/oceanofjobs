@@ -93,10 +93,20 @@ check("and its open job is confirmed at that read",
 check("the failed board records the error and keeps its ats",
       rows["down.com"]["error"] and rows["down.com"]["ats"] == "lever", rows["down.com"])
 check("and confirms nothing", confirmed["down.com"] is None, confirmed)
+check("and leaves last_checked at the last good read", rows["down.com"]["last_checked"] == TS_OLD, rows["down.com"])
 check("no jobs row is written for either board",
       [tuple(r) for r in conn.execute("SELECT * FROM jobs ORDER BY id")] == jobs_before)
 check("and neither counts as a board whose jobs were applied", listed == set(), listed)
 check("the deferred board is untouched", "later.com" not in rows, sorted(rows))
+
+# The next good read clears the error and moves last_checked.
+resolved.write_text(json.dumps({"domain": "down.com", "ats": "lever", "token": "down", "tried": 1,
+                                "unchanged": True, "observed_at": "2026-12-18T10:20:00+00:00"}) + "\n", encoding="utf-8")
+with conn:
+    load_resolved(conn, resolved)
+row = conn.execute("SELECT error, last_checked FROM companies WHERE domain = 'down.com'").fetchone()
+check("a later good read clears the error and moves last_checked", row["error"] is None and row["last_checked"] > TS_OLD,
+      tuple(row))
 
 print()
 if failures:

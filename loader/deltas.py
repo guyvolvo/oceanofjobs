@@ -105,7 +105,8 @@ def unpacked_size(path) -> int:
 
 # What the loader reads from an unchanged or failed read. Its unchanged
 # branch moves companies.last_checked, which is confirmed_open_at in the
-# API; its failed-read branch sets companies.error, which nulls it.
+# API; its failed-read branch sets companies.error, which nulls it, and
+# leaves last_checked alone.
 STUB_KEYS = ("domain", "ats", "token", "job_count", "tried", "error", "retryable", "unchanged", "observed_at")
 
 

@@ -679,10 +679,12 @@ def load_resolved(conn: sqlite3.Connection, resolved_path: Path,
         # this domain "alone entirely," but only the jobs-closing skip
         # below actually did that. This upsert ran unconditionally and
         # wiped a previously-confirmed ats/confidence back to NULL on
-        # nothing more than a transient failure. Only tried/error/
-        # last_checked update here; ats/token/confidence/job_count keep
-        # whatever they already were (NULL if this is a genuinely new,
-        # never-resolved domain).
+        # nothing more than a transient failure. Only tried/error update
+        # here; ats/token/confidence/job_count keep whatever they already
+        # were (NULL if this is a genuinely new, never-resolved domain).
+        # last_checked keeps it too: it means the last good read, and the
+        # freshness checks and TRACKED_WITHIN need a failing board to
+        # keep looking stale (issue #116).
         #
         # Reported live: retryable used to be inferred from error's mere
         # presence, but resolve()'s own genuine "searched everything, no
@@ -700,8 +702,7 @@ def load_resolved(conn: sqlite3.Connection, resolved_path: Path,
                 VALUES (?, NULL, NULL, NULL, 0, ?, ?, ?, ?)
                 ON CONFLICT(domain) DO UPDATE SET
                     tried = excluded.tried,
-                    error = excluded.error,
-                    last_checked = excluded.last_checked
+                    error = excluded.error
                 """,
                 (domain, r.get("tried", 0), r.get("error"), ts, ts),
             )
