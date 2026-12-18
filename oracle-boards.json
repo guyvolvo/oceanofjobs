@@ -4814,5 +4814,13 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-18"
+ },
+ {
+  "domain": "soharinternational.com",
+  "token": "epcc.fa.em2.oraclecloud.com:CX_2001",
+  "jobs_seen": 2,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-18"
  }
 ]

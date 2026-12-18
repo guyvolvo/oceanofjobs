@@ -28549,3 +28549,24 @@ worldfish.com
 winnow.io
 zippd.com
 wifinity-4.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+visiblethread.com
+vkpremium.com
+waterorg.org
+wavestrong.com
+yapily.com
+african-safari.org
+visualsoft.com
+voucler.com
+vividfront.com
+washington-state.org
+webitservices.com
+wateraid.de
+advancell.com
+vovi.com
+workbox.com
+wildlife.com
+xite.com
+zero100.com
+4th-and.com
