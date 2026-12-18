@@ -28476,3 +28476,7 @@ weekday-1.com
 # Common Crawl discovery batch (merge_discovered_batch.py)
 workana.com
 winthrop.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+virtuhire.com
+we-are.io

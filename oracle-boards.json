@@ -4806,5 +4806,13 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-17"
+ },
+ {
+  "domain": "umbfaculty.com",
+  "token": "efzv.fa.us6.oraclecloud.com:CX_1013",
+  "jobs_seen": 122,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-18"
  }
 ]
