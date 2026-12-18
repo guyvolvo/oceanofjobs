@@ -28488,3 +28488,18 @@ zirtual.com
 victory-home.com
 whizz.com
 workmotion.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+vomela.com
+zipdev.com
+virtuestaff.com
+viva.co
+withings.com
+visioneers.ai
+zaintech.com
+wider.io
+wsutech.com
+xenon7.com
+woodfibre-management-limited.com
+vivo.com
+xm.net
