@@ -1946,7 +1946,10 @@ BACKFILL_MAX_PER_RUN = 60_000
 # takes at face value rather than recomputing, and the fill-only-what-is-
 # missing pass never revisits a row that holds a wrong answer instead of
 # no answer. Only a version bump heals those.
-PLACES_VERSION = "4"
+#
+# 5: US towns named after a foreign city or country ("Dublin, OH",
+# "Lebanon, PA") were tagged with that country (issue #115).
+PLACES_VERSION = "5"
 
 
 def _meta_get(conn: sqlite3.Connection, key: str) -> str | None:
