@@ -1966,10 +1966,13 @@ def _meta_set(conn: sqlite3.Connection, key: str, value: str) -> None:
 
 
 def _write_places(conn: sqlite3.Connection, rows) -> None:
+    # Only rows whose answer changed: a version bump re-reads ~2M rows to
+    # change a fraction of a percent, and the box is disk-bound.
     conn.executemany(
-        "UPDATE jobs SET country = ?, city = ? WHERE id = ?",
-        [(country_string(r["location"]), city_string(r["location"]), r["id"])
-         for r in rows],
+        "UPDATE jobs SET country = ?, city = ? WHERE id = ? AND (country IS NOT ? OR city IS NOT ?)",
+        [(c, city, r["id"], c, city)
+         for r in rows
+         for c, city in [(country_string(r["location"]), city_string(r["location"]))]],
     )
 
 
