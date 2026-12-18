@@ -504,7 +504,7 @@ test("lifetime is computed, prominent, and the permalink comes before the ATS li
   assert.equal(closed.lifetime.days_listed, 10, "a closed job counts to its closing, not to today");
   assert.equal(open.url, "https://oceanofjobs.com/job/67ff4ef965d91ef7?ref=mcp");
   assert.equal(open.apply_url, "https://boards.greenhouse.io/acme/jobs/1");
-  assert.equal(open.salary, "₪30K–40K (estimate)");
+  assert.equal(open.salary, "₪30K–40K a month (estimate)");
   assert.equal(out.more, null);
   const text = (await call("search_jobs", { query: "backend" })).result.content[0].text;
   assert.ok(text.indexOf('"url"') < text.indexOf('"apply_url"'));
@@ -653,7 +653,8 @@ test.after(() => { Date.now = realNow; });
 
 test("the account tools added with the new permissions call the right routes, and the agent keeps what isn't given", async () => {
   const J = { "content-type": "application/json" };
-  route("/api/me/dashboard", 200, { computed_at: "2026-11-24T06:00:00Z", matches: [{ id: "67ff4ef965d91ef7", title: "SRE", company_name: "Wix", skills: "Go,AWS", match_score: 2 }] }, J);
+  route("/api/me/dashboard", 200, { computed_at: "2026-11-24T06:00:00Z", matches: [{ id: "67ff4ef965d91ef7", title: "SRE", company_name: "Wix", skills: "Go,AWS", match_score: 2, salary_text: "$16K - $22K", salary_is_estimate: 1 },
+    { id: "9ff7ca81f2377995", title: "Engineer", company_name: "Northrop", skills: "Go", match_score: 1, salary_text: "$120,000 - $150,000 a year", salary_is_estimate: 0 }] }, J);
   route("/api/me/apply/summary", 200, { plan: "pro", used: 3, remaining: 47 }, J);
   route("/api/me/apply/needs", 200, { needs: [{ job_id: "67ff4ef965d91ef7", title: "SRE", company: "Wix", link: "x", questions: ["Why Wix?"], drafts: {} }] }, J);
   route("/api/me/apply/answers", 204, null, J);
@@ -668,6 +669,8 @@ test("the account tools added with the new permissions call the right routes, an
     const m = await tool("get_best_matches", { limit: 5 });
     assert.deepEqual(m.structuredContent.matches[0].job_skills, ["Go", "AWS"]);
     assert.equal(m.structuredContent.matches[0].skills_shared, 2);
+    assert.equal(m.structuredContent.matches[0].salary, "$16K - $22K a month (estimate)");
+    assert.equal(m.structuredContent.matches[1].salary, "$120,000 - $150,000 a year", "an employer's figure is left as written");
     assert.equal((await tool("get_plan_usage", {})).structuredContent.remaining, 47);
     assert.deepEqual((await tool("list_needs_attention", {})).structuredContent.needs[0].questions, ["Why Wix?"]);
     await tool("answer_question", { question: "Why Wix?", answer: "I use it daily.", job_id: "67ff4ef965d91ef7" });

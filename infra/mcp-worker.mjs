@@ -159,7 +159,7 @@ const LISTED_JOB = {
   properties: {
     ...JOB_PROPS,
     other_locations: { type: "array", items: { type: "string" }, description: "Other places the same posting is listed for." },
-    salary: { type: ["string", "null"], description: "Monthly, in shekels, as listed or estimated." },
+    salary: { type: ["string", "null"], description: "The employer's own figure as written, in its currency and period, or our monthly estimate, marked \"a month (estimate)\"." },
   },
   required: [...JOB_REQUIRED, "other_locations", "salary"],
 };
@@ -1016,9 +1016,13 @@ function shapeJob(j, now) {
   };
 }
 
+// Our estimates are monthly; an employer's own figure keeps its own wording.
+function salaryText(j) {
+  return j.salary_text ? `${j.salary_text}${j.salary_is_estimate ? " a month (estimate)" : ""}` : null;
+}
+
 function listedJob(j, now) {
-  const salary = j.salary_text ? `${j.salary_text}${j.salary_is_estimate ? " (estimate)" : ""}` : null;
-  return { ...shapeJob(j, now), other_locations: [], salary };
+  return { ...shapeJob(j, now), other_locations: [], salary: salaryText(j) };
 }
 
 // One posting can come back as several rows: a role open in two cities
@@ -1449,7 +1453,7 @@ async function getBestMatches(args, env, ctx, trace, now, token) {
     matches: (d.matches || []).slice(0, limit).map((j) => ({
       id: j.id, title: j.title, company: j.company_name || j.company_domain || "", location: j.location || "",
       job_skills: (j.skills || "").split(",").filter(Boolean), skills_shared: j.match_score ?? null,
-      salary: j.salary_text || null, url: link(`/job/${encodeURIComponent(j.id)}`),
+      salary: salaryText(j), url: link(`/job/${encodeURIComponent(j.id)}`),
     })),
   };
 }
