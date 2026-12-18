@@ -28525,3 +28525,27 @@ vita-green.de
 world-central.com
 wpt.com
 zoopla.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+vision-ford.com
+westfalia.ai
+vitabiotics.com
+white-fox.com
+wmpcompanies.com
+yodeck.com
+zilo.io
+advancing.de
+worknomads.com
+zaelab.com
+vnd.com
+vitaly.ai
+vitalitygroup.de
+weatherbys.net
+wilkinguttenplan.com
+wifi.com
+vista-group.net
+workstate.com
+worldfish.com
+winnow.io
+zippd.com
+wifinity-4.com
