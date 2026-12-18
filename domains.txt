@@ -28503,3 +28503,11 @@ xenon7.com
 woodfibre-management-limited.com
 vivo.com
 xm.net
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+zifo.com
+wurth.co
+wati.com
+vogtpower.com
+webranking.net
+winbro.net
