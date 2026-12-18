@@ -28469,3 +28469,6 @@ bet99.net
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 covant.ai
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+weekday-1.com
