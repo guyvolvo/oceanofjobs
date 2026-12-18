@@ -28511,3 +28511,17 @@ wati.com
 vogtpower.com
 webranking.net
 winbro.net
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+zoomo.com
+zipwater.com
+volton.com
+whitecollarshrm.com
+zeroavia.com
+vivaldi.com
+zealthy.net
+zincnetwork.com
+vita-green.de
+world-central.com
+wpt.com
+zoopla.com
