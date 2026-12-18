@@ -28570,3 +28570,18 @@ wildlife.com
 xite.com
 zero100.com
 4th-and.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+voicediq.com
+volt.com
+warrcloud.com
+w-dot.com
+west-wing.com
+wilconw.com
+wonderbly.com
+yourhero.com
+zeptolab.com
+worcestershire-county-cricket-club.com
+northcoders.com
+techreturners.com
+adidasfoundation.com
