@@ -28480,3 +28480,11 @@ winthrop.com
 # Common Crawl discovery batch (merge_discovered_batch.py)
 virtuhire.com
 we-are.io
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+youtrip.net
+voyago.com
+zirtual.com
+victory-home.com
+whizz.com
+workmotion.com
