@@ -28472,3 +28472,7 @@ covant.ai
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 weekday-1.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+workana.com
+winthrop.com
