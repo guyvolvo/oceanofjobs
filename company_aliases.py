@@ -58,6 +58,8 @@ REAL_DOMAIN = {
     "eleoshealth.com": "eleos.health",
     "wix2.com": "wix.com",
     "apolloio.com": "apollo.io",
+    # Airbus's Workday tenant "ag", recorded under ag.ai, which is for sale.
+    "ag.ai": "airbus.com",
     "soci.io": "soci.ai",
     # Moved here from the board's own icon table (app.js, audited
     # 2026-09-11) when the board stopped fetching icons itself and the
