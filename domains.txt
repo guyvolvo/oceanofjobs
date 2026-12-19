@@ -28585,3 +28585,6 @@ worcestershire-county-cricket-club.com
 northcoders.com
 techreturners.com
 adidasfoundation.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+open-cosmos.com
