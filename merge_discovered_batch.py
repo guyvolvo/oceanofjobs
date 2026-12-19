@@ -237,7 +237,10 @@ def main() -> int:
               f"skipping this batch, queue left untouched ({len(queue)} remaining)", file=sys.stderr)
         return 0
 
-    batch = queue[:BATCH_SIZE]
+    # A blocked domain leaves the queue without reaching domains.txt or
+    # known.json, whatever token discovery found it under.
+    blocked = {r.get("domain") for r in load_rejected(REJECTED_PATH) if r.get("blocked")}
+    batch = [c for c in queue[:BATCH_SIZE] if c.get("domain") not in blocked]
     remaining = queue[BATCH_SIZE:]
     # Workday tenants go to workday-tenants.json, the hourly Workday
     # Lambda's own list, never to domains.txt or known.json: the fast
