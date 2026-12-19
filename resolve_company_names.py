@@ -85,6 +85,8 @@ from pathlib import Path
 
 import requests
 
+from api.countries import COUNTRY_NAMES
+
 TIMEOUT = 12
 WORKERS = 12
 UA = "Mozilla/5.0 (compatible; Ocean of Jobs/1.0; +https://oceanofjobs.com)"
@@ -217,6 +219,16 @@ STATIC_NAMES = {
     "andersonsinc.com": "The Andersons",                      #  88
     "dodgeandcox.com": "Dodge & Cox",                         #  16
     "bristow.myworkdayjobs.com": "Bristow Group",             #  16
+    # Workday hiring organizations that are a subsidiary or a ledger line
+    # (2026-12-19, issue #118). ag.ai is Airbus's "ag" tenant on a guessed,
+    # parked domain.
+    "ag.ai": "Airbus",                                        # 3,615
+    "manulife.ai": "Manulife",                                # 642
+    "sonyglobal.myworkdayjobs.com": "Sony",                   # 144
+    # Okta's own name is in GENERIC_NAMES, for boards that redirect to its login.
+    "okta.com": "Okta",                                       # 330
+    # Every listing's hiring organization is "Peru: Mastercard Peru" (#124).
+    "mastercard.com": "Mastercard",
     # A Personio slug guessed into a domain that is one person's homepage.
     # "" shows the domain, which is better than his name.
     "jonathan.com": "",
@@ -351,9 +363,11 @@ def _strip_legal(name: str | None) -> str | None:
 # ("- KCE Champions"). A code is capitals, digits, underscores and
 # dashes only, with a letter and a digit and three characters in it, or
 # two or more bare digits; so 3M, 7-Eleven, 2U, R1, 1st Source and
-# 23andMe keep their names.
+# 23andMe keep their names. Or a country and a colon ("Peru: Mastercard
+# Peru", #124), only for a name in COUNTRY_NAMES so a real name keeps its colon.
 _ORG_PREFIX = re.compile(
     r"^(?:\([^)]*\)\s*|-\s+"
+    r"|(?i:" + "|".join(re.escape(c) for c in sorted(COUNTRY_NAMES, key=len, reverse=True)) + r"):\s*"
     r"|(?=[A-Z0-9_-]{3})(?=[A-Z_-]*\d)(?=[\d_]*[A-Z])[A-Z0-9_-]+[\s-]+"
     r"|\d{2,}[\s-]+)+"
 )
@@ -562,6 +576,10 @@ GENERIC_NAMES = {"jobs", "job board", "job openings", "careers", "career site",
                  "sign in to your account", "companies", "external", "corporate",
                  # the login a board redirected to, not the board (eggfarmersofcanada: "OneLogin")
                  "onelogin", "okta", "bamboohr", "microsoft", "sign in"}
+
+
+def is_generic(name) -> bool:
+    return (name or "").strip().lower() in GENERIC_NAMES
 
 
 # When the board itself gives nothing. Measured 2026-11-08: 462 companies
@@ -865,6 +883,9 @@ def main() -> int:
             return False
         if domain not in names:
             return True
+        # A name stored before GENERIC_NAMES caught it is asked again (#117).
+        if is_generic(names[domain]):
+            return True
         return names[domain] == "" and tried.get(domain, "") <= stale
 
     todo, seen = [], set()
@@ -900,7 +921,8 @@ def main() -> int:
                 found += 1
                 by_source[source or "?"] = by_source.get(source or "?", 0) + 1
                 tried.pop(domain, None)
-            elif args.refresh or not names.get(domain):  # a retry that fails keeps the old name; --refresh retracts
+            # a retry that fails keeps the old name, unless it is generic; --refresh retracts
+            elif args.refresh or not names.get(domain) or is_generic(names[domain]):
                 names[domain] = ""
                 tried[domain] = stamp
 

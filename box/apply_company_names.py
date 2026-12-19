@@ -41,7 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from lock import exclusive  # noqa: E402
 from referral_boards import REFERRAL_BOARDS  # noqa: E402
-from resolve_company_names import NAMES_KEY, STATIC_NAMES  # noqa: E402
+from resolve_company_names import NAMES_KEY, STATIC_NAMES, is_generic  # noqa: E402
 
 DB = Path(os.environ.get("DATA_PATH", "/var/lib/otj/jobs.db"))
 BUCKET = os.environ.get("DATA_BUCKET", "")
@@ -64,6 +64,9 @@ def load_names(bucket: str) -> dict[str, str]:
             names.update(json.loads(local.read_text(encoding="utf-8")))
         except (OSError, ValueError) as e:
             print(f"ignoring unreadable {local}: {e}", file=sys.stderr)
+    # A generic name ("Jobs", "Sign in to your account") stored before the
+    # resolver rejected it clears the row, so the board shows the domain (#117).
+    names = {d: "" if is_generic(n) else n for d, n in names.items()}
     # The static map wins: it is the one place a wrong resolved name can
     # be corrected without touching S3.
     names.update(STATIC_NAMES)
