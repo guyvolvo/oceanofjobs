@@ -64,6 +64,15 @@ out = probe._fill_classifications([job(salary="$200K - $240K", source="disclosed
 check("a disclosed range survives untouched", out.salary_text, "$200K - $240K")
 check("and keeps its source", out.salary_source, "disclosed")
 
+# A range written into the description beats the estimate (issue #113):
+# live Northrop job 9ff7ca81f2377995 showed our "$16K - $22K" a month.
+ngc = job(location="United States-California-El Segundo")
+ngc.description = "Primary Level Salary Range: $147,500.00 - $221,000.00\n\nThe above salary range"
+out = probe._fill_classifications([ngc], "acme.com")[0]
+check("pay in the description is read as disclosed", out.salary_source, "disclosed")
+check("and is not an estimate", out.salary_is_estimate, False)
+check("and keeps the employer's figures", out.salary_text, "$147,500 - $221,000")
+
 # Israel goes to the table, never the matrix. There are no Israeli
 # disclosed ranges, so the matrix has nothing to say about Tel Aviv.
 out = probe._fill_classifications([job(location="Tel Aviv, Israel")], "acme.com")[0]

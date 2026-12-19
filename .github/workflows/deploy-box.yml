@@ -40,6 +40,8 @@ on:
       # checkout, so a parser fix has to reach the box as well as the
       # Lambda. The worker restarts itself hourly onto whatever is here.
       - "probe.py"
+      # probe.py imports it to read pay out of descriptions.
+      - "salary_model.py"
       - "companies.yml"
       - "company_logo.py"
   workflow_dispatch: {}

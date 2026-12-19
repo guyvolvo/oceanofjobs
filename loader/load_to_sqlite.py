@@ -956,6 +956,10 @@ def would_not_change(row, j: dict, ts: str, already_tracked_company: bool) -> bo
     estimate = int(bool(j.get("salary_is_estimate")))
     source = j.get("salary_source") or (None if not text else "table" if estimate else "disclosed")
     if text:
+        # A disclosed figure read from the description once outlives the
+        # estimate every later poll without the description makes.
+        if source == "estimated" and estimate and not desc and row["salary_text"] and row["salary_is_estimate"] == 0:
+            return True
         return (text, estimate, source) == (row["salary_text"], row["salary_is_estimate"], row["salary_source"])
     # No figure this poll: every branch keeps the stored one, except an
     # 'estimated' source and the withdrawal of an estimate by a poll that

@@ -1092,6 +1092,16 @@ def _format_money(annual: float, currency: str) -> str:
     return f"{currency}{round(annual / _MONTHS_PER_YEAR / 1000):,.0f}K"
 
 
+def _pay_in_description(description: str | None, country: str | None) -> str | None:
+    """The range the employer wrote into the description, or None. Guarded
+    like the matrix: a missing module costs the figure, never the scrape."""
+    try:
+        from salary_model import pay_in_description
+    except Exception:
+        return None
+    return pay_in_description(description, country)
+
+
 def _learned_salary(job: "Job", domain: str | None) -> tuple[str, str] | None:
     """(text, currency) from the published cells, or None.
 
@@ -4959,7 +4969,9 @@ def _fill_classifications(jobs: list[Job], domain: str | None = None) -> list[Jo
     answer, and stops at the first that produces one:
 
       disclosed  the employer published a range, set by the fetcher
-                 (f_ashby today). Never overwritten by anything below.
+                 (Ashby, Pinpoint) or read here from the description
+                 (salary_model.pay_in_description). Never overwritten by
+                 anything below.
       table      the Israeli role x seniority table in this file. Only
                  for Israel-located listings, which is the one market it
                  covers and the one market nobody discloses in.
@@ -4982,6 +4994,10 @@ def _fill_classifications(jobs: list[Job], domain: str | None = None) -> list[Jo
         j.country = country_string(j.location)
         j.city = city_string(j.location)
         if j.salary_text is not None:
+            continue
+        stated = _pay_in_description(j.description, j.country)
+        if stated:
+            j.salary_text, j.salary_is_estimate, j.salary_source = stated, False, "disclosed"
             continue
         if j.location and any(kw in j.location.lower() for kw in IL_KEYWORDS):
             estimate = _estimate_salary(j.title, j.description, j.seniority)
