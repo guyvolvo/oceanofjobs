@@ -79,6 +79,9 @@ d = job_page.render(nl, NOW)
 check("a closing date in the text becomes a tag with the days left, bold in the text, and validThrough",
       "Closes Oct 19 · 31 days left" in d and "<b>Reageer vóór 19 oktober 2026</b>" in d
       and ld_of(d)["validThrough"] == "2026-10-19T23:59:59" and 'Closes</span><span class="pg-fact-v">Oct 19, 2026' in d, d[d.find("pg-tags"):][:400])
+late = job_page.render(nl, datetime(2026, 10, 22, 12, 0, tzinfo=timezone.utc))
+check("a closing date that has passed on a listing still open is dropped from the page and validThrough",
+      "Closes" not in late and "days left" not in late and "validThrough" not in ld_of(late), late[late.find("pg-tags"):][:400])
 check("an internship says so, as the Type, and in the markup",
       '>Internship</span>' in d and 'Type</span><span class="pg-fact-v">Internship' in d and ld_of(d)["employmentType"] == "INTERN")
 check("a Dutch listing says it is one", "Listing in Dutch" in d)

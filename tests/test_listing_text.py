@@ -37,6 +37,14 @@ check("no year: this year, or next when that is past", dl("Apply before 19 Octob
 check("a date with no closing cue is not a deadline", dl("We opened our office on 3 March 2021.") is None and dl("Founded in 1998.") is None)
 check("a date far in the past is not a deadline", dl("Apply by 1 January 2020.") is None)
 check("a date more than a year out is not a deadline", dl("Apply by 1 January 2028.") is None)
+check("'intends to fill this position by' is a hiring target, not a closing date",
+      dl("MASTERCARD INTENDS TO FILL THIS POSITION BY 03/17/2027.", country="US") is None
+      and dl("THIS POSTING IS FOR A CURRENT VACANCY AND THE EMPLOYER INTENDS TO FILL THIS POSITION BY 03/17/2027.", country="US") is None
+      and dl("The employer intends to fill this position by 17 March 2027.") is None)
+check("other 'by' cues still read as closing dates",
+      dl("Apply by 03/17/2027.", country="US") == date(2027, 3, 17)
+      and dl("Applications received by October 19, 2026 will be considered.") == date(2026, 10, 19)
+      and dl("We intend to fill this position quickly. Please apply by 19 October 2026.") == date(2026, 10, 19))
 check("the matched phrase is returned for the page to set in bold",
       lt.deadline_from("Please apply by 19 October 2026 at the latest.", NOW)[1] == "apply by 19 October 2026")
 
