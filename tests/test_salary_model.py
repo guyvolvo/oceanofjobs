@@ -22,6 +22,7 @@ from salary_model import (  # noqa: E402
     SalaryModel,
     metro_of,
     parse_disclosed,
+    pay_in_description,
 )
 
 failures: list[str] = []
@@ -136,6 +137,64 @@ original = SalaryModel.build(rows, "$")
 restored = SalaryModel.from_json(original.to_json())
 check("a round trip through JSON predicts identically",
       restored.predict(job()), original.predict(job()))
+
+# Pay written into a description (issue #113). Every sentence below is
+# copied from a live listing, numbers included, unless it says otherwise.
+NGC = ("We also offer exceptional benefits/healthcare and a great 401K matching program!\n\n"
+       "Primary Level Salary Range: $147,500.00 - $221,000.00\n\n"
+       "The above salary range represents a general guideline;")
+check("Northrop's primary level range", pay_in_description(NGC, "US"), "$147,500 - $221,000")
+check("rebuilt text parses as a disclosed range",
+      parse_disclosed(pay_in_description(NGC, "US")), ("$", 147_500.0, 221_000.0))
+check("Northrop's two levels give the span of both",
+      pay_in_description("Primary Level Salary Range: $118,000.00 - $176,500.00\n\n"
+                         "Secondary Level Salary Range: $147,500.00 - $221,000.00\n\nThe above salary range", "US"),
+      "$118,000 - $221,000")
+check("an hourly range and an annual one are not spanned (made up)",
+      pay_in_description("Hourly rate: $40 - $50 per hour. Annual salary range: $83,200 - $104,000.", "US"), None)
+check("Northrop intern pay is hourly",
+      pay_in_description("Intern Pay Range: Bachelor’s: $19.50 to $35.50 per hour Master’s: $27.50 to $43.50 per hour", "US"),
+      "$19.50 - $35.50 per hour")
+check("Adobe hourly with cents",
+      pay_in_description("The U.S. pay range for this position is $45.00 - $55.00 hourly. Your recruiter", "US"),
+      "$45 - $55 per hour")
+check("hourly rate annualises through parse_disclosed",
+      parse_disclosed("$45 - $55 per hour"), ("$", 93_600.0, 114_400.0))
+check("RTX's currency code after each figure",
+      pay_in_description("The salary range for this role is 145,600 USD - 276,800 USD. The salary range provided", "US"),
+      "$145,600 - $276,800")
+check("a code in front signs both ends, even off a US-only listing",
+      pay_in_description("Base salary range: USD 120,000 - 150,000 per year.", ""), "$120,000 - $150,000")
+check("ranges in K, thousands signed once (made up)",
+      pay_in_description("The base pay range for this role is $120-150K.", "US"), "$120,000 - $150,000")
+check("Airbnb's em dash and trailing code",
+      pay_in_description("USA Annual Base Pay Hiring Range $196,000 — $245,000 USD Reasonable Accommodations", "US"),
+      "$196,000 - $245,000")
+check("Coinbase's exclusion note does not read as a bonus",
+      pay_in_description("Annual base salary range (excluding equity and bonus): $148,835 — $175,100 USD", "US"),
+      "$148,835 - $175,100")
+check("a sign-on bonus between cue and figures is skipped (made up)",
+      pay_in_description("Compensation range: in addition, a sign-on bonus of $10,000 - $20,000 may apply.", "US"), None)
+check("a bonus figure after a base range is not read as the range",
+      pay_in_description("Base salary range: $150,000 - $180,000 plus a $20,000 - $30,000 annual bonus.", "US"),
+      "$150,000 - $180,000")
+check("Robinhood's zone label is skipped, the range may be another city's",
+      pay_in_description("Base Pay Range: Zone 1 (Menlo Park, CA; New York, NY) $166,000 — $195,000 USD", "US"), None)
+check("Nvidia's 20-94 intern spread is too wide to trust",
+      pay_in_description("The expected hourly rate for this position is 20 USD – 94 USD.", "US"), None)
+check("hourly-sized numbers with no hourly word are skipped",
+      pay_in_description("Annual base salary range: $32.45 — $32.45 USD", "US"), None)
+check("a monthly range is skipped (made up)",
+      pay_in_description("Salary range: $20,000 - $25,000 per month", "US"), None)
+check("a bare $ off a non-US listing is skipped, it may be CAD",
+      pay_in_description("Salary range: $90,000 - $110,000", "CA"), None)
+check("a single 'up to' figure is no range (made up)",
+      pay_in_description("Salary range: up to $150,000", "US"), None)
+check("a figure with no cue is skipped",
+      pay_in_description("Closed deals ($50K–$250K+) and expanded accounts", "US"), None)
+check("R$ is not a dollar sign (made up)",
+      pay_in_description("Salary range: R$120,000 - R$150,000", "US"), None)
+check("nothing to read", pay_in_description(None, "US"), None)
 
 print()
 if failures:
