@@ -50,6 +50,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from discover_companies import REJECTED_PATH, load_rejected
+
 ROOT = Path(__file__).parent
 QUEUE_PATH = ROOT / "pending-discovery-candidates.json"
 
@@ -235,6 +237,10 @@ def main() -> int:
 
     queue = json.loads(QUEUE_PATH.read_text(encoding="utf-8")) if QUEUE_PATH.exists() else []
     seen = {(c["ats"], c["token"]) for c in queue}
+    # Rejected boards are not queued again, including the ones the merge
+    # skipped because another board holds their domain (#117).
+    # discover_companies.py skips them as well; this is the queue's own check.
+    seen |= {(r.get("ats"), r.get("token")) for r in load_rejected(REJECTED_PATH)}
     added = 0
 
     if args.only_directory:

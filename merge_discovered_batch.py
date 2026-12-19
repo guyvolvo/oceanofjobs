@@ -194,14 +194,20 @@ def add_oracle_boards(candidates: list[dict]) -> int:
 
 
 def add_rejected(candidates: list[dict]) -> None:
-    """Record candidates that probed to nothing, so discovery stops
-    queueing them again every day. load_rejected drops expired entries,
+    """Record candidates that probed to nothing, or whose domain another
+    board holds ("conflict" says which), so discovery stops queueing them
+    again every day. load_rejected drops expired entries,
     so rewriting from it prunes them."""
     today = datetime.now(timezone.utc).date().isoformat()
     rows = load_rejected(REJECTED_PATH) + [
-        {"domain": c.get("domain"), "ats": c.get("ats"), "token": c.get("token"), "rejected": today}
+        {"domain": c.get("domain"), "ats": c.get("ats"), "token": c.get("token"), "rejected": today,
+         **({"conflict": c["conflict"]} if c.get("conflict") else {})}
         for c in candidates]
     REJECTED_PATH.write_text(json.dumps(rows, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def board_key(entry: dict) -> tuple:
+    return entry.get("ats"), (entry.get("token") or "").lower()
 
 
 def main() -> int:
@@ -364,15 +370,31 @@ def main() -> int:
         # already had. See this module's own docstring for why this
         # replaced a jobs.db write entirely rather than becoming a third
         # partition shape.
+        conflicts: dict[str, dict] = {}
+
         def upsert(known):
             by_domain = {e["domain"]: e for e in known or []}
+            conflicts.clear()  # s3_update_json re-runs this on a newer known.json after a conflict
             for r in hits:
+                held = by_domain.get(r["domain"])
+                # A different board already holds this domain. Replacing it
+                # left the old board's rows open forever, because closing
+                # only reads (domain, ats) of the board being polled (#117).
+                # A real ATS move gets through once the old board empties:
+                # demote_empty_boards releases the domain from known.json.
+                if held and held.get("ats") and board_key(held) != board_key(r):
+                    conflicts[r["domain"]] = {**r, "conflict": f"{r['domain']} held by {held['ats']}:{held.get('token')}"}
+                    continue
                 by_domain[r["domain"]] = {"domain": r["domain"], "ats": r["ats"], "token": r.get("token")}
-            print(f"merging {len(hits)} newly-resolved companies into known.json ({len(by_domain)} total)",
-                  file=sys.stderr)
+            print(f"merging {len(hits) - len(conflicts)} newly-resolved companies into known.json "
+                  f"({len(by_domain)} total)", file=sys.stderr)
             return list(by_domain.values())
 
         s3_update_json(bucket, "known.json", ROOT / "known-for-discovery-merge.json", upsert)
+        if conflicts:
+            add_rejected(list(conflicts.values()))
+            print(f"  {len(conflicts)} skipped, their domain is held by another board, written to "
+                  f"{REJECTED_PATH.name}: {', '.join(c['conflict'] for c in conflicts.values())}", file=sys.stderr)
     elif not bucket:
         print("DATA_BUCKET not set -- skipping known.json update (local/test run)", file=sys.stderr)
 
