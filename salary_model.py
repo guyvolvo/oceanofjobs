@@ -157,6 +157,103 @@ def parse_disclosed(text: str) -> tuple[str, float, float] | None:
     return currency, min(values), max(values)
 
 
+# Pay the employer wrote into the description, for ATSes with no salary
+# field (issue #113). US pay transparency laws put a range in most US
+# postings ("Primary Level Salary Range: $147,500.00 - $221,000.00"), and
+# without reading it the listing showed our estimate instead.
+#
+# Deliberately narrow: a range only counts right after a cue, with a
+# currency on it, inside sane bounds, and with nothing between the cue and
+# the range that says it is a bonus, equity or another extra. A miss
+# falls through to the estimate, which is labelled as one. A wrong hit
+# would be shown as the employer's own figure, so precision wins.
+_PAY_CUE = re.compile(
+    r"\b(?:(?:salary|pay|compensation|hiring|wage)\s+(?:range|rate|scale|band)s?"
+    r"|base\s+(?:pay|salary)|annual\s+(?:base\s+)?salary|hourly\s+(?:rate|pay|wage)s?"
+    r"|starting\s+(?:salary|pay|wage))\b",
+    re.IGNORECASE,
+)
+_AMOUNT = (r"(?<![A-Za-z$\d,.])(?P<{c}>US\$|CA\$|C\$|USD|CAD|GBP|EUR|\$|£|€)?\s?"
+           r"(?P<{n}>\d{{1,3}}(?:,\d{{3}})+(?:\.\d\d)?|\d+(?:\.\d\d)?)(?:\s?(?P<{k}>[kK])\b)?")
+_RANGE = re.compile(
+    _AMOUNT.format(c="c1", n="n1", k="k1") + r"(?:\s?(?:USD|CAD))?\s*(?:-|–|—|to|and)\s*"
+    + _AMOUNT.format(c="c2", n="n2", k="k2") + r"(?:\s?(?P<c3>USD|CAD|GBP|EUR)\b)?"
+)
+_SIGNS = {"US$": "$", "USD": "$", "CA$": "CA$", "C$": "CA$", "CAD": "CA$", "GBP": "£", "£": "£", "EUR": "€", "€": "€"}
+_EXTRA = re.compile(
+    r"bonus|equity|sign-?on|signing|commission|stipend|relocation|incentive|\bote\b|on-target"
+    r"|allowance|reimburs|tuition|401|\bstock|\brsu|shift differential|up to",
+    re.IGNORECASE,
+)
+_EXCLUDING = re.compile(r"\((?:excluding|not including|exclusive of)[^)]*\)", re.IGNORECASE)
+_HOURLY = re.compile(r"\bhour|\bhourly\b|/\s?hr\b|\bper hr\b", re.IGNORECASE)
+_OTHER_PERIOD = re.compile(r"\bmonth|\bweek|/\s?mo\b|/\s?wk\b|\bdaily\b|\bper day\b", re.IGNORECASE)
+_WINDOW = 120
+
+
+def pay_in_description(description: str | None, country: str | None) -> str | None:
+    """The employer's range as salary_text ("$147,500 - $221,000", or
+    "$25 - $35 per hour"), or None.
+
+    The text is rebuilt in parse_disclosed's own shape, a sign on both ends
+    and "per hour" when hourly, so the salary matrix reads these rows the
+    same way it reads Ashby's. A bare "$" counts only on a listing placed
+    in the US alone: in Toronto or Sydney it is another dollar.
+    """
+    if not description:
+        return None
+    us_only = {c.strip() for c in (country or "").split(",")} == {"US"}
+    found = set()
+    for cue in _PAY_CUE.finditer(description):
+        window = description[cue.end():cue.end() + _WINDOW]
+        m = _RANGE.search(window)
+        if not m:
+            continue
+        # "(excluding equity and bonus)" says what the range is not.
+        gap = _EXCLUDING.sub("", window[:m.start()])
+        tail = window[m.end():m.end() + 25]
+        # Something between the cue and the figures means they are not the
+        # range the cue named: a bonus, a second clause, an "up to".
+        if _EXTRA.search(gap) or re.search(r"\d", gap):
+            continue
+        signs = {_SIGNS.get(c.upper(), "$") for c in (m.group("c1"), m.group("c2"), m.group("c3")) if c}
+        if len(signs) != 1:
+            continue
+        sign = signs.pop()
+        bare = not (m.group("c3") or any(c and c != "$" for c in (m.group("c1"), m.group("c2"))))
+        if bare and not us_only:
+            continue
+        lo, hi = (float(m.group(n).replace(",", "")) for n in ("n1", "n2"))
+        k1, k2 = bool(m.group("k1")), bool(m.group("k2"))
+        # "$120-150K" signs the thousands once, at the end.
+        if k2 and not k1 and lo < 1000:
+            k1 = True
+        lo, hi = lo * (1000 if k1 else 1), hi * (1000 if k2 else 1)
+        if not (0 < lo <= hi <= lo * 3):
+            continue
+        context = cue.group(0) + " " + gap + " " + tail
+        if _OTHER_PERIOD.search(context):
+            continue
+        if 15_000 <= lo and hi <= 1_000_000:
+            found.add((sign, False, lo, hi))
+        elif 7 <= lo and hi <= 500 and _HOURLY.search(context):
+            found.add((sign, True, lo, hi))
+    # Several ranges are levels ("Primary Level", "Secondary Level") or
+    # places ("Zone 1", "CA, NY, NJ"). The first one alone can be another
+    # level's or city's pay; the span of all of them holds this listing's.
+    # Mixed currencies or periods are not a span.
+    if not found or len({(sign, hourly) for sign, hourly, _, _ in found}) != 1:
+        return None
+    sign, hourly = next(iter(found))[:2]
+    lo, hi = min(f[2] for f in found), max(f[3] for f in found)
+    if hi > lo * 3:
+        return None
+    if hourly:
+        fmt = (lambda v: f"{v:,.2f}" if v % 1 else f"{v:,.0f}")
+        return f"{sign}{fmt(lo)} - {sign}{fmt(hi)} per hour"
+    return f"{sign}{lo:,.0f} - {sign}{hi:,.0f}"
+
+
 # Broadest last. Each entry is (name, key function); a None key means the
 # row cannot be placed at this level and the chain moves on.
 #
