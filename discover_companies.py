@@ -510,8 +510,9 @@ def load_already_tracked(ats: str) -> set[str]:
     return {c["token"].split(":")[0].lower() for c in resp.json()["companies"] if c.get("token")}
 
 
-# Candidates the merge probed and found nothing for
-# (merge_discovered_batch.py writes it). Skipped here so the same dead
+# Candidates the merge probed and found nothing for, or skipped because
+# another board already holds their domain (merge_discovered_batch.py
+# writes it). Skipped here so the same dead
 # board is not verified and queued again every day; an entry expires
 # after REJECTED_DAYS so a company that opens a board later is retried.
 # An entry with "blocked" (the reason) never expires, and the merge also
@@ -724,7 +725,13 @@ def _guess_domain(token: str, sess: requests.Session) -> tuple[str, bool]:
         if _try(candidate):
             return candidate, True
 
+    parts = token.split("-")
     for stem in _candidate_stems(token):
+        # One word cut from a hyphenated token is too common to trust:
+        # "hack-something" answered as hack.com, an unrelated site (#117).
+        # Left to the unverified fallback below.
+        if len(parts) > 1 and stem in parts:
+            continue
         for tld in _DOMAIN_GUESS_TLDS:
             candidate = f"{stem}.{tld}"
             if _try(candidate):

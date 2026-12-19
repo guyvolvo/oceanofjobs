@@ -32,6 +32,7 @@ import discover_companies as dc  # noqa: E402
 import load_to_sqlite as lts  # noqa: E402
 import merge_discovered_batch as mdb  # noqa: E402
 import probe  # noqa: E402
+import refresh_discovery_queue as rdq  # noqa: E402
 import scrape_workday_handler as handler  # noqa: E402
 
 failures = []
@@ -201,6 +202,101 @@ finally:
     (mdb.ROOT, mdb.QUEUE_PATH, mdb.DOMAINS_PATH, mdb.TENANTS_PATH, mdb.ORACLE_PATH, mdb.REJECTED_PATH,
      mdb.recent_fast_poll_had_errors, mdb.latest_fast_poll_duration_ms, mdb.subprocess.run, mdb.s3_update_json) = saved
     shutil.rmtree(tmp, ignore_errors=True)
+
+# A domain another board already holds is not taken over (#117): the old
+# board's rows would never close. The candidate goes to the rejected list
+# with the board that holds it, and the next refresh does not queue it.
+tmp = Path(tempfile.mkdtemp())
+saved = (mdb.ROOT, mdb.QUEUE_PATH, mdb.DOMAINS_PATH, mdb.TENANTS_PATH, mdb.ORACLE_PATH, mdb.REJECTED_PATH,
+         mdb.recent_fast_poll_had_errors, mdb.latest_fast_poll_duration_ms, mdb.s3_update_json,
+         rdq.QUEUE_PATH, rdq.REJECTED_PATH, rdq._discover, sys.argv)
+try:
+    mdb.ROOT = tmp
+    mdb.QUEUE_PATH = tmp / "queue.json"
+    mdb.DOMAINS_PATH = tmp / "domains.txt"
+    mdb.TENANTS_PATH = tmp / "workday-tenants.json"
+    mdb.ORACLE_PATH = tmp / "oracle-boards.json"
+    mdb.REJECTED_PATH = tmp / "discovery-rejected.json"
+    mdb.QUEUE_PATH.write_text(json.dumps([
+        {"ats": "ashby", "token": "deliveroo", "domain": "deliveroo.com", "job_count": 8},
+        {"ats": "greenhouse", "token": "Aleph", "domain": "aleph.com", "job_count": 9},
+        {"ats": "greenhouse", "token": "new", "domain": "new.com", "job_count": 3},
+    ]), encoding="utf-8")
+    mdb.DOMAINS_PATH.write_text("deliveroo.com\naleph.com\n", encoding="utf-8")
+    mdb.recent_fast_poll_had_errors = lambda: False
+    mdb.latest_fast_poll_duration_ms = lambda: 1000.0
+    held = [{"domain": "deliveroo.com", "ats": "greenhouse", "token": "deliveroo"},
+            {"domain": "aleph.com", "ats": "greenhouse", "token": "aleph"}]
+    calls = []
+
+    def fake_update(bucket, key, path, fn):
+        # Run twice, as s3_update_json does after a conflicting push.
+        calls.append(fn(list(held)))
+        calls.append(fn(list(held)))
+
+    mdb.s3_update_json = fake_update
+    rc = mdb.main()
+    known = {e["domain"]: e for e in calls[-1]}
+    check("merge with a held domain succeeds", rc == 0, repr(rc))
+    check("the held domain keeps its board",
+          known["deliveroo.com"] == {"domain": "deliveroo.com", "ats": "greenhouse", "token": "deliveroo"},
+          repr(known["deliveroo.com"]))
+    check("the same board under another case is not a conflict", known["aleph.com"]["ats"] == "greenhouse")
+    check("a new domain still merges", known.get("new.com", {}).get("token") == "new", repr(known))
+    rejected = json.loads(mdb.REJECTED_PATH.read_text(encoding="utf-8"))
+    check("the conflict is recorded once, with the board that holds the domain",
+          [(r["ats"], r["token"], r.get("conflict")) for r in rejected]
+          == [("ashby", "deliveroo", "deliveroo.com held by greenhouse:deliveroo")], repr(rejected))
+    check("and is not queued again by the merge", json.loads(mdb.QUEUE_PATH.read_text(encoding="utf-8")) == [])
+
+    # The next day's refresh: discovery finds the same board again.
+    rdq.QUEUE_PATH = tmp / "queue.json"
+    rdq.REJECTED_PATH = mdb.REJECTED_PATH
+    rdq._discover = lambda args, label: [
+        {"ats": "ashby", "token": "deliveroo", "guessed_domain": "deliveroo.com", "job_count": 8},
+        {"ats": "ashby", "token": "fresh", "guessed_domain": "fresh.com", "job_count": 2},
+    ] if args[1] == "ashby" else []
+    sys.argv = ["refresh_discovery_queue.py"]
+    rdq.main()
+    queued = [(c["ats"], c["token"]) for c in json.loads(rdq.QUEUE_PATH.read_text(encoding="utf-8"))]
+    check("refresh does not queue the conflicting board again", queued == [("ashby", "fresh")], repr(queued))
+finally:
+    (mdb.ROOT, mdb.QUEUE_PATH, mdb.DOMAINS_PATH, mdb.TENANTS_PATH, mdb.ORACLE_PATH, mdb.REJECTED_PATH,
+     mdb.recent_fast_poll_had_errors, mdb.latest_fast_poll_duration_ms, mdb.s3_update_json,
+     rdq.QUEUE_PATH, rdq.REJECTED_PATH, rdq._discover, sys.argv) = saved
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+# A hyphenated token is not verified on its first word alone (#117):
+# "hack-something" answered as hack.com, an unrelated site.
+class FakeSession:
+    def __init__(self, live):
+        self.live, self.tried = live, []
+
+    def get(self, url, **kw):
+        host = url.split("://", 1)[1]
+        self.tried.append(host)
+        if host not in self.live:
+            raise dc.requests.ConnectionError(host)
+        return type("R", (), {"status_code": 200, "text": "<html>" + "x" * 300 + "</html>"})()
+
+
+sess = FakeSession({"hack.com"})
+check("a one-word cut of a hyphenated token is not a verified domain",
+      dc._guess_domain("hack-something", sess) == ("hack-something.com", False), repr(sess.tried))
+check("and is not even tried", "hack.com" not in sess.tried, repr(sess.tried))
+check("the whole hyphenated token still verifies",
+      dc._guess_domain("hack-something", FakeSession({"hack-something.io"})) == ("hack-something.io", True))
+check("a two-word cut of a longer token still verifies",
+      dc._guess_domain("avamere-skilled-advisors-llc", FakeSession({"avamere-skilled.com"}))
+      == ("avamere-skilled.com", True))
+check("the joined form still verifies",
+      dc._guess_domain("activate-interactive-pte-ltd", FakeSession({"activateinteractivepte.com"}))
+      == ("activateinteractivepte.com", True))
+check("an unhyphenated token still verifies on its stripped stem",
+      dc._guess_domain("deloitte6", FakeSession({"deloitte.com"})) == ("deloitte.com", True))
+check("a trailing TLD segment still wins first",
+      dc._guess_domain("reindeer-ai", FakeSession({"reindeer.ai"})) == ("reindeer.ai", True))
 
 pool = [f"t{i:02d}" for i in range(10)]
 seen = set()
