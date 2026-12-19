@@ -1946,7 +1946,10 @@ BACKFILL_MAX_PER_RUN = 60_000
 # takes at face value rather than recomputing, and the fill-only-what-is-
 # missing pass never revisits a row that holds a wrong answer instead of
 # no answer. Only a version bump heals those.
-PLACES_VERSION = "4"
+#
+# 5: US towns named after a foreign city or country ("Dublin, OH",
+# "Lebanon, PA") were tagged with that country (issue #115).
+PLACES_VERSION = "5"
 
 
 def _meta_get(conn: sqlite3.Connection, key: str) -> str | None:
@@ -1963,10 +1966,13 @@ def _meta_set(conn: sqlite3.Connection, key: str, value: str) -> None:
 
 
 def _write_places(conn: sqlite3.Connection, rows) -> None:
+    # Only rows whose answer changed: a version bump re-reads ~2M rows to
+    # change a fraction of a percent, and the box is disk-bound.
     conn.executemany(
-        "UPDATE jobs SET country = ?, city = ? WHERE id = ?",
-        [(country_string(r["location"]), city_string(r["location"]), r["id"])
-         for r in rows],
+        "UPDATE jobs SET country = ?, city = ? WHERE id = ? AND (country IS NOT ? OR city IS NOT ?)",
+        [(c, city, r["id"], c, city)
+         for r in rows
+         for c, city in [(country_string(r["location"]), city_string(r["location"]))]],
     )
 
 

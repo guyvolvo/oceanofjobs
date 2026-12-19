@@ -516,6 +516,58 @@ def _segment_country(seg: str) -> str | None:
     return None
 
 
+# Region codes abroad that are also US state codes: "Australia - WA" is
+# Western Australia, "Chennai, TN" Tamil Nadu, "Bogota, D.C." Colombia's capital.
+_OWN_REGION_CODES = {"AU": {"WA"}, "IN": {"TN"}, "CO": {"DC"}}
+
+
+def _stated_over_guess(seg: str, later: list[str]) -> str | None:
+    """The country a US state or country states right after a place name,
+    when it is not the country the name alone would guess. Else None.
+
+    "Dublin, OH" is Ohio, not Ireland, and "Lebanon, PA" is not Lebanon.
+    Issue #115: /api/jobs?country=LB returned US jobs. A US state written
+    in the same segment counts too ("US, Lebanon IN"). The guess stands
+    when what follows is its own country: IL after Tel Aviv is Israel, CA
+    after Toronto is Canada, Georgia after Tbilisi is the country. It also
+    stands when another country comes next, because then the segments are
+    a list ("London, Spain, Estonia") or the address goes on to name its
+    country ("Chennai, TN, India").
+    """
+    after, rest = (later[0].strip(), later[1:]) if later else ("", [])
+    m = _STATE_SUFFIX_RE.match(seg.strip())
+    if m and m.group(2) in US_STATES:
+        seg, after, rest = m.group(1), m.group(2), later
+    low = _norm(seg.strip().strip("."))
+    # Hong Kong and Singapore are cities and countries; they read as countries.
+    city = CITIES_FOLDED.get(low) if low not in COUNTRY_NAMES_FOLDED else None
+    guess = city or COUNTRY_NAMES_FOLDED.get(low)
+    if not guess or not after:
+        return None
+    state = _us_state_code(after) or (after[:2] if _STATE_ZIP_RE.match(after) and after[:2] in US_STATES else None)
+    if state == guess or state in _OWN_REGION_CODES.get(guess, ()) or _norm(after) == _norm(label_for(guess)):
+        return None
+    if state or _norm(after) in US_STATE_NAMES_FOLDED:
+        stated = "US"
+    elif not city:
+        # "Lebanon, us" is a town; "Serbia, cy" and "Israel, United States" are lists.
+        stated = "US" if after == "us" else None
+    elif _ALPHA2_RE.match(after) and after.upper() in ALPHA2:
+        stated = after.upper()
+    elif _norm(after) in CITIES_FOLDED:
+        # "London, Singapore" is two offices.
+        stated = None
+    else:
+        stated = (COUNTRY_NAMES_FOLDED.get(_norm(after)) or COUNTRY_ALPHA3.get(after)
+                  or {"US": "US", "UK": "GB"}.get(after))
+    if not stated or stated == guess:
+        return None
+    nxt = rest[0] if rest else ""
+    if nxt and _norm(nxt) not in CITIES_FOLDED and _segment_country(nxt) not in (None, stated):
+        return None
+    return stated
+
+
 def countries_of(location: str | None) -> list[str]:
     """Every country a location string names, in the order written.
 
@@ -541,7 +593,8 @@ def countries_of(location: str | None) -> list[str]:
         state_fallback = province_fallback = None
         for i, seg in enumerate(segments):
             following = segments[1] if i == 0 and len(segments) > 1 else ""
-            code = _segment_country(seg) or _admin1_country(seg, following)
+            code = (_stated_over_guess(seg, segments[i + 1:]) or _segment_country(seg)
+                    or _admin1_country(seg, following))
             if code:
                 # Every country in the group, not just the first.
                 # Stopping at the first was correct for an address, where

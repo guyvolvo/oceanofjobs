@@ -550,6 +550,32 @@ check("places_of names the same cities as cities_of",
       repr([loc for loc in DEDUPE_CORPUS if [p[2] for p in places_of(loc)] != cities_of(loc)]))
 
 
+# Issue #115. US towns named after a foreign city or country were tagged
+# with that country, so country=LB returned US jobs and the job page told
+# Google the same. A US state or a country written right after the name wins.
+for loc in ["Dublin, OH", "Vienna, VA", "Melbourne, FL", "Paris, TX", "Lebanon, PA",
+            "Holland, MI", "Lebanon, us", "Dublin, Ohio, United States",
+            "US, Lebanon IN", "Dublin, OH 43017", "Athens, GA", "Dublin, CA"]:
+    countries_are(loc, ["US"])
+countries_are("San Jose, Costa Rica", ["CR"])
+countries_are("London, ca", ["CA"])
+# Unless the code is the place's own country, a list follows, or the
+# address goes on to name its own country.
+for loc, expected in [("Tel Aviv, IL", ["IL"]), ("Tel Aviv IL", ["IL"]), ("Toronto, CA", ["CA"]),
+                      ("Berlin, DE", ["DE"]), ("Bangalore, IN", ["IN"]), ("Tbilisi, Georgia", ["GE", "US"]),
+                      ("Australia - WA", ["AU"]), ("Chennai, TN, India", ["IN"]),
+                      ("Bogota, D.C., COL", ["CO"]), ("London, UK", ["GB"]),
+                      ("Paris, France", ["FR"]), ("Toronto, ON", ["CA"]), ("Remote - US", ["US"]),
+                      ("Dublin", ["IE"]), ("Dublin, Ireland", ["IE"]), ("Lebanon", ["LB"]),
+                      ("Israel, United States", ["IL", "US"]), ("Serbia, cy", ["RS", "CY"]),
+                      ("London, Singapore", ["GB", "SG"]), ("Hong Kong, China", ["HK", "CN"]),
+                      ("London, Spain, Estonia", ["GB", "ES", "EE"])]:
+    countries_are(loc, expected)
+check("Dublin, OH is placed in Ohio",
+      countries.places_of("Dublin, OH") == [("US", "OH", "Dublin")],
+      repr(countries.places_of("Dublin, OH")))
+
+
 # Table invariants. These are cheap and they catch the typo in the pull
 # request that adds a city, which is the only way this data ever changes.
 clash = sorted(k for k in countries.ADMIN1_FOLDED
