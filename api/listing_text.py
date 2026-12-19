@@ -49,6 +49,9 @@ _DEADLINE_NUMERIC = re.compile(
     rf"{_CUES}[^.\n]{{0,30}}?\b(\d{{1,2}})[./-](\d{{1,2}})[./-](\d{{4}}|\d{{2}})\b", re.I,
 )
 _DEADLINE_ISO = re.compile(rf"{_CUES}[^.\n]{{0,30}}?\b(\d{{4}})-(\d{{2}})-(\d{{2}})\b", re.I)
+# "The employer intends to fill this position by <date>" (New York's
+# ghost-job disclosure) is a hiring target, not a closing date.
+_FILL_TARGET = re.compile(r"\bfill\s+(?:this|the)\s+(?:position|role)\b[^.\n]*$", re.I)
 
 
 def deadline_from(text: str, now=None, country: str = "", posted=None):
@@ -65,8 +68,8 @@ def deadline_from(text: str, now=None, country: str = "", posted=None):
     floor = (posted.date() if hasattr(posted, "date") else posted) if posted else today - timedelta(days=60)
     ceiling = today + timedelta(days=366)
 
-    def ok(d: date) -> bool:
-        return floor - timedelta(days=1) <= d <= ceiling
+    def ok(d: date, m) -> bool:
+        return floor - timedelta(days=1) <= d <= ceiling and not _FILL_TARGET.search(text, max(0, m.start() - 40), m.start())
 
     def year_or_next(month: int, day: int, year):
         if year:
@@ -88,7 +91,7 @@ def deadline_from(text: str, now=None, country: str = "", posted=None):
             d = date(y, month, day) if y else None
         except ValueError:
             d = None
-        if d and ok(d):
+        if d and ok(d, m):
             return d, m.group(0)
     for m in _DEADLINE_WORDS_US.finditer(text):
         month, day, year = _MONTHS.get(m.group(1).lower()), int(m.group(2)), m.group(3)
@@ -97,7 +100,7 @@ def deadline_from(text: str, now=None, country: str = "", posted=None):
             d = date(y, month, day) if y else None
         except ValueError:
             d = None
-        if d and ok(d):
+        if d and ok(d, m):
             return d, m.group(0)
     for m in _DEADLINE_NUMERIC.finditer(text):
         a, b, year = int(m.group(1)), int(m.group(2)), m.group(3)
@@ -113,14 +116,14 @@ def deadline_from(text: str, now=None, country: str = "", posted=None):
             d = date(y, month, day)
         except ValueError:
             continue
-        if ok(d):
+        if ok(d, m):
             return d, m.group(0)
     for m in _DEADLINE_ISO.finditer(text):
         try:
             d = date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
         except ValueError:
             continue
-        if ok(d):
+        if ok(d, m):
             return d, m.group(0)
     return None
 

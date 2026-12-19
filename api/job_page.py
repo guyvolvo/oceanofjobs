@@ -206,11 +206,14 @@ def base_salary(job):
 
 
 def deadline(job, now=None):
-    """(date, phrase) when the description names a closing date, else
-    None. The phrase is what the page sets in bold."""
+    """(date, phrase) when the description names a closing date that
+    has not passed, else None. The phrase is what the page sets in bold.
+    A passed date on a listing still open is dropped: the employer kept
+    it up, and an expired validThrough tells Google the job is gone."""
     now = now or datetime.now(timezone.utc)
     posted = _parse(job.get("posted_at")) or _parse(job.get("first_seen"))
-    return deadline_from(job.get("description") or "", now, country=(job.get("country") or "").split(",")[0], posted=posted)
+    found = deadline_from(job.get("description") or "", now, country=(job.get("country") or "").split(",")[0], posted=posted)
+    return found if found and found[0] >= now.date() else None
 
 
 # The employment types a title states outright ("Nurse | Part-time",
