@@ -605,6 +605,27 @@ test("search_jobs resolves a company name to its domain", async () => {
   assert.equal(none.result.isError, true);
 });
 
+test("search_jobs says when a company domain is not tracked, and only then", async () => {
+  route("/api/jobs?", 200, { jobs: [], total: 0 });
+  route("/api/companies/checklyhq.com", 404, null);
+  route("/api/companies/quiet.com", 200, { domain: "quiet.com", name: "Quiet", ats: "greenhouse", open_jobs: 0, new_jobs_7d: 0, tracked_since: null });
+  const unknown = await call("search_jobs", { company: "checklyhq.com" });
+  assert.equal(unknown.out.total, 0);
+  assert.match(unknown.out.note, /doesn't track the domain checklyhq\.com/);
+  assert.match(unknown.out.note, /company "checklyhq"/);
+  assert.match(unknown.result.content[0].text, /doesn't track/);
+  const quiet = await call("search_jobs", { company: "quiet.com" });
+  assert.equal(quiet.out.note, null);
+  assert.ok(calls.some((c) => c.url.includes("/api/companies/quiet.com")));
+  calls = [];
+  routes = [];
+  route("/api/jobs?", 200, { jobs: [job()], total: 1 });
+  assert.equal((await call("search_jobs", { company: "acme.com" })).out.note, null);
+  assert.ok(calls.every((c) => !c.url.includes("/api/companies/")));
+  const missing = await (async () => { route("/api/companies/nope.com", 404, null); return call("get_company", { company: "nope.com" }); })();
+  assert.match(missing.result.content[0].text, /doesn't track the domain nope\.com/);
+});
+
 test("structured output carries every required field of its outputSchema", async () => {
   const tools = (await (await post({ jsonrpc: "2.0", id: 9, method: "tools/list" })).json()).result.tools;
   const schema = Object.fromEntries(tools.map((t) => [t.name, t.outputSchema]));

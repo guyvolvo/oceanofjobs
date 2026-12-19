@@ -2,8 +2,12 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.guyvolvo/oceanofjobs",
   "title": "Ocean of Jobs",
-  "description": "Search 1.2M+ open jobs from 22k companies, read full listings and look up employers.",
+  "description": "Search 1.2M+ open jobs, look up employers, and manage saved jobs, alerts and an auto apply queue.",
   "websiteUrl": "https://oceanofjobs.com",
+  "icons": [
+    { "src": "https://oceanofjobs.com/favicon-512.png", "mimeType": "image/png", "sizes": ["512x512"] },
+    { "src": "https://oceanofjobs.com/favicon.svg", "mimeType": "image/svg+xml", "sizes": ["any"] }
+  ],
   "repository": {
     "url": "https://github.com/guyvolvo/oceanofjobs",
     "source": "github"

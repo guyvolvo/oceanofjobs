@@ -245,7 +245,7 @@ const TOOLS = [
       type: "object",
       properties: {
         query: { type: "string", description: "Words to search titles, companies, locations and descriptions, skills included, e.g. \"kubernetes go\". Quotes keep a phrase together." },
-        company: { type: "string", description: "A company domain such as wix.com, or a name, which is looked up." },
+        company: { type: "string", description: "A company domain such as wix.com, or a name, which is looked up. Some companies are stored under another domain, so a name is safer when you don't know it." },
         city: { type: "string", description: "City name, e.g. Tel Aviv." },
         country: { type: "string", description: "Two-letter country code, e.g. IL or US." },
         seniority: { type: "string", enum: ["intern", "junior", "mid", "senior", "staff", "principal", "lead", "manager", "director", "exec"] },
@@ -266,8 +266,9 @@ const TOOLS = [
         jobs: { type: "array", items: LISTED_JOB },
         duplicates_folded: { type: "integer", description: "Rows on this page that were the same posting as another, folded into it." },
         more: { type: ["string", "null"] },
+        note: { type: ["string", "null"], description: "Set when total is 0 because Ocean of Jobs doesn't track the company domain given." },
       },
-      required: ["total", "offset", "jobs", "duplicates_folded", "more"],
+      required: ["total", "offset", "jobs", "duplicates_folded", "more", "note"],
     },
     annotations: { title: "Search jobs", ...READ_ONLY },
   },
@@ -1086,6 +1087,11 @@ function looksLikeDomain(s) {
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s);
 }
 
+function untracked(domain) {
+  return `Ocean of Jobs doesn't track the domain ${domain}, so this says nothing about its openings. ` +
+    `The company may be stored under another domain. Search by its name instead, e.g. company "${domain.split(".")[0]}".`;
+}
+
 async function findCompanies(name, env, ctx, trace) {
   const { body } = await api("/api/companies/search", { name: name.toLowerCase() }, env, ctx, trace);
   return (body && body.companies) || [];
@@ -1102,7 +1108,8 @@ async function searchJobs(args, env, ctx, trace, now) {
   const seniorities = TOOLS[0].inputSchema.properties.seniority.enum;
   const query = str(args, "query");
   let company = str(args, "company");
-  if (company && !looksLikeDomain(company)) {
+  const givenDomain = company && looksLikeDomain(company);
+  if (company && !givenDomain) {
     const found = await findCompanies(company, env, ctx, trace);
     if (!found.length) throw new ToolError(`No company called "${company}" on Ocean of Jobs. Try its domain, e.g. example.com.`);
     company = found[0].value;
@@ -1147,7 +1154,13 @@ async function searchJobs(args, env, ctx, trace, now) {
       ? `${body.total - next} more; call again with offset ${next}.`
       : `${body.total - next} more than this tool pages through; narrow the search or use the REST API at ${SITE}/api/help.`;
   }
-  return { total: body.total, offset, jobs, duplicates_folded: rows.length - jobs.length, more };
+  let note = null;
+  if (!body.total && givenDomain) {
+    // Only on the empty path: one profile read tells an untracked domain from a company with nothing open.
+    const known = await api(`/api/companies/${encodeURIComponent(params.company)}`, {}, env, ctx, trace).catch(() => null);
+    if (known && known.status === 404) note = untracked(params.company);
+  }
+  return { total: body.total, offset, jobs, duplicates_folded: rows.length - jobs.length, more, note };
 }
 
 async function getJob(args, env, ctx, trace, now) {
@@ -1179,7 +1192,7 @@ async function getCompany(args, env, ctx, trace, now) {
     others = found.slice(1, 6).map((c) => ({ domain: c.value, name: c.name ?? null, open_jobs: c.n ?? 0 }));
   }
   const { status, body } = await api(`/api/companies/${encodeURIComponent(domain)}`, {}, env, ctx, trace);
-  if (status === 404) throw new ToolError(`No company with domain ${domain} on Ocean of Jobs.`);
+  if (status === 404) throw new ToolError(untracked(domain));
   const recent = await api("/api/jobs", { company: domain, limit: 5, offset: 0, sort: "age" }, env, ctx, trace);
   return {
     domain: body.domain,
