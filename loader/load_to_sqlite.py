@@ -464,7 +464,7 @@ TRACKED_WITHIN = timedelta(days=2)
 
 
 def load_resolved(conn: sqlite3.Connection, resolved_path: Path,
-                  drop_description: bool = False) -> set[str]:
+                  drop_description: bool = False, listed: set[str] | None = None) -> set[str]:
     """Upsert probe.py's --json output. Every company in this file was
     re-checked THIS run, so companies/jobs not mentioned for a given
     domain but present in the DB from a prior run are fair game to close
@@ -481,6 +481,7 @@ def load_resolved(conn: sqlite3.Connection, resolved_path: Path,
 
     Returns every domain this run covered, hit or miss -- --prune-stale's
     "is this domain still tracked at all" check (see prune_stale_companies).
+    `listed`, if given, gets only the domains whose jobs were applied.
     """
     data = iter_resolved(resolved_path)
     covered: set[str] = set()
@@ -678,10 +679,12 @@ def load_resolved(conn: sqlite3.Connection, resolved_path: Path,
         # this domain "alone entirely," but only the jobs-closing skip
         # below actually did that. This upsert ran unconditionally and
         # wiped a previously-confirmed ats/confidence back to NULL on
-        # nothing more than a transient failure. Only tried/error/
-        # last_checked update here; ats/token/confidence/job_count keep
-        # whatever they already were (NULL if this is a genuinely new,
-        # never-resolved domain).
+        # nothing more than a transient failure. Only tried/error update
+        # here; ats/token/confidence/job_count keep whatever they already
+        # were (NULL if this is a genuinely new, never-resolved domain).
+        # last_checked keeps it too: it means the last good read, and the
+        # freshness checks and TRACKED_WITHIN need a failing board to
+        # keep looking stale (issue #116).
         #
         # Reported live: retryable used to be inferred from error's mere
         # presence, but resolve()'s own genuine "searched everything, no
@@ -699,8 +702,7 @@ def load_resolved(conn: sqlite3.Connection, resolved_path: Path,
                 VALUES (?, NULL, NULL, NULL, 0, ?, ?, ?, ?)
                 ON CONFLICT(domain) DO UPDATE SET
                     tried = excluded.tried,
-                    error = excluded.error,
-                    last_checked = excluded.last_checked
+                    error = excluded.error
                 """,
                 (domain, r.get("tried", 0), r.get("error"), ts, ts),
             )
@@ -732,6 +734,8 @@ def load_resolved(conn: sqlite3.Connection, resolved_path: Path,
 
         if not ats:
             continue  # MISS (or inconclusive) this run: don't touch this domain's existing jobs
+        if listed is not None:
+            listed.add(domain)
 
         ids = set()
         boards = {ats}
@@ -2561,7 +2565,8 @@ def main() -> int:
                 print(f"step {label}: {took:.0f}s", file=sys.stderr)
 
         with conn:
-            current_domains = load_resolved(conn, args.resolved, args.drop_description)
+            listed: set[str] = set()
+            current_domains = load_resolved(conn, args.resolved, args.drop_description, listed)
             if args.last_fragment:
                 # In this transaction, so the key always names exactly what the
                 # file holds: a restore replays the retained fragments after it.
@@ -2573,7 +2578,9 @@ def main() -> int:
             if n_roles:
                 print(f"role verdicts for {n_roles} rows", file=sys.stderr)
             lap("roles")
-            n_sal = derive_salary_ranges(conn, current_domains)
+            # listed, not current_domains: sweep fragments name every board
+            # read, and an unchanged one has no salary_text to redo.
+            n_sal = derive_salary_ranges(conn, listed)
             if n_sal:
                 print(f"shekel ranges for {n_sal} rows", file=sys.stderr)
             lap("salary")

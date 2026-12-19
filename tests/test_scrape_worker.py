@@ -75,7 +75,7 @@ import scrape_worker as W  # noqa: E402
 W.boto3 = types.SimpleNamespace(client=lambda name: s3)
 W.WORK = ROOT / "tests" / "_scrape_worker_tmp"
 sent = []
-W.put_fragment = lambda bucket, results: [sent.append(r["domain"]) or f"f{len(sent)}" for r in results if r.get("ats") and not r.get("unchanged")]
+W.put_fragment = lambda bucket, results: [sent.append(r["domain"]) or f"f{len(sent)}" for r in results]
 probed = []
 
 
@@ -105,7 +105,7 @@ check("the worker polls only the boards it owns", probed and set(batch_domains) 
 check("it runs probe.py on 8 threads", workers == "8", workers)
 check("a board moving over keeps the Lambda's validators",
       any(e["domain"] == owned[0] and e.get("etag") == "W/1" for e in batch), [e for e in batch if e["domain"] == owned[0]])
-check("what changed is sent as a fragment", sent == [batch_domains[0]], sent)
+check("every polled board reaches put_fragment, unchanged ones included", sent == batch_domains, sent)
 saved = json.loads(gzip.decompress(s3.objects[W.STATE_KEY]))
 check("its own state is saved, under its own key", set(owned) <= set(saved) and W.STATE_KEY != scrape_state.KEY, sorted(saved)[:3])
 check("the Lambda's state is never written", all(k != scrape_state.KEY for k, _ in s3.puts), [k for k, _ in s3.puts])
