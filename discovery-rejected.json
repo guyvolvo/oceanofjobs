@@ -25,5 +25,12 @@
   "token": "cfcunderwriting",
   "rejected": "2026-12-20",
   "conflict": "cfc.com held by pinpoint:cfc"
+ },
+ {
+  "domain": "bathspa.ac.uk",
+  "ats": "pinpoint",
+  "token": "bathspa",
+  "rejected": "2026-12-20",
+  "conflict": "bathspa.ac.uk held by pinpoint:thestorysociety"
  }
 ]
