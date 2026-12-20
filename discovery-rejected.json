@@ -18,5 +18,12 @@
   "token": "asc-es-reliable",
   "rejected": "2026-12-20",
   "conflict": "asc-es.com held by pinpoint:reliablesfc"
+ },
+ {
+  "domain": "cfc.com",
+  "ats": "pinpoint",
+  "token": "cfcunderwriting",
+  "rejected": "2026-12-20",
+  "conflict": "cfc.com held by pinpoint:cfc"
  }
 ]
