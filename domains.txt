@@ -28594,3 +28594,7 @@ big-sea.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 autohaus-timmermanns.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+audi-formula-racing.com
+artera-2.com
