@@ -4,5 +4,19 @@
   "ats": "teamtailor",
   "token": "eworgmbh",
   "blocked": "EWOR founder fellowship, not jobs (#114)"
+ },
+ {
+  "domain": "aleph.com",
+  "ats": "lever",
+  "token": "aleph",
+  "rejected": "2026-12-20",
+  "conflict": "aleph.com held by ashby:aleph"
+ },
+ {
+  "domain": "asc-es.com",
+  "ats": "pinpoint",
+  "token": "asc-es-reliable",
+  "rejected": "2026-12-20",
+  "conflict": "asc-es.com held by pinpoint:reliablesfc"
  }
 ]
