@@ -53,5 +53,26 @@
   "token": "ambergroup",
   "rejected": "2026-12-20",
   "conflict": "ambergroup.io held by bamboohr:ambergroup"
+ },
+ {
+  "domain": "freeda.org.je",
+  "ats": "pinpoint",
+  "token": "freeda",
+  "rejected": "2026-12-20",
+  "conflict": "freeda.org.je held by pinpoint:jerseywomensrefuge"
+ },
+ {
+  "domain": "mimeo.com",
+  "ats": "pinpoint",
+  "token": "mimeo",
+  "rejected": "2026-12-20",
+  "conflict": "mimeo.com held by pinpoint:mimeo-in"
+ },
+ {
+  "domain": "worldanimalprotection.org",
+  "ats": "pinpoint",
+  "token": "worldanimalprotection",
+  "rejected": "2026-12-20",
+  "conflict": "worldanimalprotection.org held by smartrecruiters:worldanimalprotection"
  }
 ]
