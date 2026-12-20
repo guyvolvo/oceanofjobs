@@ -32,5 +32,26 @@
   "token": "bathspa",
   "rejected": "2026-12-20",
   "conflict": "bathspa.ac.uk held by pinpoint:thestorysociety"
+ },
+ {
+  "domain": "cgtower.com",
+  "ats": "pinpoint",
+  "token": "cgt",
+  "rejected": "2026-12-20",
+  "conflict": "cgtower.com held by pinpoint:cgtcanada"
+ },
+ {
+  "domain": "mimeo.com",
+  "ats": "pinpoint",
+  "token": "mimeo-eu",
+  "rejected": "2026-12-20",
+  "conflict": "mimeo.com held by pinpoint:mimeo-in"
+ },
+ {
+  "domain": "ambergroup.io",
+  "ats": "lever",
+  "token": "ambergroup",
+  "rejected": "2026-12-20",
+  "conflict": "ambergroup.io held by bamboohr:ambergroup"
  }
 ]
