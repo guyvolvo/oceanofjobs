@@ -74,5 +74,12 @@
   "token": "worldanimalprotection",
   "rejected": "2026-12-20",
   "conflict": "worldanimalprotection.org held by smartrecruiters:worldanimalprotection"
+ },
+ {
+  "domain": "sunking.com",
+  "ats": "pinpoint",
+  "token": "sunking",
+  "rejected": "2026-12-21",
+  "conflict": "sunking.com held by pinpoint:greenlightplanet"
  }
 ]
