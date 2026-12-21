@@ -81,5 +81,12 @@
   "token": "sunking",
   "rejected": "2026-12-21",
   "conflict": "sunking.com held by pinpoint:greenlightplanet"
+ },
+ {
+  "domain": "twinings.co.uk",
+  "ats": "pinpoint",
+  "token": "twinings",
+  "rejected": "2026-12-21",
+  "conflict": "twinings.co.uk held by pinpoint:twiningsovocareers"
  }
 ]
