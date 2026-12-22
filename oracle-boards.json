@@ -4830,5 +4830,13 @@
   "israel_jobs_seen": 0,
   "source": "common-crawl",
   "added": "2026-12-20"
+ },
+ {
+  "domain": "edwardjones.com",
+  "token": "edwardjones-iaynqy.fa.ocs.oraclecloud.com:CX_1001",
+  "jobs_seen": 348,
+  "israel_jobs_seen": 0,
+  "source": "common-crawl",
+  "added": "2026-12-22"
  }
 ]
