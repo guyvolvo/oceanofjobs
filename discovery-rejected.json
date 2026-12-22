@@ -116,5 +116,12 @@
   "token": "advitaortho",
   "rejected": "2026-12-22",
   "conflict": "advita.com held by pinpoint:exactech"
+ },
+ {
+  "domain": "seras.co.uk",
+  "ats": "pinpoint",
+  "token": "eskenrenewables",
+  "rejected": "2026-12-22",
+  "conflict": "seras.co.uk held by pinpoint:seras"
  }
 ]
