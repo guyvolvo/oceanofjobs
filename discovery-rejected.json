@@ -88,5 +88,12 @@
   "token": "twinings",
   "rejected": "2026-12-21",
   "conflict": "twinings.co.uk held by pinpoint:twiningsovocareers"
+ },
+ {
+  "domain": "americanveterinarygroup.com",
+  "ats": "pinpoint",
+  "token": "americanveterinarygroup",
+  "rejected": "2026-12-22",
+  "conflict": "americanveterinarygroup.com held by smartrecruiters:americanveterinarygroup"
  }
 ]
