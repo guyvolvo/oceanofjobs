@@ -95,5 +95,19 @@
   "token": "americanveterinarygroup",
   "rejected": "2026-12-22",
   "conflict": "americanveterinarygroup.com held by smartrecruiters:americanveterinarygroup"
+ },
+ {
+  "domain": "esland.co.uk",
+  "ats": "pinpoint",
+  "token": "eslandcare",
+  "rejected": "2026-12-22",
+  "conflict": "esland.co.uk held by pinpoint:esland"
+ },
+ {
+  "domain": "vintage.com",
+  "ats": "pinpoint",
+  "token": "vintagecashcow",
+  "rejected": "2026-12-22",
+  "conflict": "vintage.com held by pinpoint:vintage"
  }
 ]
