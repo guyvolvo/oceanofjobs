@@ -109,5 +109,12 @@
   "token": "vintagecashcow",
   "rejected": "2026-12-22",
   "conflict": "vintage.com held by pinpoint:vintage"
+ },
+ {
+  "domain": "advita.com",
+  "ats": "pinpoint",
+  "token": "advitaortho",
+  "rejected": "2026-12-22",
+  "conflict": "advita.com held by pinpoint:exactech"
  }
 ]
