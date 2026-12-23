@@ -137,5 +137,12 @@
   "token": "35.000:53019F0245019F0A602EB0A602EB00A60",
   "rejected": "2026-12-23",
   "conflict": "walmart.com held by bamboohr:walmart"
+ },
+ {
+  "domain": "flex.com",
+  "ats": "greenhouse",
+  "token": "flex",
+  "rejected": "2026-12-23",
+  "conflict": "flex.com held by niloosoft:flex-fr.hunterhrms.com:flex"
  }
 ]
