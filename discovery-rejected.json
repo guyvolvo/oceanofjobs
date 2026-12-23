@@ -165,5 +165,33 @@
   "token": "deliveroo",
   "rejected": "2026-12-23",
   "conflict": "deliveroo.com held by greenhouse:deliveroo"
+ },
+ {
+  "domain": "ajax.com",
+  "ats": "ashby",
+  "token": "ajax",
+  "rejected": "2026-12-23",
+  "conflict": "ajax.com held by lever:ajax"
+ },
+ {
+  "domain": "ghost.io",
+  "ats": "ashby",
+  "token": "ghost",
+  "rejected": "2026-12-23",
+  "conflict": "ghost.io held by greenhouse:ghost"
+ },
+ {
+  "domain": "found.com",
+  "ats": "ashby",
+  "token": "found",
+  "rejected": "2026-12-23",
+  "conflict": "found.com held by greenhouse:found"
+ },
+ {
+  "domain": "aligned.com",
+  "ats": "ashby",
+  "token": "aligned",
+  "rejected": "2026-12-23",
+  "conflict": "aligned.com held by breezy:aligned-modern-health"
  }
 ]

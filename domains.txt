@@ -28613,3 +28613,6 @@ currentadvisors.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 americanturbines.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+emergencecapitalpartners.com
