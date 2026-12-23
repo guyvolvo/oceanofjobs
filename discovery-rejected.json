@@ -123,5 +123,19 @@
   "token": "eskenrenewables",
   "rejected": "2026-12-22",
   "conflict": "seras.co.uk held by pinpoint:seras"
+ },
+ {
+  "domain": "clinch.co",
+  "ats": "comeet",
+  "token": "42.007:24791C1238DAA6D5147FB63147F6D5FF1",
+  "rejected": "2026-12-23",
+  "conflict": "clinch.co held by smartrecruiters:clinch"
+ },
+ {
+  "domain": "walmart.com",
+  "ats": "comeet",
+  "token": "35.000:53019F0245019F0A602EB0A602EB00A60",
+  "rejected": "2026-12-23",
+  "conflict": "walmart.com held by bamboohr:walmart"
  }
 ]
