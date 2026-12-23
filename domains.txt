@@ -28607,3 +28607,6 @@ bluestone-provider.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 pexcard.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+currentadvisors.com
