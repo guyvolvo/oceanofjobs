@@ -193,5 +193,26 @@
   "token": "aligned",
   "rejected": "2026-12-23",
   "conflict": "aligned.com held by breezy:aligned-modern-health"
+ },
+ {
+  "domain": "goody.com",
+  "ats": "ashby",
+  "token": "goody",
+  "rejected": "2026-12-23",
+  "conflict": "goody.com held by greenhouse:goody"
+ },
+ {
+  "domain": "impruvon.com",
+  "ats": "pinpoint",
+  "token": "impruvon",
+  "rejected": "2026-12-23",
+  "conflict": "impruvon.com held by pinpoint:impruvonhealth"
+ },
+ {
+  "domain": "arca.com",
+  "ats": "bamboohr",
+  "token": "arca",
+  "rejected": "2026-12-23",
+  "conflict": "arca.com held by ashby:arca"
  }
 ]

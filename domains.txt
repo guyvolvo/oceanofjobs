@@ -28616,3 +28616,9 @@ americanturbines.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 emergencecapitalpartners.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+arenamagazine.com
+67streetdental.com
+findanomaly.com
+doublethedonation.com
