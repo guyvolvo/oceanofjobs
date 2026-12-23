@@ -144,5 +144,12 @@
   "token": "flex",
   "rejected": "2026-12-23",
   "conflict": "flex.com held by niloosoft:flex-fr.hunterhrms.com:flex"
+ },
+ {
+  "domain": "bluemantis.com",
+  "ats": "pinpoint",
+  "token": "bluemantis",
+  "rejected": "2026-12-23",
+  "conflict": "bluemantis.com held by pinpoint:greenpages"
  }
 ]
