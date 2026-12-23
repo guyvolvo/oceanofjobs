@@ -151,5 +151,19 @@
   "token": "bluemantis",
   "rejected": "2026-12-23",
   "conflict": "bluemantis.com held by pinpoint:greenpages"
+ },
+ {
+  "domain": "bobbie.com",
+  "ats": "greenhouse",
+  "token": "bobbie",
+  "rejected": "2026-12-23",
+  "conflict": "bobbie.com held by personio:bobbie"
+ },
+ {
+  "domain": "deliveroo.com",
+  "ats": "ashby",
+  "token": "deliveroo",
+  "rejected": "2026-12-23",
+  "conflict": "deliveroo.com held by greenhouse:deliveroo"
  }
 ]
