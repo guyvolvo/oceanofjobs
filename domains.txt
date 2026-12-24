@@ -28626,3 +28626,10 @@ doublethedonation.com
 # Common Crawl discovery batch (merge_discovered_batch.py)
 alumis.com
 xploreducation.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+creandum.com
+eerikkila.com
+blueprintbiosecurity.org
+basigo.com
+attovia-therapeutics.com

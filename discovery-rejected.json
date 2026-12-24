@@ -256,5 +256,12 @@
   "token": "cira",
   "rejected": "2026-12-24",
   "conflict": "cira.com held by bamboohr:cira"
+ },
+ {
+  "domain": "caribou.com",
+  "ats": "breezy",
+  "token": "caribou",
+  "rejected": "2026-12-24",
+  "conflict": "caribou.com held by greenhouse:caribou"
  }
 ]
