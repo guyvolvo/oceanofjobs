@@ -214,5 +214,12 @@
   "token": "arca",
   "rejected": "2026-12-23",
   "conflict": "arca.com held by ashby:arca"
+ },
+ {
+  "domain": "bergmanclinics.com",
+  "ats": "recruitee",
+  "token": "bergmanclinics",
+  "rejected": "2026-12-24",
+  "conflict": "bergmanclinics.com held by personio:bergmanclinics"
  }
 ]
