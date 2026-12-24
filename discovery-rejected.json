@@ -228,5 +228,12 @@
   "token": "dnata",
   "rejected": "2026-12-24",
   "conflict": "dnata.com held by pinpoint:dnata"
+ },
+ {
+  "domain": "applied.co",
+  "ats": "bamboohr",
+  "token": "applied",
+  "rejected": "2026-12-24",
+  "conflict": "applied.co held by ashby:applied"
  }
 ]
