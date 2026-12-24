@@ -221,5 +221,12 @@
   "token": "bergmanclinics",
   "rejected": "2026-12-24",
   "conflict": "bergmanclinics.com held by personio:bergmanclinics"
+ },
+ {
+  "domain": "dnata.com",
+  "ats": "recruitee",
+  "token": "dnata",
+  "rejected": "2026-12-24",
+  "conflict": "dnata.com held by pinpoint:dnata"
  }
 ]
