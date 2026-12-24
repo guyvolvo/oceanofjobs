@@ -28622,3 +28622,7 @@ arenamagazine.com
 67streetdental.com
 findanomaly.com
 doublethedonation.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+alumis.com
+xploreducation.com

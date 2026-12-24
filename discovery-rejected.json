@@ -235,5 +235,26 @@
   "token": "applied",
   "rejected": "2026-12-24",
   "conflict": "applied.co held by ashby:applied"
+ },
+ {
+  "domain": "antares.com",
+  "ats": "bamboohr",
+  "token": "antares",
+  "rejected": "2026-12-24",
+  "conflict": "antares.com held by ashby:antares"
+ },
+ {
+  "domain": "acore.co",
+  "ats": "jazzhr",
+  "token": "acore",
+  "rejected": "2026-12-24",
+  "conflict": "acore.co held by bamboohr:acore"
+ },
+ {
+  "domain": "cira.com",
+  "ats": "jazzhr",
+  "token": "cira",
+  "rejected": "2026-12-24",
+  "conflict": "cira.com held by bamboohr:cira"
  }
 ]
