@@ -263,5 +263,19 @@
   "token": "caribou",
   "rejected": "2026-12-24",
   "conflict": "caribou.com held by greenhouse:caribou"
+ },
+ {
+  "domain": "driverondemand.co",
+  "ats": "pinpoint",
+  "token": "drivernetworkservice",
+  "rejected": "2026-12-25",
+  "conflict": "driverondemand.co held by pinpoint:driverondemand"
+ },
+ {
+  "domain": "infoquest.com",
+  "ats": "workable",
+  "token": "infoquest",
+  "rejected": "2026-12-25",
+  "conflict": "infoquest.com held by bamboohr:infoquest"
  }
 ]
