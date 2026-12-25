@@ -28636,3 +28636,6 @@ attovia-therapeutics.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 heartstrings-pet-hospice-in-home-euthanasiaand-aftercare.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+alchemy-financial-group.com
