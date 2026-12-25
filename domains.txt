@@ -28662,3 +28662,9 @@ inkomoko.com
 american-air-conditioning-heating.com
 healthcare-central-london.com
 american-antiquarian-society.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+holidayextras.com
+impacttheory.com
+immigrantsrising.com
+healthcare-management-administrators.com

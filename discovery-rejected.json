@@ -277,5 +277,19 @@
   "token": "infoquest",
   "rejected": "2026-12-25",
   "conflict": "infoquest.com held by bamboohr:infoquest"
+ },
+ {
+  "domain": "i-tech.com",
+  "ats": "workable",
+  "token": "i-tech-people",
+  "rejected": "2026-12-25",
+  "conflict": "i-tech.com held by breezy:i-tech"
+ },
+ {
+  "domain": "75f.io",
+  "ats": "breezy",
+  "token": "75f",
+  "rejected": "2026-12-25",
+  "conflict": "75f.io held by breezy:75f-apac"
  }
 ]
