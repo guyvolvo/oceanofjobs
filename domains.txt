@@ -28651,3 +28651,8 @@ irthsolutions.com
 becaring.net
 roofingsource.com
 algoodbody.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+advanceddri.com
+ineos-automotive.com
+heritage-exposition-services.com
