@@ -28633,3 +28633,6 @@ eerikkila.com
 blueprintbiosecurity.org
 basigo.com
 attovia-therapeutics.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+heartstrings-pet-hospice-in-home-euthanasiaand-aftercare.com
