@@ -28644,3 +28644,10 @@ alchemy-financial-group.com
 access-services-3.com
 impactclients.co
 accessbank.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+atlastechnica.com
+irthsolutions.com
+becaring.net
+roofingsource.com
+algoodbody.com
