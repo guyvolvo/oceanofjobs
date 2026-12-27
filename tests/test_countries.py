@@ -619,6 +619,37 @@ for loc, expected in [("Beirut, Lebanon", ["LB"]), ("Lebanon", ["LB"]), ("Remote
     countries_are(loc, expected)
 check("a ZIP after the state still leaves the city",
       cities_of("Grand Rapids MI 49503") == ["Grand Rapids"], repr(cities_of("Grand Rapids MI 49503")))
+# A city is a place, not a building, a company or an address (issue #130,
+# for the Workday detail locations PR #136 brings in). Real strings from the
+# box, except the first.
+for loc, city in [("Chicago, Accenture Tower, Corp", ["Chicago"]),
+                  ("Bengaluru, Accenture Campus, Inc", ["Bangalore"]),
+                  ("Main Campus - Orange", ["Orange"]),
+                  ("Memphis Distribution Center, Southaven, MS (DC-MS)", ["Southaven"]),
+                  ("Maidstone - Horizon House", ["Maidstone"]),
+                  ("Kuala Lumpur (Group Head Office)", ["Kuala Lumpur"]),
+                  ("Houston (Seatrium)", ["Houston"]), ("Aspen, CO (Retail)", ["Aspen"]),
+                  ("Frisco, Texas, USA (Stonebriar Centre - Coach)", ["Frisco"]),
+                  ("2811 Wilshire Blvd, Suite 850, Santa Monica, CA 90403", ["Santa Monica"]),
+                  ("London, E15 2HU", ["London"]), ("Indianapolis_46221", ["Indianapolis"]),
+                  ("Vaughan_L4L 0B9", ["Vaughan"]), ("Fab 10A, Singapore", ["Singapore"]),
+                  ("Bangalore - Manyata Tech Park Road", ["Bangalore"]),
+                  ("Corporate Office", []), ("Administration Building", []), ("Asda House", [])]:
+    cities_are(loc, city)
+# Places that only look like buildings, and lists of offices we do not know.
+for loc, city in [("Menlo Park, CA", ["Menlo Park"]), ("FL - Orange Park", ["Orange Park"]),
+                  ("Menlo Park", ["Menlo Park"]), ("6th of October, Egypt", ["6th of October"]),
+                  ("Dublin, Cork", ["Dublin", "Cork"]),
+                  ("Office - Chicago, Office - Boise", ["Chicago", "Boise"]),
+                  ("New York, Chicago, Charleston, Las Vegas, Miami",
+                   ["New York", "Chicago", "Charleston", "Las Vegas"])]:
+    cities_are(loc, city)
+# Perth, Scotland beside a UK office is not Western Australia.
+for loc, expected in [("Perth - Caledonian House, Milton Keynes - The Avebury", ["GB"]),
+                      ("Milton Keynes - The Avebury", ["GB"]), ("Perth, London", ["GB"]),
+                      ("Perth, Western Australia, Australia, London, United Kingdom", ["AU", "GB"]),
+                      ("Sydney, Perth, London", ["AU", "GB"])]:
+    countries_are(loc, expected)
 check("a prefixed town keeps its own name as the city",
       places_of("Erial, NJ, New Lebanon, NY") == [("US", "NJ", "Erial"), ("US", "NY", "New Lebanon")],
       repr(places_of("Erial, NJ, New Lebanon, NY")))
