@@ -535,6 +535,19 @@ test("a quiet board's check time is the board's, and a failed read claims nothin
   assert.equal(failed.lifetime.confirmed_open_at, null);
   assert.match(failed.lifetime.summary, /last seen 2026-10-07\.$/);
   assert.doesNotMatch(failed.lifetime.summary, /still listed/);
+  assert.doesNotMatch(failed.lifetime.summary, /may have closed/, "a failed read alone is not stale");
+});
+
+test("a listing on a board unread for days says so, and get_job passes stale through", async () => {
+  const stale = { id: "s1", url: "https://x/s1", last_seen: "2026-10-07T09:13:07+00:00", confirmed_open_at: null,
+                  confidence: "stale", board_checked_at: "2026-10-07T09:13:07+00:00" };
+  route("/api/jobs?", 200, { jobs: [job(stale)], total: 1 });
+  const [s] = (await call("search_jobs", { country: "IL" })).out.jobs;
+  assert.match(s.lifetime.summary, /last seen 2026-10-07\. The employer's board has not been read since 2026-10-07, so this listing may have closed\.$/);
+  route("/api/jobs/s1", 200, job(stale));
+  const got = (await call("get_job", { id: "s1" })).out;
+  assert.equal(got.confidence, "stale");
+  assert.match(got.lifetime.summary, /may have closed/);
 });
 
 test("reposted follows the board's rule: Workday re-dated counts, Greenhouse never does", async () => {

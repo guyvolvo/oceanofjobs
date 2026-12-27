@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily list of boards with no good read for 3 days
+[Timer]
+OnCalendar=*-*-* 06:40:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target

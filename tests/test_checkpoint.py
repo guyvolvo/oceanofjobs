@@ -1,10 +1,9 @@
-"""Check Point from its own careers site (probe.f_checkpoint).
+"""Check Point, read from SmartRecruiters (probe.f_checkpoint).
 
-The cards below are trimmed from the real search page, keeping the parts
-that tripped the parser while it was written: the save button carries
-the same job link before the title does, a commented-out seniority label
-sits between them, and a card can list "Full-time" where the department
-usually goes.
+Its own careers site moved to SmartRecruiters on or about 2026-10-21 and
+every read failed, silently, for 67 days (#134). The rows keep the
+"checkpoint" ATS and the careers host as token, so the pin, the hourly
+Lambda and the close pass carry on unchanged.
 
 Run directly, no framework:  python tests/test_checkpoint.py
 """
@@ -29,8 +28,12 @@ def check(name, ok, detail=""):
 
 
 class Resp:
-    def __init__(self, status=200, text=""):
-        self.status_code, self.content = status, text.encode("utf-8")
+    def __init__(self, status=200, body=None):
+        self.status_code, self.body = status, body
+        self.headers = {"Content-Type": "application/json"}
+
+    def json(self):
+        return self.body
 
 
 class Sess:
@@ -38,119 +41,80 @@ class Sess:
         self.pages, self.calls = pages, []
 
     def get(self, url, **kw):
-        self.calls.append((url, kw))
+        self.calls.append(url)
         for key, resp in self.pages.items():
             if key in url:
                 return resp
         return Resp(404)
 
 
-LINK = "https://careers.checkpoint.com/index.php?m=cpcareers&a=show&joborderid="
+def posting(pid, name, city, country, hybrid=False):
+    return {"id": pid, "name": name, "releasedDate": "2026-12-27T12:31:24.081Z",
+            "location": {"city": city, "country": country, "remote": False, "hybrid": hybrid},
+            "department": {}, "experienceLevel": {"id": "mid_senior_level"}}
 
 
-def card(jid, title, place, info):
-    return f'''<div class="position">
-      <button class="iconA save-job-btn" data-id="{jid}" data-title="{title}"
-              data-link="{LINK}{jid}">
-      </button>
-      <!-- <span class="seniority seniorityMi">Mid-Senior Level and Team Leaders</span>
-      -->
-      </div>
-      <a href="{LINK}{jid}">
-          {title}            </a>
-      <div class="posInfo">
-          <p><img src="x.svg" class="place"> {place} </p>
-          <p><img src="y.svg" class="briefcase">{info}</p>
-      </div>'''
+ROLES = [posting("744000169043669", "Professional Services Consultant", "Madrid", "es", hybrid=True),
+         posting("744000169040439", "Software Developer", "Tel Aviv", "il")]
+LIST = "postings?limit=100"
+DETAIL = {"jobAd": {"sections": {"jobDescription": {"text": "<p>Build the firewall.</p>"}}}}
 
 
-def search_page(cards, total):
-    return (f'<html><div id="solrSearch">{"".join(cards)}'
-            f'<span class="currentPage">1-10 of {total}</span></div></html>')
-
-
-CARDS = [
-    card("101", "AI Security Engineer, AI Security Unit", "United States: Washington DC",
-         ' R&amp;D <span class="pipeline">|</span> Full-time <span class="pipeline">|</span> Job ID: REF112U'),
-    card("102", "Account Manager", "Israel: Tel Aviv/ Hybrid (Israel)",
-         ' Sales <span class="pipeline">|</span> Full-time <span class="pipeline">|</span> Job ID: 1'),
-    card("103", "Office Admin", "Great Britain: London",
-         ' Full-time <span class="pipeline">|</span> Job ID: 25995'),
-    card("104", "Engineer", "Switzerland: Zürich",
-         ' QA <span class="pipeline">|</span> Contract'),
-]
-
-DETAIL = '''<div id="pageBody"><div id="jobOrderInfo">
-<div class="info"><h3>Why Join Us?</h3><p>At Check Point, what you do matters.</p></div>
-<div class="info"><h3>Key Responsibilities</h3><ul><li>Break AI systems</li></ul></div>
-<div class="info"><h3>Qualifications</h3><p>Five years of red teaming.</p></div>
-</div><div id="shareSection"></div>'''
+def listing(roles, total=None, offset=0):
+    return Resp(200, {"offset": offset, "limit": 100, "totalFound": len(roles) if total is None else total,
+                      "content": roles})
 
 
 def read(pages, **kw):
+    probe._cond.why = None
     return probe.f_checkpoint(Sess(pages), "careers.checkpoint.com", **kw)
 
 
 # The guard. The guess loop hands every fetcher a slug off a domain.
 for bad in ["checkpoint", "checkpoint.com", "www.checkpoint.com", "", None]:
-    sess = Sess({"a=search": Resp(200, search_page(CARDS, 4))})
+    sess = Sess({LIST: listing(ROLES)})
     check(f"a guessed token {bad!r} makes no request",
           probe.f_checkpoint(sess, bad) is None and not sess.calls)
 
 # One full read.
-sess = Sess({"a=search": Resp(200, search_page(CARDS, 4))})
+sess = Sess({LIST: listing(ROLES)})
 jobs = probe.f_checkpoint(sess, "careers.checkpoint.com")
-check("reads every card", jobs is not None and [j.external_id for j in jobs] == ["101", "102", "103", "104"],
-      repr(jobs and [j.external_id for j in jobs]))
-check("asks for every row in one page", "rows=" in sess.calls[0][0], sess.calls[0][0])
-check("sends a browser user agent, which the site requires",
-      "Mozilla" in sess.calls[0][1]["headers"]["User-Agent"])
-by_id = {j.external_id: j for j in jobs}
-check("the title is the link text, not the save button's",
-      by_id["101"].title == "AI Security Engineer, AI Security Unit", repr(by_id["101"].title))
-check("location reads city first", by_id["101"].location == "Washington DC, United States",
-      by_id["101"].location)
-check("the job link is the site's own", by_id["101"].url == LINK + "101", by_id["101"].url)
-check("department is unescaped", by_id["101"].department == "R&D", repr(by_id["101"].department))
-check("hybrid comes out of the location", (by_id["102"].location, by_id["102"].workplace_type)
-      == ("Tel Aviv, Israel", "hybrid"), repr((by_id["102"].location, by_id["102"].workplace_type)))
-check("Great Britain reads as the United Kingdom", by_id["103"].location == "London, United Kingdom",
-      by_id["103"].location)
-check("Full-time in the department slot is not a department", by_id["103"].department is None,
-      repr(by_id["103"].department))
-check("accents survive", by_id["104"].location == "Zürich, Switzerland", ascii(by_id["104"].location))
-check("a first read dates nothing", all(j.posted_at is None for j in jobs))
+check("reads every role", jobs is not None and [j.external_id for j in jobs] == [r["id"] for r in ROLES],
+      repr(jobs))
+check("asks Check Point's SmartRecruiters board",
+      probe.CHECKPOINT_SMARTRECRUITERS in sess.calls[0], sess.calls[0])
+check("rows stay under the checkpoint ATS and the careers host",
+      all((j.ats, j.token) == ("checkpoint", "careers.checkpoint.com") for j in jobs))
+check("the apply link is SmartRecruiters' public page",
+      jobs[0].url == f"https://jobs.smartrecruiters.com/{probe.CHECKPOINT_SMARTRECRUITERS}/744000169043669",
+      jobs[0].url)
+check("the posting date comes through", bool(jobs[0].posted_at), repr(jobs[0].posted_at))
+check("hybrid comes through", jobs[0].workplace_type == "hybrid", repr(jobs[0].workplace_type))
 check("no budget fetches no descriptions", len(sess.calls) == 1 and all(j.description is None for j in jobs))
-
 filled = probe._fill_classifications(jobs, "checkpoint.com")
-check("countries resolve", [j.country for j in filled] == ["US", "IL", "GB", "CH"],
-      repr([j.country for j in filled]))
+check("countries resolve", [j.country for j in filled] == ["ES", "IL"], repr([j.country for j in filled]))
 
-# A short read must fail, or the closed-job pass would close the rest.
-check("fewer cards than the total is a failed read", read({"a=search": Resp(200, search_page(CARDS, 5))}) is None)
-check("no total is a failed read", read({"a=search": Resp(200, "".join(CARDS))}) is None)
-check("a 403 is a failed read", read({"a=search": Resp(403, "Request blocked.")}) is None)
-check("an empty board is a failed read", read({"a=search": Resp(200, search_page([], 0))}) is None)
-
-# Dates on later reads.
-jobs = read({"a=search": Resp(200, search_page(CARDS, 4))}, open_ids={"101", "102", "103"})
-dated = {j.external_id: j.posted_at for j in jobs}
-check("a role that was not open before is dated now", dated["104"] is not None, repr(dated))
-check("roles already open stay undated", [dated[k] for k in ("101", "102", "103")] == [None] * 3,
-      repr(dated))
+# A short or empty read must fail, and say why, or the close pass would
+# close the rest.
+check("an empty board is a failed read", read({LIST: listing([])}) is None)
+check("the empty read says why", "listed no roles" in (probe._cond.why or ""), repr(probe._cond.why))
+check("a 403 is a failed read", read({LIST: Resp(403)}) is None)
+check("the 403 says why", "no complete read" in (probe._cond.why or ""), repr(probe._cond.why))
+check("a missing second page is a failed read",
+      read({"offset=": Resp(500), LIST: listing(ROLES, total=150)}) is None)
 
 # Descriptions: only for roles not already described, within the budget.
-pages = {"a=search": Resp(200, search_page(CARDS, 4)), "a=show": Resp(200, DETAIL)}
-sess = Sess(pages)
-jobs = probe.f_checkpoint(sess, "careers.checkpoint.com", known_ids={"101"}, description_budget=2)
-shows = [u for u, _ in sess.calls if "a=show" in u]
-check("fetches only undescribed roles, up to the budget",
-      sorted(u.rsplit("=", 1)[1] for u in shows) == ["102", "103"], repr(shows))
-body = {j.external_id: j.description for j in jobs}["102"] or ""
-check("the description keeps the role's own sections", "Break AI systems" in body and "red teaming" in body,
-      repr(body))
-check("the company boilerplate is dropped", "what you do matters" not in body, repr(body))
-check("description_chars matches", {j.external_id: j.description_chars for j in jobs}["102"] == len(body))
+probe.FETCH_FULL_DESCRIPTIONS, was = True, probe.FETCH_FULL_DESCRIPTIONS
+try:
+    sess = Sess({LIST: listing(ROLES + [posting("3", "QA", "Ottawa", "ca")]), "/postings/": Resp(200, DETAIL)})
+    jobs = probe.f_checkpoint(sess, "careers.checkpoint.com", known_ids={"744000169043669"}, description_budget=1)
+finally:
+    probe.FETCH_FULL_DESCRIPTIONS = was
+details = [u for u in sess.calls if "/postings/" in u]
+check("describes only undescribed roles, up to the budget",
+      [u.rsplit("/", 1)[1] for u in details] == ["744000169040439"], repr(details))
+body = {j.external_id: j.description for j in jobs}["744000169040439"] or ""
+check("the description is the posting's text", "Build the firewall." in body, repr(body))
 
 # Wiring.
 check("registered as a fetcher", probe.FETCHERS.get("checkpoint") is probe.f_checkpoint)
@@ -163,18 +127,27 @@ os.environ.setdefault("DATA_BUCKET", "unused-in-this-test")
 import scrape_workday_handler  # noqa: E402
 check("the hourly Lambda polls it", "checkpoint" in scrape_workday_handler.BIG_TECH_ATS)
 
-# The handler's own call: its budget and every open id, not the generic ones.
+# The handler's own call: its budget, and the fetcher's reason on failure.
 seen = {}
 real = probe.FETCHERS["checkpoint"]
-probe.FETCHERS["checkpoint"] = lambda sess, token, **kw: seen.update(kw) or []
+probe.FETCHERS["checkpoint"] = lambda sess, token, **kw: seen.update(kw) or probe._fail("checkpoint x: listed no roles")
 try:
-    scrape_workday_handler._poll_big_tech(None, "checkpoint", "checkpoint.com",
-                                          {"token": "careers.checkpoint.com"}, {"1"}, {"1", "2"})
+    r = scrape_workday_handler._poll_big_tech(None, "checkpoint", "checkpoint.com",
+                                              {"token": "careers.checkpoint.com"}, {"1"})
 finally:
     probe.FETCHERS["checkpoint"] = real
 check("the handler passes Check Point's own description budget",
       seen.get("description_budget") == scrape_workday_handler.CHECKPOINT_DESCRIPTIONS_PER_RUN, repr(seen))
-check("the handler passes every open id", seen.get("open_ids") == {"1", "2"}, repr(seen))
+check("a failed read's reason goes to companies.error",
+      r["error"] == "checkpoint x: listed no roles" and r["ats"] is None and r["retryable"], repr(r))
+probe.FETCHERS["checkpoint"] = lambda sess, token, **kw: None
+try:
+    r = scrape_workday_handler._poll_big_tech(None, "checkpoint", "checkpoint.com",
+                                              {"token": "careers.checkpoint.com"}, set())
+finally:
+    probe.FETCHERS["checkpoint"] = real
+check("a reason from an earlier board does not carry over",
+      r["error"] == "no complete checkpoint read this run", repr(r["error"]))
 
 print()
 if failures:

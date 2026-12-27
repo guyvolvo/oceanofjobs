@@ -162,6 +162,28 @@ def _board_error_select(conn) -> str:
     return "(SELECT error FROM companies WHERE domain = jobs.company_domain) AS board_error"
 
 
+# An open listing whose board has not been read successfully for longer
+# than this is not called verified (#134: Check Point's 312 listings said
+# verified for 67 days after its site moved).
+STALE_BOARD_DAYS = 3
+
+
+def _confidence_select(conn) -> str:
+    """confidence, as 'stale' for an open verified listing whose board's
+    last good read is over STALE_BOARD_DAYS old, and that read's time as
+    board_checked_at. companies.last_checked moves only on good reads,
+    unchanged ones included (#116, #123). NULL, and confidence as stored,
+    when the company row is on another board. One primary-key lookup per
+    row, like confirmed_open_at."""
+    if not all(_has_company_column(conn, c) for c in ("ats", "last_checked")):
+        return "confidence, NULL AS board_checked_at"
+    board = ("(SELECT c.last_checked FROM companies c"
+             " WHERE c.domain = jobs.company_domain AND c.ats = jobs.ats)")
+    return (f"CASE WHEN confidence = 'verified' AND closed_at IS NULL"
+            f" AND julianday('now') - julianday({board}) > {STALE_BOARD_DAYS}"
+            f" THEN 'stale' ELSE confidence END AS confidence, {board} AS board_checked_at")
+
+
 def _apply_url_select(conn) -> str:
     # Same deploy-skew guard as company_name and logo_url: a snapshot or a
     # test database without the companies columns gets the stored url.
@@ -1697,7 +1719,7 @@ def _route_jobs(conn, params: dict) -> dict:
         SELECT id, company_domain, ats, title, location, department,
                {category_sql(conn)} AS category, seniority, workplace_type,
                {_apply_url_select(conn)},
-               posted_at, confidence, first_seen, last_seen, {_confirmed_open_select(conn)}, closed_at,
+               posted_at, {_confidence_select(conn)}, first_seen, last_seen, {_confirmed_open_select(conn)}, closed_at,
                {_reopened_select(conn)}, {_repost_select(conn)},
                skills, salary_text, salary_is_estimate, {salary_source_select(conn)},
                -- The company's own name as its ATS reports it.
@@ -1812,7 +1834,7 @@ def route_job_detail(job_id: str) -> dict | None:
         SELECT id, company_domain, ats, external_id, title, location, department,
                {category_sql(conn)} AS category, seniority,
                workplace_type, {_apply_url_select(conn)},
-               posted_at, description, confidence, first_seen, last_seen, {_confirmed_open_select(conn)}, closed_at,
+               posted_at, description, {_confidence_select(conn)}, first_seen, last_seen, {_confirmed_open_select(conn)}, closed_at,
                {_reopened_select(conn)}, {_repost_select(conn)},
                {company_name_select},
                {logo_select}

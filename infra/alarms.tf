@@ -252,6 +252,26 @@ resource "aws_cloudwatch_metric_alarm" "unnamed_open_jobs" {
   ok_actions          = local.alarm_actions
 }
 
+# A board with over 100 open listings that has had no good read for 3
+# days. A failed read keeps listings open, so without this a dead board
+# stays on the site as open: Check Point's 312 listings did, for 67 days
+# (#134). Sent once a day by box/stale_boards.py, for the boards that
+# crossed 3 days since the day before.
+resource "aws_cloudwatch_metric_alarm" "new_stale_board" {
+  alarm_name          = "${var.project_name}-new-stale-board"
+  alarm_description   = "A board with over 100 open listings has had no good read for 3 days. Run journalctl -u otj-stale-boards -n 40 on the box to see which."
+  namespace           = "OceanOfJobs"
+  metric_name         = "LargestNewStaleBoard"
+  statistic           = "Maximum"
+  period              = 86400
+  evaluation_periods  = 1
+  threshold           = 100
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+  ok_actions          = local.alarm_actions
+}
+
 resource "aws_cloudwatch_metric_alarm" "box_disk_full" {
   alarm_name          = "${var.project_name}-box-disk-full"
   alarm_description   = "The box's data disk has been over 85% full for half an hour."

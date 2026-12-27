@@ -1,0 +1,13 @@
+[Unit]
+Description=Ocean of Jobs: boards with no good read for 3 days (box/stale_boards.py)
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/srv/otj/app
+EnvironmentFile=/etc/otj-api.env
+ExecStart=/srv/otj/venv/bin/python box/stale_boards.py --publish
+# Read-only, about a thousand indexed counts; kept well behind the API.
+Nice=15
+CPUQuota=40%
+IOReadIOPSMax=/dev/nvme0n1 300
+TimeoutStartSec=15min

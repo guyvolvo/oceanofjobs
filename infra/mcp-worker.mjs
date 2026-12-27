@@ -290,7 +290,7 @@ const TOOLS = [
       properties: {
         ...JOB_PROPS,
         department: { type: ["string", "null"] },
-        confidence: { type: ["string", "null"], description: "verified: read from the employer's ATS API. best_effort: from the careers page markup." },
+        confidence: { type: ["string", "null"], description: "verified: read from the employer's ATS API. best_effort: from the careers page markup. stale: the employer's board has not been read for more than 3 days, so an open listing may have closed." },
         description: { type: ["string", "null"], description: "Plain text; '## ' starts a heading and '- ' a bullet. Null when the ATS gave none." },
         description_truncated: { type: "boolean" },
         automation_opt_out: { type: "boolean", description: "True when the posting asks AI agents or automated tools not to apply. Don't apply for the user. Tell them instead." },
@@ -981,11 +981,15 @@ function lifetime(job, now = Date.now()) {
   const back = job.reopened_at ? ` Seen again on ${day(job.reopened_at)} after at least two days missing from the board.` : "";
   const re = reposted(job);
   const confirmed = job.closed_at ? null : minute(job.confirmed_open_at);
+  // The API says stale when the board has had no good read for over 3 days (#134).
+  const stale = !job.closed_at && job.confidence === "stale"
+    ? ` The employer's board has not been read since ${day(job.board_checked_at)}, so this listing may have closed.`
+    : "";
   const summary = (job.closed_at
     ? `Closed on ${day(job.closed_at)}, first seen ${day(job.first_seen)}${span}.`
     : `Open: first seen ${day(job.first_seen)}${span}, ` +
       (confirmed ? `still listed on the employer's board as of ${confirmed}.` : `last seen ${day(job.last_seen)}.`)) +
-    (re ? ` The employer re-dated it on ${day(job.posted_at)}.` : "") + back;
+    stale + (re ? ` The employer re-dated it on ${day(job.posted_at)}.` : "") + back;
   return {
     summary,
     status: job.closed_at ? "closed" : "open",
