@@ -46,7 +46,9 @@ def build(with_names=True):
     cols = "domain TEXT PRIMARY KEY, ats TEXT" + (", company_name TEXT" if with_names else "")
     conn.execute(f"CREATE TABLE companies ({cols})")
     companies = [("microsoft.com", "microsoft", "Microsoft"), ("tripactions.com", "greenhouse", "Navan"),
-                 ("micro_focus.com", "workday", "Micro Focus"), ("wix.com", "greenhouse", "Wix")]
+                 ("micro_focus.com", "workday", "Micro Focus"), ("wix.com", "greenhouse", "Wix"),
+                 ("checkpoint.com", "own", "checkpoint"), ("monday.com", "greenhouse", "monday"),
+                 ("checkmarx.com", "greenhouse", "Checkmarx")]
     for d, ats, name in companies:
         if with_names:
             conn.execute("INSERT INTO companies VALUES (?,?,?)", (d, ats, name))
@@ -54,7 +56,9 @@ def build(with_names=True):
             conn.execute("INSERT INTO companies VALUES (?,?)", (d, ats))
     jobs = [("m1", "microsoft.com", "Tel Aviv, Israel"), ("m2", "microsoft.com", "Redmond, US"),
             ("n1", "tripactions.com", "Tel Aviv, Israel"), ("f1", "micro_focus.com", "London, UK"),
-            ("w1", "wix.com", "Tel Aviv, Israel"), ("w2", "wix.com", "Tel Aviv, Israel")]
+            ("w1", "wix.com", "Tel Aviv, Israel"), ("w2", "wix.com", "Tel Aviv, Israel"),
+            ("c1", "checkpoint.com", "Tel Aviv, Israel"), ("d1", "monday.com", "Tel Aviv, Israel"),
+            ("x1", "checkmarx.com", "Tel Aviv, Israel")]
     for jid, d, loc in jobs:
         conn.execute("INSERT INTO jobs (id, company_domain, ats, title, location, confidence, posted_at, first_seen, last_seen)"
                      " VALUES (?,?,'x','Engineer',?,'verified',datetime('now'),datetime('now'),datetime('now'))", (jid, d, loc))
@@ -74,12 +78,24 @@ check("case does not matter", aggregates.search_companies(conn, {"name": "MICROS
 check("an underscore is a literal character, not a wildcard",
       [r["value"] for r in aggregates.search_companies(conn, {"name": "o_f"})["companies"]] == ["micro_focus.com"],
       repr(aggregates.search_companies(conn, {"name": "o_f"})["companies"]))
+names = lambda q, c=None: [r["value"] for r in aggregates.search_companies(c or conn, {"name": q})["companies"]]  # noqa: E731
+check("spaces in the name are ignored (Check Point finds checkpoint.com)", names("Check Point") == ["checkpoint.com"],
+      repr(names("Check Point")))
+check("a space for the dot finds monday.com", names("monday com") == ["monday.com"], repr(names("monday com")))
+check("the dot itself still works", names("monday.com") == ["monday.com"])
+check("a hyphen is ignored too", names("check-point") == ["checkpoint.com"])
+check("dropping spaces does not widen the match (check point is not Checkmarx)", "checkmarx.com" not in names("check point"))
+check("one letter and a dot asks nothing", names("m.") == [] and names("- -") == [])
+check("a name that is nowhere finds nothing", names("zz top") == [])
+check("two letters with a dot between are not squashed into a wider match", names("m.c") == [], repr(names("m.c")))
 check("one character asks nothing", aggregates.search_companies(conn, {"name": "m"})["companies"] == [])
 check("other filters still count", aggregates.search_companies(conn, {"name": "micro", "search": "nothing-matches-this"})["companies"] == [])
 check("the company filter itself is ignored, so a ticked company does not hide the others",
       len(aggregates.search_companies(conn, {"name": "micr", "company": "wix.com"})["companies"]) == 2)
 
 bare = build(with_names=False)
+check("a snapshot without company names drops spaces too",
+      [r["value"] for r in aggregates.search_companies(bare, {"name": "check point"})["companies"]] == ["checkpoint.com"])
 check("a snapshot without company names still searches domains",
       [r["value"] for r in aggregates.search_companies(bare, {"name": "micr"})["companies"]] == ["microsoft.com", "micro_focus.com"])
 

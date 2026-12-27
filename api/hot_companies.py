@@ -39,7 +39,7 @@ HOT_COMPANIES = frozenset({
     "monday.com", "mobileye.com", "fireblocks.com", "catonetworks.com",
     "taboola.com", "similarweb.com", "appsflyer.com", "payoneer.com",
     "jfrog.com", "axonius.com", "riskified.com", "lemonade.com", "via.com",
-    "checkpoint.com", "cyberark.com",
+    "checkpoint.com",
 })
 
 # Where a picked company's resolved logo is missing or poor, the image to

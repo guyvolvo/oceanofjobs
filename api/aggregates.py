@@ -17,6 +17,7 @@ wrong for a loader that already has a file open on disk.
 """
 
 import contextlib
+import re
 from datetime import datetime, timedelta, timezone
 
 from countries import COUNTRY_NAMES, label_for
@@ -744,21 +745,39 @@ def search_companies(conn, params: dict) -> dict:
     so a company already ticked does not narrow its own search. Two
     characters at least: one matches half the board and tells nobody
     anything.
+
+    Spaces, dots and hyphens are also dropped from both sides, so "Check
+    Point" finds checkpoint.com and "monday com" finds monday.com (#134).
+    The matching runs on the companies table (24k rows) and the jobs are
+    then counted per matched domain through the company index. Matching
+    the domain on every open job row took 7 to 25 seconds on the box
+    (2026-12-27).
     """
     name = str(params.get("name") or "").strip().lower()[:60]
-    if len(name) < 2:
+    compact = re.sub(r"[\s.\-]+", "", name)
+    if len(compact) < 2:
         return {"companies": []}
     scoped = dict(params)
     scoped.pop("company", None)
     scoped.pop("name", None)
     where_sql, args = build_jobs_where(scoped, has_fts_index(conn), has_places(conn))
-    needle = "%" + name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    esc = lambda s: "%" + s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"  # noqa: E731
+    needle = esc(name)
+    # Under three letters squashed, "a.b" would become "ab" and match half the board.
+    squashed = esc(compact) if len(compact) >= 3 else needle
     try:
         has_name = any(r[1] == "company_name" for r in conn.execute("PRAGMA table_info(companies)"))
     except Exception:
         has_name = False
-    name_clause = (" OR company_domain IN (SELECT domain FROM companies"
-                   " WHERE LOWER(company_name) LIKE ? ESCAPE '\\')") if has_name else ""
+    squash = lambda col: f"REPLACE(REPLACE(REPLACE(LOWER({col}), ' ', ''), '.', ''), '-', '')"  # noqa: E731
+    if has_name:
+        match_sql = ("company_domain IN (SELECT domain FROM companies WHERE LOWER(domain) LIKE ? ESCAPE '\\'"
+                     " OR LOWER(company_name) LIKE ? ESCAPE '\\'"
+                     f" OR {squash('domain')} LIKE ? ESCAPE '\\' OR {squash('company_name')} LIKE ? ESCAPE '\\')")
+        match_args = [needle, needle, squashed, squashed]
+    else:
+        match_sql = f"(LOWER(company_domain) LIKE ? ESCAPE '\\' OR {squash('company_domain')} LIKE ? ESCAPE '\\')"
+        match_args = [needle, squashed]
     # The resolved name beside the count, so the rail's search results
     # read the same way its facet rows do. NULL when the snapshot has no
     # column for it, which is the same guard the LIKE clause takes.
@@ -769,12 +788,12 @@ def search_companies(conn, params: dict) -> dict:
         SELECT company_domain AS value, COUNT(*) AS n, {name_select}
         FROM jobs
         WHERE {where_sql}
-          AND (LOWER(company_domain) LIKE ? ESCAPE '\\'{name_clause})
+          AND {match_sql}
         GROUP BY company_domain
         ORDER BY n DESC, company_domain
         LIMIT ?
         """,
-        [*args, needle, *([needle] if has_name else []), COMPANY_SEARCH_LIMIT],
+        [*args, *match_args, COMPANY_SEARCH_LIMIT],
     ).fetchall()
     return {"companies": [dict(r) for r in rows]}
 

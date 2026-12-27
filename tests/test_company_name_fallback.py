@@ -41,12 +41,52 @@ wd = lambda d, t: r._labels({"domain": d, "ats": "workday", "token": t})  # noqa
 check("a name containing the domain label agrees", r._agrees("Capital One", wd("capitalone.com", "capitalone:wd12:x")))
 check("a label inside the name agrees (tenant cat, Caterpillar)", r._agrees("Caterpillar", wd("cat.io", "cat:wd5:x")))
 check("a name inside the label agrees (Flex, flextronics)", r._agrees("Flex", wd("flextronics.com", "flextronics:wd1:x")))
-check("initials leading the label agree (Northrop Grumman, ngc)", r._agrees("Northrop Grumman", wd("ngc.com", "ngc:wd1:x")))
+check("initials leading the label agree (General Dynamics Information Technology, gdit)",
+      r._agrees("General Dynamics Information Technology", wd("gdit.com", "gdit:wd5:x")))
+check("initials alone prove nothing on a three-letter label (Daimler Buses Solutions, dbs)",
+      not r._agrees("Daimler Buses Solutions", wd("dbs.com", "dbs:wd3:DBS_Careers")))
+check("nor Northrop Grumman for ngc, which STATIC_NAMES names",
+      not r._agrees("Northrop Grumman", wd("ngc.com", "ngc:wd1:x")) and r.STATIC_NAMES["ngc.com"] == "Northrop Grumman")
+check("dbs.com's site id still names it", r._from_site("dbs:wd3:DBS_Careers") == "DBS"
+      and r._agrees("DBS", wd("dbs.com", "dbs:wd3:DBS_Careers")))
 check("a name inside the label only at its start (not Spaces for livingspaces)",
       not r._agrees("Spaces", wd("livingspaces.fr", "livingspaces:wd5:ls")))
 check("initials must be the label, not just lead it (not Northern California for ncnu)",
       not r._agrees("Northern California", wd("ncnu.com", "ncnu:wd1:x")))
-check("the label less an Inc's i still counts (Kontoor Brands, kbi)", r._agrees("Kontoor Brands", wd("kbi.com", "kbi:wd5:x")))
+check("the label less an Inc's i still counts on a longer label (Acme Widget Holdings, awhc)",
+      r._agrees("Acme Widget Holdings", wd("awhc.com", "awhc:wd5:x")))
+check("but not on a short one (Kontoor Brands, kbi)", not r._agrees("Kontoor Brands", wd("kbi.com", "kbi:wd5:x")))
+
+# Workday hiring organizations from #133, cleaned by rule. The country is
+# cut only when what is left agrees with the domain or tenant.
+for raw, domain, tenant, want in [
+        ("GSK India Global Services Private Limited", "gsk.com", "gsk", "GSK"),
+        ("SS&C Technologies South Africa (Pty) Ltd", "ssctech.com", "ssctech", "SS&C Technologies"),
+        ("Applied Materials Taiwan", "appliedmaterials.com", "appliedmaterials", "Applied Materials"),
+        ("1580 Micron Memory Taiwan", "micron.com", "micron", "Micron Memory"),
+        ("ZMC-US MA ZOLL Medical Corporation", "zoll.com", "zoll", "ZOLL Medical"),
+        ("DEU - 8800 Takeda Pharma Vertrieb GmbH & Co. KG", "takeda.com", "takeda", "Takeda Pharma Vertrieb"),
+        ("RSM US SV, Ltda. De C.V. (El Salvador)", "rsm.com", "rsm", "RSM"),
+        ("Wells Fargo India Solutions Pvt Ltd", "wellsfargo.com", "wellsfargo", "Wells Fargo"),
+        ("Peru: Mastercard Peru", "mastercard.com", "mastercard", "Mastercard"),
+        # The negatives: a country that is part of the name stays.
+        ("Bank of America", "ghr.fr", "ghr", "Bank of America"),
+        ("Bank of America", "bankofamerica.com", "bankofamerica", "Bank of America"),
+        ("Canada Life", "canadalife.com", "canadalife", "Canada Life"),
+        ("Israel Aerospace Industries", "iai.co.il", "iai", "Israel Aerospace Industries"),
+        ("Booz Allen Hamilton_United States", "bah.com", "bah", "Booz Allen Hamilton"),
+        ("Acme Taiwan Holdings", "zzz.com", "zzz", "Acme Taiwan Holdings")]:
+    got = r._clean_org(raw, wd(domain, f"{tenant}:wd1:x"))
+    check(f"_clean_org({raw!r}) for {domain} -> {want!r}", got == want, repr(got))
+check("without labels no country is cut, but every legal suffix goes",
+      r._clean_org("GSK India Global Services Private Limited") == "GSK India Global Services")
+check("legal suffixes come off until none is left",
+      [r._strip_legal(x) for x in ("Foo Pvt Ltd", "Foo GmbH & Co. KG", "Foo, S. de R.L. de C.V.")] == ["Foo", "Foo", "Foo"],
+      repr([r._strip_legal(x) for x in ("Foo Pvt Ltd", "Foo GmbH & Co. KG", "Foo, S. de R.L. de C.V.")]))
+check("a name that is only a suffix word keeps it", r._strip_legal("Private") == "Private")
+for domain, want in [("dbs.com", "DBS Bank"), ("db.com", "Deutsche Bank"), ("checkpoint.com", "Check Point"),
+                     ("leumi.co.il", "Bank Leumi")]:
+    check(f"{domain} is named {want} by hand", r.STATIC_NAMES.get(domain) == want)
 check("sidebar phrases do not run across fields", r._PHRASE.findall("Logo\nRolls-Royce pioneers") == ["Logo", "Rolls-Royce"])
 pieces = [x for p in r._PHRASE.findall("Projects in Indonesia. Cenovus’s team. T. Rowe Price helps. "
                                         "Academy of Art University is here") for x in r._SENTENCE_END.split(p)]
