@@ -291,5 +291,12 @@
   "token": "75f",
   "rejected": "2026-12-25",
   "conflict": "75f.io held by breezy:75f-apac"
+ },
+ {
+  "domain": "3e.ai",
+  "ats": "workable",
+  "token": "3e",
+  "rejected": "2026-12-27",
+  "conflict": "3e.ai held by ashby:3e"
  }
 ]
