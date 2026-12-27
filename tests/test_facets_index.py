@@ -179,9 +179,10 @@ with tempfile.TemporaryDirectory() as td:
     hint = job_filters.facet_index_hint
     check("covered filters name the index",
           all(hint(p, caps) for p in ({}, {"confidence": "all", "roles": "tech"}, {"country": "IL", "city": "Haifa"},
-                                      {"department": "Security", "seniority": "senior", "salary_min": "20000"})))
-    check("a search, skills, salary_known, salary_disclosed or closed rows do not",
-          not any(hint(p, caps) for p in ({"search": "devops"}, {"skills": "python"}, {"salary_known": "1"},
+                                      {"department": "Security", "seniority": "senior", "salary_min": "20000"},
+                                      {"search": "devops"}, {"search": "devops", "search_mode": "any", "country": "IL"})))
+    check("skills, salary_known, salary_disclosed or closed rows do not",
+          not any(hint(p, caps) for p in ({"skills": "python"}, {"salary_known": "1"},
                                           {"salary_disclosed": "1"}, {"include_closed": "1"})))
 
     with_index = {}

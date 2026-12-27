@@ -435,8 +435,15 @@ def _read_caps(conn) -> SnapshotCaps:
 
 # Filters that have an index of their own, and so should pick it rather
 # than be handed the one below.
+#
+# Not search. Its MATCH is a set of rowids, and every entry of the index
+# below carries its rowid, so the walk tests it without reading the
+# table. Left to the planner, a search read the jobs row of every match:
+# "python" is 80k rows scattered over a 4.4 GB table on a 3.8 GB box,
+# and its count and page each ran past the 25s guard (2026-12-27). With
+# the index both answer in about a second.
 _SELECTIVE_PARAMS = ("roles", "department", "company", "seniority", "workplace",
-                     "ats", "ids", "search", "keywords", "skills", "q", "name")
+                     "ats", "ids", "keywords", "skills", "q", "name")
 
 
 def count_index_hint(params: dict, caps: "SnapshotCaps") -> str:
@@ -493,9 +500,11 @@ def count_index_hint(params: dict, caps: "SnapshotCaps") -> str:
 
 # The filters idx_jobs_open_facets carries every column of. Not
 # salary_known: it narrows to the few thousand rows idx_jobs_salary_ils
-# holds, a smaller walk than this index.
+# holds, a smaller walk than this index. A search counts too: its MATCH
+# is tested on the rowid every index entry carries (see _SELECTIVE_PARAMS).
 _FACET_INDEX_PARAMS = ("confidence", "roles", "department", "company", "country", "city", "seniority", "workplace",
-                       "max_age_days", "min_age_days", "salary_min", "salary_max", "include_outdated")
+                       "max_age_days", "min_age_days", "salary_min", "salary_max", "include_outdated",
+                       "search", "search_mode", "search_exact")
 
 
 def facet_index_hint(params: dict, caps: "SnapshotCaps") -> str:
@@ -509,7 +518,7 @@ def facet_index_hint(params: dict, caps: "SnapshotCaps") -> str:
 
     Only when every clause the request adds is on a column the index
     carries, decided by comparing the WHERE with and without the other
-    params, as has_board_filters does. A search, a skills match or a
+    params, as has_board_filters does. A skills match or a
     salary_disclosed has a narrower path of its own, and include_closed
     drops the index's own condition, where INDEXED BY is the error "no
     query solution" rather than a slow answer.
