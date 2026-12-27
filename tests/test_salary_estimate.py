@@ -96,6 +96,15 @@ check("an unmatched title gets no estimate",
 # Seniority: \b made "team lead" fail against "Team Leader".
 check("Team Leader reads as lead", _classify_seniority("DevOps Team Leader"), "lead")
 check("Group Leader reads as lead", _classify_seniority("Group Leader, Platform"), "lead")
+for title, want in [("Distinguished Security Researcher (Cortex)", "principal"),
+                    ("Senior Distinguished Engineer", "principal"),
+                    ("Technical Fellow, Silicon", "principal"),
+                    ("Senior Fellow, AI Infrastructure", "principal"),
+                    ("Postdoctoral Fellow", None),
+                    ("Research Fellow", None),
+                    ("Fellowship Program Coordinator", None),
+                    ("Director, Distinguished Engineering", "director")]:
+    check(f"{title} reads as {want}", _classify_seniority(title), want)
 check("Account Executive is still not an internship",
       _classify_seniority("International Account Executive"), None)
 

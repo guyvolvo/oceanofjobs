@@ -615,7 +615,9 @@ _SENIORITY_RULES: list[tuple[str, "re.Pattern[str]"]] = [
     for level, needles in [
         ("exec", ["chief", "cto", "ceo", "cfo", "coo", "vp", "svp", "vice president"]),
         ("director", ["director", "head of"]),
-        ("principal", ["principal"]),
+        # The top individual-contributor level (#133). Not a bare "fellow":
+        # Postdoctoral Fellow and fellowships are not that.
+        ("principal", ["principal", "distinguished", "technical fellow", "senior fellow"]),
         ("staff", ["staff"]),
         # "leader" spelled out, not just "lead": \b makes "Team Leader"
         # fail the "team lead" needle, and 91 of the 100 titles carrying
