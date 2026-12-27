@@ -120,6 +120,12 @@ STATIC_NAMES = {
     "discountbank.co.il": "Discount Bank",       #     62
     "pwc.com": "PwC",                            #     51
     "iai.co.il": "IAI",
+    # Own-site boards that showed a slug, nothing or capitals (#134, 2026-12-27).
+    "checkpoint.com": "Check Point",             #    312
+    "leumi.co.il": "Bank Leumi",                 #     33
+    "bankhapoalim.co.il": "Bank Hapoalim",
+    "nsogroup.com": "NSO Group",
+    "maccabi4u.co.il": "Maccabi Healthcare Services",
     # Workday tenants whose hiring organization is a payroll entity, a
     # subsidiary or a ledger line, checked by hand against the listings
     # on 2026-09-25 and ordered by open listings. The domain is the row's
@@ -229,6 +235,16 @@ STATIC_NAMES = {
     "okta.com": "Okta",                                       # 330
     # Every listing's hiring organization is "Peru: Mastercard Peru" (#124).
     "mastercard.com": "Mastercard",
+    # A subsidiary or a different company as the name (#133, 2026-12-26).
+    # dbs.com showed "Daimler Buses Solutions", which passed on initials alone.
+    "appliedmaterials.com": "Applied Materials",              # 3,316
+    "takeda.com": "Takeda",                                   # 1,614
+    "dbs.com": "DBS Bank",                                    # 1,502
+    "db.com": "Deutsche Bank",                                # 1,086
+    "gsk.com": "GSK",                                         #   834
+    "rsm.com": "RSM",                                         #   596
+    "ssctech.com": "SS&C Technologies",                       #   429
+    "zoll.com": "ZOLL Medical",                               #   245
     # A Personio slug guessed into a domain that is one person's homepage.
     # "" shows the domain, which is better than his name.
     "jonathan.com": "",
@@ -237,7 +253,11 @@ STATIC_NAMES = {
 LEGAL_SUFFIX = re.compile(
     r"[\s,]+(inc\.?|incorporated|llc\.?|l\.l\.c\.|llp|pllc|ltd\.?|limited|corp\.?|corporation|co\.?|plc|"
     r"gmbh|ggmbh|ag|s\.?a\.?|s\.?a\.?s\.?|s\.?r\.?l\.?|b\.?v\.?|pty\.?|pvt\.?|n\.?v\.?|k\.?k\.?|"
-    r"pte\.?|sdn\.? bhd\.?|n\.\s?a\.|national association|legal entity)\s*$",
+    r"pte\.?|sdn\.? bhd\.?|n\.\s?a\.|national association|legal entity|"
+    # #133: "Private Limited" left "Private", "(Pty) Ltd" left "(Pty)", and
+    # "Ltda. De C.V. (El Salvador)", "GmbH & Co. KG" stayed whole.
+    r"private|\(pty\)|ltda\.?|de\s+c\.\s?v\.?|s\.\s?de\s+r\.\s?l\.?|&\s*co\.?\s*kg|"
+    r"\((?:" + "|".join(re.escape(c) for c in COUNTRY_NAMES) + r")\))\s*$",
     re.I,
 )
 
@@ -346,12 +366,16 @@ def _from_title(t: str | None) -> str | None:
 
 
 def _strip_legal(name: str | None) -> str | None:
-    """"Tenable, Inc." down to "Tenable": one trailing legal suffix off.
-    Applied to every resolver's answer, since Greenhouse and the rest
-    hand back the registered entity as often as Workday does."""
+    """"Tenable, Inc." down to "Tenable": trailing legal suffixes off until
+    none is left ("Private Limited", "GmbH & Co. KG"). Applied to every
+    resolver's answer, since Greenhouse and the rest hand back the
+    registered entity as often as Workday does."""
     if not name:
         return None
-    return _txt(LEGAL_SUFFIX.sub("", name.strip()).strip(" ,"))
+    prev, name = None, name.strip()
+    while name != prev:
+        prev, name = name, LEGAL_SUFFIX.sub("", name).strip(" ,")
+    return _txt(name)
 
 
 # What a Workday hiring organization wears in front of its name, from
@@ -369,7 +393,10 @@ _ORG_PREFIX = re.compile(
     r"^(?:\([^)]*\)\s*|-\s+"
     r"|(?i:" + "|".join(re.escape(c) for c in sorted(COUNTRY_NAMES, key=len, reverse=True)) + r"):\s*"
     r"|(?=[A-Z0-9_-]{3})(?=[A-Z_-]*\d)(?=[\d_]*[A-Z])[A-Z0-9_-]+[\s-]+"
-    r"|\d{2,}[\s-]+)+"
+    r"|\d{2,}[\s-]+"
+    # #133: an ISO-3 country, a dash and a number ("DEU - 8800 Takeda"),
+    # and an entity code with no digit in it ("ZMC-US MA ZOLL Medical").
+    r"|[A-Z]{3}\s+-\s+\d+\s+|[A-Z]{2,5}-[A-Z]{2}\s+[A-Z]{2}\s+)+"
 )
 # And behind it: a code in parentheses ("Novasyte LLC (USA7)", "Advance
 # Stores Company Inc (500)"), or a location after an underscore ("Booz
@@ -377,16 +404,35 @@ _ORG_PREFIX = re.compile(
 _ORG_SUFFIX = re.compile(r"(?:\s*\([^)]*\d[^)]*\)|_[A-Za-z ]+)\s*$")
 
 
-def _clean_org(name: str | None) -> str | None:
+# A country inside a hiring organization: "GSK India Global Services",
+# "Applied Materials Taiwan", "RSM US SV". us and uk are not in
+# COUNTRY_NAMES as words, since they are also ordinary ones.
+_ORG_COUNTRY = re.compile(r"(?i)\(?\b(?:" + "|".join(
+    re.escape(c) for c in sorted(set(COUNTRY_NAMES) | {"us", "uk"}, key=len, reverse=True)) + r")\b\)?")
+
+
+def _clean_org(name: str | None, labels: set[str] | None = None) -> str | None:
     """A Workday hiring organization down to a name a reader would say:
     the ledger code off the front, the legal suffix off the back, and
     the acronym soup a payroll entity carries rejected outright, since
-    the domain is better than that."""
+    the domain is better than that.
+
+    With labels (the domain's and the tenant's, see _labels), the name is
+    also cut at its first country, but only when what is left still agrees
+    with them and they do not spell the country too: "GSK India Global
+    Services" becomes "GSK" for gsk, "Bank of America" stays whole for
+    bankofamerica, and "Canada Life" has nothing before its country."""
     if name:
         name = _ORG_SUFFIX.sub("", _ORG_PREFIX.sub("", name.strip()))
     name = _strip_legal(name)
     if not name:
         return None
+    m = _ORG_COUNTRY.search(name) if labels else None
+    if m:
+        head = name[:m.start()].strip(" ,-(")
+        upto = _compact(name[:m.end()])
+        if head and _agrees(head, labels) and not any(label.startswith(upto) for label in labels):
+            name = head
     tokens = name.split()
     # Two or more tokens, all capitals, none longer than four letters:
     # "WVE WVNH EMP", "OHE OHNH EMP". A brand that is an acronym is one
@@ -515,6 +561,7 @@ def _workday(sess, token, domain=None):
         posts = (r.json() if r.status_code == 200 else {}).get("jobPostings") or []
     except (requests.RequestException, ValueError):
         return None
+    labels = _labels({"domain": domain, "ats": "workday", "token": token})
     votes: dict[str, int] = {}
     for post in posts[:WORKDAY_SAMPLE]:
         path = post.get("externalPath")
@@ -525,7 +572,7 @@ def _workday(sess, token, domain=None):
             d = r.json() if r.status_code == 200 else {}
         except (requests.RequestException, ValueError):
             continue
-        name = _clean_org(_txt((d.get("hiringOrganization") or {}).get("name")))
+        name = _clean_org(_txt((d.get("hiringOrganization") or {}).get("name")), labels)
         if name:
             votes[name] = votes.get(name, 0) + 1
     if not votes:
@@ -631,15 +678,23 @@ def _agrees(name: str | None, labels: set[str]) -> bool:
     c = _compact(name)
     words = re.findall(r"[A-Za-z0-9]+", name)
     initials = "".join(w[0] for w in words).lower() if len(words) >= 2 else ""
+    short = False
     for label in labels:
         # One starts the other: Flex and flextronics, Caterpillar and cat,
         # not Spaces for livingspaces or Greg Johnson for johnson.io.
         if len(c) >= 3 and (c.startswith(label) or label.startswith(c)):
             return True
         # Initials are the label, or the label less a last letter for the
-        # Inc or Corp: Northrop Grumman and ngc, Kontoor Brands and kbi.
+        # Inc or Corp: General Dynamics Information Technology and gdit.
+        # Not on a label of three letters or fewer, where any three words
+        # with the right initials pass: dbs.com was named "Daimler Buses
+        # Solutions" that way (#133). The site id or the vote names those.
         if len(initials) >= 2 and initials in (label, label[:-1]):
-            return True
+            if len(label) > 3:
+                return True
+            short = True
+    if short:
+        print(f"initials only, label too short: {name!r} for {sorted(labels)}", file=sys.stderr)
     return False
 
 
