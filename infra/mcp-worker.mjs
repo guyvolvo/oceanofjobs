@@ -7,6 +7,7 @@
 //     search_jobs   -> /api/jobs
 //     get_job       -> /api/jobs/{id}
 //     get_company   -> /api/companies/search, /api/companies/{domain}, /api/jobs
+//                      (and the buyer's, for a company in ACQUIRED with nothing open)
 //
 // Protocol: Streamable HTTP, revision 2026-07-28, also answering clients
 // on 2025-11-25, 2025-06-18 and 2025-03-26. A 2026-07-28 request carries
@@ -323,6 +324,11 @@ const TOOLS = [
         tracked_since: { type: ["string", "null"] },
         newest_jobs: { type: "array", items: LISTED_JOB },
         other_matches: { type: "array", items: { type: "object", properties: { domain: { type: "string" }, name: { type: ["string", "null"] }, open_jobs: { type: "integer" } } } },
+        acquired_by: {
+          type: ["object", "null"],
+          properties: { domain: { type: "string" }, name: { type: "string" }, open_jobs_mentioning: { type: "integer" }, url: { type: "string" } },
+        },
+        note: { type: ["string", "null"] },
       },
       required: ["domain", "name", "url", "ats", "open_jobs", "new_jobs_7d", "tracked_since", "newest_jobs", "other_matches"],
     },
@@ -1180,6 +1186,28 @@ async function getJob(args, env, ctx, trace, now) {
   };
 }
 
+// Companies bought by another we track, whose own board has gone quiet
+// (#134). Kept by hand: add one when a company's listings move to its buyer.
+const ACQUIRED = { "cyberark.com": "paloaltonetworks.com" };
+
+// Only when the company has nothing open: its buyer's open listings that mention it.
+async function acquiredBy(company, env, ctx, trace) {
+  const buyer = ACQUIRED[company.domain];
+  if (!buyer || company.open_jobs) return { acquired_by: null, note: null };
+  const term = company.name || company.domain.split(".")[0];
+  const [owner, mentions] = await Promise.all([
+    api(`/api/companies/${encodeURIComponent(buyer)}`, {}, env, ctx, trace),
+    api("/api/jobs", { company: buyer, search: term.toLowerCase(), limit: 1, offset: 0, sort: "relevance" }, env, ctx, trace),
+  ]);
+  const name = (owner.status === 200 && owner.body && owner.body.name) || buyer;
+  const n = (mentions.body && mentions.body.total) || 0;
+  const url = `${SITE}/board?company=${encodeURIComponent(buyer)}&search=${encodeURIComponent(term.toLowerCase())}&ref=mcp`;
+  return {
+    acquired_by: { domain: buyer, name, open_jobs_mentioning: n, url },
+    note: `${term} is now part of ${name}. ${n} open ${name} ${n === 1 ? "listing mentions" : "listings mention"} ${term}.`,
+  };
+}
+
 async function getCompany(args, env, ctx, trace, now) {
   const wanted = str(args, "company");
   if (!wanted) throw new ToolError("company is required: a name such as Wix or a domain such as wix.com.");
@@ -1193,7 +1221,10 @@ async function getCompany(args, env, ctx, trace, now) {
   }
   const { status, body } = await api(`/api/companies/${encodeURIComponent(domain)}`, {}, env, ctx, trace);
   if (status === 404) throw new ToolError(untracked(domain));
-  const recent = await api("/api/jobs", { company: domain, limit: 5, offset: 0, sort: "age" }, env, ctx, trace);
+  const [recent, moved] = await Promise.all([
+    api("/api/jobs", { company: domain, limit: 5, offset: 0, sort: "age" }, env, ctx, trace),
+    acquiredBy(body, env, ctx, trace),
+  ]);
   return {
     domain: body.domain,
     name: body.name ?? null,
@@ -1204,6 +1235,7 @@ async function getCompany(args, env, ctx, trace, now) {
     tracked_since: body.tracked_since ?? null,
     newest_jobs: listedJobs(recent.body.jobs || [], now),
     other_matches: others,
+    ...moved,
   };
 }
 

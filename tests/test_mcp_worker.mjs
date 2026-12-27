@@ -596,6 +596,34 @@ test("get_company finds by name, lists other matches, and skips the lookup for a
   assert.ok(calls.every((c) => !c.url.includes("/companies/search")));
 });
 
+test("get_company points an acquired company with nothing open to its buyer", async () => {
+  route("/api/companies/cyberark.com", 200, { domain: "cyberark.com", name: "CyberArk", ats: "workable", open_jobs: 0, new_jobs_7d: 0, tracked_since: null });
+  route("/api/companies/paloaltonetworks.com", 200, { domain: "paloaltonetworks.com", name: "Palo Alto Networks", ats: "workday", open_jobs: 900 });
+  route("/api/jobs?company=paloaltonetworks.com", 200, { jobs: [job()], total: 36 });
+  route("/api/jobs?", 200, { jobs: [], total: 0 });
+  const { out } = await call("get_company", { company: "cyberark.com" });
+  assert.equal(out.open_jobs, 0);
+  assert.deepEqual(out.acquired_by, {
+    domain: "paloaltonetworks.com", name: "Palo Alto Networks", open_jobs_mentioning: 36,
+    url: "https://oceanofjobs.com/board?company=paloaltonetworks.com&search=cyberark&ref=mcp",
+  });
+  assert.equal(out.note, "CyberArk is now part of Palo Alto Networks. 36 open Palo Alto Networks listings mention CyberArk.");
+  const asked = new URL(calls.find((c) => c.url.includes("/api/jobs?company=paloaltonetworks.com")).url).searchParams;
+  assert.equal(asked.get("search"), "cyberark");
+});
+
+test("get_company says nothing about a buyer while the company still has listings, or for one not in the map", async () => {
+  route("/api/companies/cyberark.com", 200, { domain: "cyberark.com", name: "CyberArk", ats: "workable", open_jobs: 3, new_jobs_7d: 0, tracked_since: null });
+  route("/api/companies/quiet.com", 200, { domain: "quiet.com", name: "Quiet", ats: "greenhouse", open_jobs: 0, new_jobs_7d: 0, tracked_since: null });
+  route("/api/jobs?", 200, { jobs: [], total: 0 });
+  for (const company of ["cyberark.com", "quiet.com"]) {
+    const { out } = await call("get_company", { company });
+    assert.equal(out.acquired_by, null);
+    assert.equal(out.note, null);
+  }
+  assert.ok(calls.every((c) => !c.url.includes("paloaltonetworks")));
+});
+
 test("search_jobs resolves a company name to its domain", async () => {
   route("/api/companies/search?", 200, { companies: [{ value: "wix.com", n: 76, name: "Wix" }] });
   route("/api/jobs?", 200, { jobs: [], total: 0 });
