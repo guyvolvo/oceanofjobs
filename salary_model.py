@@ -234,9 +234,15 @@ def pay_in_description(description: str | None, country: str | None) -> str | No
         context = cue.group(0) + " " + gap + " " + tail
         if _OTHER_PERIOD.search(context):
             continue
+        # CVS names the period in the next sentence ("$15.00 - $19.00. This
+        # pay range represents the base hourly rate"), so the hourly word may
+        # sit further out, but not past the next range.
+        after = description[cue.end() + m.end():cue.end() + m.end() + 150]
+        nxt = _RANGE.search(after)
+        after = after[:nxt.start()] if nxt else after
         if 15_000 <= lo and hi <= 1_000_000:
             found.add((sign, False, lo, hi))
-        elif 7 <= lo and hi <= 500 and _HOURLY.search(context):
+        elif 7 <= lo and hi <= 500 and _HOURLY.search(context + " " + after):
             found.add((sign, True, lo, hi))
     # Several ranges are levels ("Primary Level", "Secondary Level") or
     # places ("Zone 1", "CA, NY, NJ"). The first one alone can be another

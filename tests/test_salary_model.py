@@ -196,6 +196,24 @@ check("R$ is not a dollar sign (made up)",
       pay_in_description("Salary range: R$120,000 - R$150,000", "US"), None)
 check("nothing to read", pay_in_description(None, "US"), None)
 
+# CVS (cd69769322c43c52): the period is in the next sentence (issue #130).
+CVS = ("## Pay Range\n\nThe typical pay range for this role is:\n\n$15.00 - $19.00\n\n"
+       "This pay range represents the base hourly rate or base annual full-time salary for all "
+       "positions in the job grade within which this position falls.")
+check("CVS hourly range, period in the next sentence", pay_in_description(CVS, "US"), "$15 - $19 per hour")
+check("CVS hourly range annualizes at 2080 hours",
+      parse_disclosed(pay_in_description(CVS, "US")), ("$", 31_200.0, 39_520.0))
+check("CVS salaried range on the same template stays annual",
+      pay_in_description(CVS.replace("$15.00 - $19.00", "$157,800.00 - $363,936.00"), "US"),
+      "$157,800 - $363,936")
+check("an hourly word past the next range does not count (made up)",
+      pay_in_description("Pay range: $20 - $30. Bonus range: $5 - $10 per hour.", "US"), None)
+check("a far hourly word without one near stays unread past 150 chars (made up)",
+      pay_in_description("Pay range: $20 - $30." + " x" * 80 + " hourly", "US"), None)
+check("a salaried range is not rejected by 'week' in the next sentence (made up)",
+      pay_in_description("Salary range: $90,000 - $110,000. This role works 40 hours per week.", "US"),
+      "$90,000 - $110,000")
+
 print()
 if failures:
     print(f"{len(failures)} failed:")
