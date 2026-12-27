@@ -57,6 +57,8 @@ companies = [
     ("broken.com", "comeet", "broken", "Broken", "HTTP 503", CHECKED),
     ("redate.com", "workday", "redate", "Redate", None, CHECKED),
     ("gh.com", "greenhouse", "gh", "GH", None, CHECKED),
+    # Every read has failed for 67 days (#134, Check Point).
+    ("stale.com", "checkpoint", "stale", "Stale", "no complete checkpoint read this run", iso(days=67)),
 ]
 conn.executemany("INSERT INTO companies VALUES (?, ?, ?, ?, ?, ?)", companies)
 jobs = [
@@ -65,6 +67,7 @@ jobs = [
     ("bbbbbbb1", "broken.com", "comeet", "Controller", iso(days=40), OLD_SEEN, None, None, None),
     ("ccccccc1", "redate.com", "workday", "Analyst", iso(days=40), iso(days=1), None, 1, "2026-09-01T00:00:00+00:00"),
     ("ddddddd1", "gh.com", "greenhouse", "Designer", iso(days=40), iso(days=1), None, None, None),
+    ("fffffff1", "stale.com", "checkpoint", "Developer", iso(days=70), iso(days=67), None, None, None),
 ]
 conn.executemany(
     "INSERT INTO jobs (id, company_domain, ats, external_id, title, url, confidence, posted_at, first_seen, last_seen,"
@@ -78,7 +81,7 @@ handler.get_connection = lambda: conn
 handler._description_from_s3 = lambda job_id: None
 
 listed = {j["id"]: j for j in handler.route_jobs({"include_closed": "1"})["jobs"]}
-detail = {i: handler.route_job_detail(i) for i in ("aaaaaaa1", "aaaaaaa2", "bbbbbbb1", "ccccccc1", "ddddddd1")}
+detail = {i: handler.route_job_detail(i) for i in ("aaaaaaa1", "aaaaaaa2", "bbbbbbb1", "ccccccc1", "ddddddd1", "fffffff1")}
 
 for where, rows in (("list", listed), ("detail", detail)):
     q1 = rows.get("aaaaaaa1") or {}
@@ -92,8 +95,14 @@ for where, rows in (("list", listed), ("detail", detail)):
     g1 = rows.get("ddddddd1") or {}
     check(f"{where}: a Greenhouse row has no repost data", g1.get("reposts") is None and g1.get("first_posted_at") is None,
           repr(g1))
+    s1 = rows.get("fffffff1") or {}
+    check(f"{where}: a board with no good read for 67 days is stale, not verified, and still listed",
+          s1.get("confidence") == "stale" and s1.get("board_checked_at", "")[:10] == iso(days=67)[:10], repr(s1))
+    check(f"{where}: a failed read three hours after a good one is still verified",
+          (rows.get("bbbbbbb1") or {}).get("confidence") == "verified", repr(rows.get("bbbbbbb1")))
 q2 = listed.get("aaaaaaa2") or detail["aaaaaaa2"]
 check("a closed job is never confirmed open", q2.get("confirmed_open_at") is None, repr(q2))
+check("a closed job keeps its stored confidence", q2.get("confidence") == "verified", repr(q2))
 
 # The job page, through its own query.
 quiet_page = handler.route_job_page("aaaaaaa1")["body"]

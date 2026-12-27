@@ -358,6 +358,14 @@ def _capped(total: int | None, cap: int) -> None:
 _cond_reset()
 
 
+def _fail(why: str) -> None:
+    """Say why a fetcher gave no answer: stderr now, and companies.error
+    through the hourly Lambda, which reads _cond.why (#134)."""
+    _cond.why = why
+    print(why, file=sys.stderr)
+    return None
+
+
 def _cond_headers() -> dict:
     """Validators for this request, if any, disarming as it hands them
     over so only the first call in a fetcher gets them.
@@ -1414,7 +1422,7 @@ def smartrecruiters_description(detail) -> str | None:
     return _clean_text(raw) if raw else None
 
 
-def f_smartrecruiters(sess, token):
+def f_smartrecruiters(sess, token, known_ids=None, description_budget=None):
     base = f"https://api.smartrecruiters.com/v1/companies/{token}/postings"
     d = get_json(sess, f"{base}?limit=100")
     if not isinstance(d, dict) or "content" not in d:
@@ -1501,7 +1509,11 @@ def f_smartrecruiters(sess, token):
     # company here found with 16,921 open postings on its own (a real
     # measured number, not hypothetical) makes sequential fetches
     # impractical at any batch size.
-    if FETCH_FULL_DESCRIPTIONS and out:
+    # A budget (the hourly Lambda, for Check Point) describes only roles
+    # not in known_ids, at most that many a run.
+    todo = out if description_budget is None else \
+        [j for j in out if j.external_id not in (known_ids or ())][:description_budget]
+    if FETCH_FULL_DESCRIPTIONS and todo:
         def _fill_description(job: Job) -> None:
             text = smartrecruiters_description(get_json(sess, f"https://api.smartrecruiters.com/v1/companies/{token}/postings/{job.external_id}"))
             if text:
@@ -1509,7 +1521,7 @@ def f_smartrecruiters(sess, token):
                 job.description_chars = len(text)
 
         with ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(_fill_description, out))
+            list(pool.map(_fill_description, todo))
 
     return out
 
@@ -2630,134 +2642,32 @@ def f_apple(sess, token, known_ids=None, detail_budget=None):
     return out
 
 
-# Check Point runs its own careers site: a PHP page over Solr, no JSON
-# endpoint. The search page renders every role server-side, and rows=
-# lifts its ten-a-page limit, so one request reads the whole board
-# (about 4MB for 406 roles on 2026-09-17). The token is the careers host,
-# and nothing else is accepted, so the guess loop never reaches it.
+# Check Point moved its careers site onto SmartRecruiters on or about
+# 2026-10-21. careers.checkpoint.com is now a client-side page whose job
+# links all go to jobs.smartrecruiters.com/CheckPointSoftwareTechnologies2.
+# The old PHP search page still answers 200, with no job cards on it, so
+# every read since then failed and kept 312 roles open for 67 days (#134).
 #
-# The site's CloudFront refuses python-requests' own user agent with a
-# 403, so every request here sends a browser one.
-#
-# No posting date is shown anywhere. Solr has one (the page sorts on
-# date_published_display_s) but ignores any filter on it, so it cannot
-# be read back out. A role that appears after the first read is dated to
-# the run that first saw it; this polls hourly, so that is within an hour
-# of the real thing. Roles already open on the first read stay undated,
-# because stamping four hundred of them "just now" would put all of them
-# at the top of the board. load_to_sqlite.py freezes a checkpoint date
-# once it is set, like Comeet's.
+# The rows keep the "checkpoint" ATS and the careers host as token, so the
+# pin, the hourly Lambda and its description budget stay as they were.
+# The first complete reads close the old site's ids in the usual way.
 CHECKPOINT_HOST = "careers.checkpoint.com"
-CHECKPOINT_BASE = f"https://{CHECKPOINT_HOST}/index.php?m=cpcareers"
-_CHECKPOINT_ROWS = 2000
-# The title link, not the save button's data-link that comes first.
-_CHECKPOINT_ID_RE = re.compile(r'<a href="[^"]*a=show&(?:amp;)?joborderid=(\d+)">\s*(.*?)\s*</a>', re.S)
-_CHECKPOINT_PLACE_RE = re.compile(r'class="place">\s*(.*?)\s*</p>', re.S)
-_CHECKPOINT_INFO_RE = re.compile(r'class="briefcase">(.*?)</p>', re.S)
-_CHECKPOINT_TOTAL_RE = re.compile(r'class="currentPage">[^<]*?of\s+(\d+)\s*<')
-_CHECKPOINT_BODY_RE = re.compile(r'<div id="jobOrderInfo">(.*?)<div id="shareSection"', re.S)
-_CHECKPOINT_SECTION_RE = re.compile(r'<div class="info">\s*<h3>(.*?)</h3>(.*?)</div>', re.S)
-_CHECKPOINT_KINDS = {"full-time", "part-time", "contract", "temporary", "internship"}
-# The two country names on the site that the board's country reader
-# does not know, checked against all 43 the site used on 2026-09-17.
-_CHECKPOINT_COUNTRIES = {"Great Britain": "United Kingdom", "Russian Federation": "Russia"}
+CHECKPOINT_SMARTRECRUITERS = "CheckPointSoftwareTechnologies2"
 
 
-def _checkpoint_get(sess, url):
-    try:
-        r = sess.get(url, timeout=60, headers={"User-Agent": _BROWSER_UA,
-                                               "Accept": "text/html",
-                                               "Accept-Language": "en-US,en;q=0.9"})
-    except requests.RequestException:
-        return None
-    return r.content.decode("utf-8", errors="replace") if r.status_code == 200 else None
-
-
-def _checkpoint_plain(fragment):
-    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", fragment)).split())
-
-
-def _checkpoint_location(raw):
-    """("Tel Aviv, Israel", "hybrid") from "Israel: Tel Aviv/ Hybrid (Israel)".
-    The site writes country first; the board's country reader expects it last.
-    """
-    country, _, city = _checkpoint_plain(raw).partition(":")
-    country = _CHECKPOINT_COUNTRIES.get(country.strip(), country.strip())
-    city = city.strip()
-    workplace = None
-    m = re.search(r"/\s*(hybrid|remote)\b.*$", city, re.I)
-    if m:
-        workplace = m.group(1).lower()
-        city = city[:m.start()].strip()
-    if not country:
-        return "", workplace
-    return (f"{city}, {country}" if city and city != country else country), workplace
-
-
-def _checkpoint_description(sess, jid):
-    page = _checkpoint_get(sess, f"{CHECKPOINT_BASE}&a=show&joborderid={jid}")
-    m = _CHECKPOINT_BODY_RE.search(page or "")
-    if not m:
-        return None
-    parts = []
-    for heading, body in _CHECKPOINT_SECTION_RE.findall(m.group(1)):
-        heading = _checkpoint_plain(heading)
-        # The same paragraph about Check Point opens every role, and a
-        # preview made of it says nothing about the job. Apple's did the
-        # same; see _apple_description.
-        if heading.lower().startswith("why join"):
-            continue
-        parts.append(f"<h3>{html.escape(heading)}</h3>{body}")
-    return _clean_text("".join(parts)) if parts else None
-
-
-def f_checkpoint(sess, token, known_ids=None, description_budget=None, open_ids=None):
+def f_checkpoint(sess, token, known_ids=None, description_budget=None):
     if token != CHECKPOINT_HOST:
         return None
-    page = _checkpoint_get(sess, f"{CHECKPOINT_BASE}&a=search&rows={_CHECKPOINT_ROWS}")
-    if page is None:
-        return None
-    total = _CHECKPOINT_TOTAL_RE.search(page)
-    cards = page.split('<div class="position">')[1:]
-    rows, seen = [], set()
-    for card in cards:
-        m = _CHECKPOINT_ID_RE.search(card)
-        if not m or m.group(1) in seen:
-            continue
-        jid = m.group(1)
-        seen.add(jid)
-        place = _CHECKPOINT_PLACE_RE.search(card)
-        where, workplace = _checkpoint_location(place.group(1)) if place else ("", None)
-        info = _CHECKPOINT_INFO_RE.search(card)
-        bits = [b for b in (_checkpoint_plain(x) for x in re.split(r"<span[^>]*>\|</span>", info.group(1)))
-                if b] if info else []
-        department = bits[0] if bits and bits[0].lower() not in _CHECKPOINT_KINDS \
-            and not bits[0].startswith("Job ID") else None
-        rows.append((jid, _checkpoint_plain(m.group(2)), where, workplace, department))
-    # A short read is a failed read. Returning it would close every role
-    # that fell off the end.
-    if not rows or not total or len(rows) < int(total.group(1)):
-        return None
-
-    budget = description_budget if description_budget is not None else 0
-    wanted = [r[0] for r in rows if not (known_ids and r[0] in known_ids)][:budget]
-    bodies = {}
-    if wanted:
-        # Four, not eight: this is one company's own web server, not an
-        # API built for it.
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            bodies = dict(zip(wanted, pool.map(lambda j: _checkpoint_description(sess, j), wanted)))
-
-    now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    out = []
-    for jid, title, where, workplace, department in rows:
-        body = bodies.get(jid)
-        dated = now if open_ids and jid not in open_ids else None
-        out.append(Job("checkpoint", token, jid, title, where,
-                       f"{CHECKPOINT_BASE}&a=show&joborderid={jid}",
-                       dated, department, len(body or ""), body,
-                       workplace_type=workplace))
-    return out
+    jobs = f_smartrecruiters(sess, CHECKPOINT_SMARTRECRUITERS, known_ids=known_ids,
+                             description_budget=description_budget or 0)
+    # SmartRecruiters answers an empty list for any company id, so an
+    # empty board means the id moved, not that every role closed.
+    if not jobs:
+        return _fail(f"checkpoint {token}: SmartRecruiters {CHECKPOINT_SMARTRECRUITERS} "
+                     + ("listed no roles" if jobs == [] else "gave no complete read"))
+    for j in jobs:
+        j.ats, j.token = "checkpoint", token
+    return jobs
 
 
 # WP Job Openings, the WordPress plugin (awsm-job-* classes), for a
@@ -2799,14 +2709,11 @@ def f_wpjobs(sess, token, known_ids=None, description_budget=None):
     try:
         r = sess.get(listing, timeout=TIMEOUT, headers=headers)
     except requests.RequestException as e:
-        print(f"wpjobs {token}: listing failed: {e!r}", file=sys.stderr)
-        return None
+        return _fail(f"wpjobs {token}: listing failed: {e!r}")
     if r.status_code != 200:
-        print(f"wpjobs {token}: listing answered {r.status_code}", file=sys.stderr)
-        return None
+        return _fail(f"wpjobs {token}: listing answered {r.status_code}")
     if _WPJOBS_MORE_RE.search(r.text):
-        print(f"wpjobs {token}: listing has a load-more button, refusing a partial read", file=sys.stderr)
-        return None
+        return _fail(f"wpjobs {token}: listing has a load-more button, refusing a partial read")
     links, departments = [], {}
     for card in r.text.split('class="awsm-job-listing-item')[1:]:
         m = _WPJOBS_LINK_RE.search(card)
@@ -2817,19 +2724,16 @@ def f_wpjobs(sess, token, known_ids=None, description_budget=None):
         dept = _WPJOBS_CATEGORY_RE.search(card)
         departments[url] = html.unescape(dept.group(1)).strip() if dept else None
     if not links:
-        print(f"wpjobs {token}: no roles on the listing ({len(r.text)} bytes)", file=sys.stderr)
-        return None
+        return _fail(f"wpjobs {token}: no roles on the listing ({len(r.text)} bytes)")
 
     def read(link):
         url, title = link
         try:
             page = sess.get(url, timeout=TIMEOUT, headers=headers)
         except requests.RequestException as e:
-            print(f"wpjobs {token}: {url} failed: {e!r}", file=sys.stderr)
-            return None
+            return _fail(f"wpjobs {token}: {url} failed: {e!r}")
         if page.status_code != 200:
-            print(f"wpjobs {token}: {url} answered {page.status_code}", file=sys.stderr)
-            return None
+            return _fail(f"wpjobs {token}: {url} answered {page.status_code}")
         found = _extract_jobposting_jsonld(page.text, url)
         if not found:
             print(f"wpjobs {token}: {url} has no JobPosting ({len(page.text)} bytes)", file=sys.stderr)
@@ -3222,7 +3126,7 @@ def f_redmatch(sess, token, known_ids=None, description_budget=None):
     if isinstance(d, dict):
         d = next((v for v in d.values() if isinstance(v, list)), None)
     if not isinstance(d, list):
-        return None
+        return _fail(f"redmatch {token}: no position list in the search answer")
     out = []
     for j in d:
         if not isinstance(j, dict) or j.get("isActivePosition") is False:
@@ -3312,7 +3216,7 @@ def f_wprest(sess, token, known_ids=None, description_budget=None):
         if not isinstance(body, list):
             # A refusal on the first page is a closed API; one later on is
             # a partial read, and both mean no answer rather than "fewer".
-            return None
+            return _fail(f"wprest {token}: page {page} gave no list")
         for j in body:
             if not isinstance(j, dict) or j.get("id") is None:
                 continue
@@ -3354,7 +3258,7 @@ def f_tycowp(sess, token, known_ids=None, description_budget=None):
         return None
     d = get_json(sess, f"https://{token}{TYCOWP_JSON}")
     if not isinstance(d, list):
-        return None
+        return _fail(f"tycowp {token}: the jobs file gave no list")
     out = []
     for j in d:
         if not isinstance(j, dict):
@@ -3538,13 +3442,11 @@ def f_matrix(sess, token, known_ids=None, description_budget=None):
         try:
             r = sess.get(url, headers={"User-Agent": _BROWSER_UA, "Accept": "text/html"}, timeout=40)
         except requests.RequestException as e:
-            print(f"matrix {url}: {e!r}", file=sys.stderr)
-            return None
+            return _fail(f"matrix {url}: {e!r}")
         if r.status_code == 404 and n > 1:
             return out or None
         if r.status_code != 200:
-            print(f"matrix {url}: answered {r.status_code}", file=sys.stderr)
-            return None
+            return _fail(f"matrix {url}: answered {r.status_code}")
         items = _MATRIX_ITEM_RE.findall(r.text)
         if not items:
             return out or None
@@ -3566,8 +3468,7 @@ def f_matrix(sess, token, known_ids=None, description_budget=None):
                            f"{where}, Israel" if where else "Israel",
                            link.group(1),
                            description=_clean_text(body)))
-    print(f"matrix {token}: more than {MATRIX_MAX_PAGES} pages, refusing a partial read", file=sys.stderr)
-    return None
+    return _fail(f"matrix {token}: more than {MATRIX_MAX_PAGES} pages, refusing a partial read")
 
 
 # Three hosted ATSes and one company's own careers data, added 2026-10-13
@@ -3793,11 +3694,9 @@ def f_hapoalim(sess, token, known_ids=None, description_budget=None):
         r = sess.get(f"https://{token}/he/jobs-site/lobby", timeout=40,
                      headers={"User-Agent": _BROWSER_UA, "Accept": "text/html"})
     except requests.RequestException as e:
-        print(f"hapoalim {token}: {e!r}", file=sys.stderr)
-        return None
+        return _fail(f"hapoalim {token}: {e!r}")
     if r.status_code != 200:
-        print(f"hapoalim {token}: lobby answered {r.status_code}", file=sys.stderr)
-        return None
+        return _fail(f"hapoalim {token}: lobby answered {r.status_code}")
     # Imperva moves the site under /forms; a role's page answers 404 off it.
     page, base = r.text, (r.url or "").split("/he/jobs-site")[0] or f"https://{token}"
     rows = {}
@@ -3808,9 +3707,7 @@ def f_hapoalim(sess, token, known_ids=None, description_budget=None):
             rows[nid] = (_strip_tags(name.group(1)), places)
     limit = _HAPOALIM_LIMIT_RE.search(page)
     if not rows or len(rows) >= int(limit.group(1) if limit else 10):
-        print(f"hapoalim {token}: {len(rows)} roles on the lobby, refusing an empty or possibly partial read",
-              file=sys.stderr)
-        return None
+        return _fail(f"hapoalim {token}: {len(rows)} roles on the lobby, refusing an empty or possibly partial read")
 
     def body(nid):
         detail = _html_page(sess, f"{base}/he/node/{nid}")
@@ -3854,8 +3751,7 @@ def f_mizrahi(sess, token, known_ids=None, description_budget=None):
         rows[slug.group(1)] = (_strip_tags(title.group(1)), places, attrs.get("fields", "").strip() or None,
                                _clean_text(blurb.group(1)) if blurb else None)
     if not rows:
-        print(f"mizrahi {token}: no roles on the page ({len(page)} bytes)", file=sys.stderr)
-        return None
+        return _fail(f"mizrahi {token}: no roles on the page ({len(page)} bytes)")
 
     def body(slug):
         m = _MIZRAHI_BODY_RE.search(_html_page(sess, f"{listing}{slug}/") or "")
@@ -3893,13 +3789,11 @@ def f_maccabi(sess, token, known_ids=None, description_budget=None):
                           headers={"User-Agent": _BROWSER_UA, "Accept": "application/json"})
             d = r.json() if r.status_code == 200 else None
         except (requests.RequestException, ValueError) as e:
-            print(f"maccabi {token}: {e!r}", file=sys.stderr)
-            return None
+            return _fail(f"maccabi {token}: {e!r}")
         page = d.get("Results") if isinstance(d, dict) else None
         # A page that fails or comes back short is not "these closed".
         if not isinstance(page, list) or not page:
-            print(f"maccabi {token}: page {body['PageNumber']} gave no roles", file=sys.stderr)
-            return None
+            return _fail(f"maccabi {token}: page {body['PageNumber']} gave no roles")
         total = int(d.get("TotalResults") or 0) if total is None else total
         rows.extend(page)
     out = []

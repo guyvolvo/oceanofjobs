@@ -166,7 +166,13 @@ JOB = {
         "first_posted_at": {"type": ["string", "null"], "format": "date-time",
                             "description": "The employer's posted date before the first of those moves. Null when "
                                            "the listing was never re-dated."},
-        "confidence": {"type": "string", "enum": ["verified", "best_effort"]},
+        "confidence": {"type": "string", "enum": ["verified", "best_effort", "stale"],
+                       "description": "verified: read from the employer's ATS. best_effort: read from the careers "
+                                      "page markup. stale: an open listing whose board has not been read "
+                                      "without an error for more than 3 days, so it may have closed."},
+        "board_checked_at": {"type": ["string", "null"], "format": "date-time",
+                             "description": "The last read of the listing's board that had no error. Null when "
+                                            "unknown."},
         "skills": {"type": "string", "description": "Comma-separated, tagged from the description."},
         "salary_text": {"type": ["string", "null"]},
         "salary_is_estimate": {"type": "integer", "enum": [0, 1]},

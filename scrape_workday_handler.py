@@ -106,9 +106,9 @@ probe.FETCH_FULL_DESCRIPTIONS = True
 # NEW_DESCRIPTIONS_PER_RUN a company, and the first run's backlog drains
 # over the next few hours instead of one run that cannot finish.
 #
-# Check Point rides along here for a different reason: its site is one
-# 4MB page read in about a second, but it has no dates and no API, so it
-# is read hourly rather than every five minutes to go easy on it.
+# Check Point rides along here because its pin predates its move to
+# SmartRecruiters (probe.f_checkpoint), and its description budget is set
+# here.
 # WP Job Openings sites (NSO) are here because nsogroup.com refuses
 # GitHub's runners, and that is the only way into the sweep.
 # Oracle Recruiting Cloud boards read a couple of hundred roles a page
@@ -291,18 +291,12 @@ def _due(pin: dict, last_polled: str | None, now: datetime | None = None) -> boo
     return (now - last).total_seconds() >= hours * 3600 - DUE_SLACK_S
 
 
-def _poll_big_tech(sess, ats: str, domain: str, pin: dict, described: set[str],
-                   open_ids: set[str] | None = None) -> dict:
+def _poll_big_tech(sess, ats: str, domain: str, pin: dict, described: set[str]) -> dict:
     token = pin.get("token")
     kwargs = {"known_ids": described}
     if ats == "checkpoint":
-        # Its site shows no posting date, so f_checkpoint dates a role by
-        # the run that first sees it, and needs every open id for that,
-        # not only the described ones.
-        kwargs["open_ids"] = open_ids or set()
-        # A company web server behind a firewall that already turns away
-        # one user agent, so its 406-role backlog fills over a few runs
-        # instead of all at once.
+        # One SmartRecruiters call per description, so a new backlog
+        # fills over a few runs instead of all at once.
         kwargs["description_budget"] = CHECKPOINT_DESCRIPTIONS_PER_RUN
     elif ats in ("microsoft", "apple"):
         kwargs["detail_budget"] = DETAIL_CALLS_PER_RUN
@@ -310,6 +304,7 @@ def _poll_big_tech(sess, ats: str, domain: str, pin: dict, described: set[str],
         kwargs["description_budget"] = NEW_DESCRIPTIONS_PER_RUN
     try:
         probe._cond.capped = False
+        probe._cond.why = None
         jobs = probe.FETCHERS[ats](sess, token, **kwargs)
         err = None
     except Exception as e:
@@ -317,8 +312,10 @@ def _poll_big_tech(sess, ats: str, domain: str, pin: dict, described: set[str],
     if jobs is None:
         # A partial global read returns None (see probe._fetch_all), so the
         # company keeps its listings rather than losing a page's worth.
+        # The fetcher's own reason (probe._fail) goes to companies.error.
         return {"domain": domain, "ats": None, "token": None, "job_count": 0, "tried": 1,
-                "error": err or f"no complete {ats} read this run", "retryable": True, "jobs": []}
+                "error": err or probe._cond.why or f"no complete {ats} read this run",
+                "retryable": True, "jobs": []}
     undescribed = {j.external_id for j in jobs if not j.description}
     jobs = probe._fill_classifications(jobs, domain)
     new = 0
@@ -513,7 +510,7 @@ def lambda_handler(event, context):
             results.append(_spill(spill, {"domain": domain, "ats": None, "token": None, "job_count": 0, "tried": 0,
                                           "error": "out of time this run", "retryable": True, "jobs": []}))
             continue
-        r = _poll_big_tech(sess, ats, domain, pin, described.get(domain, set()), known_ids.get(domain))
+        r = _poll_big_tech(sess, ats, domain, pin, described.get(domain, set()))
         print(f"{domain}: {ats} {'%d jobs' % r['job_count'] if r['ats'] else r['error']}")
         results.append(_spill(spill, r))
 
