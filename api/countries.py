@@ -221,7 +221,7 @@ CITIES = {
     "washington": "US", "washington dc": "US", "pittsburgh": "US",
     "minneapolis": "US", "detroit": "US", "nashville": "US", "raleigh": "US",
     # Rest of the world
-    "london": "GB", "cambridge, uk": "GB", "manchester": "GB", "edinburgh": "GB",
+    "london": "GB", "cambridge, uk": "GB", "milton keynes": "GB", "manchester": "GB", "edinburgh": "GB",
     "dublin": "IE", "paris": "FR", "toulouse": "FR", "lyon": "FR",
     "berlin": "DE", "munich": "DE", "münchen": "DE", "hamburg": "DE",
     "frankfurt": "DE", "cologne": "DE", "köln": "DE", "stuttgart": "DE",
@@ -250,6 +250,9 @@ CITIES = {
     "singapore": "SG", "kuala lumpur": "MY", "bangkok": "TH",
     "ho chi minh city": "VN", "hanoi": "VN", "jakarta": "ID", "manila": "PH",
     "sydney": "AU", "melbourne": "AU", "brisbane": "AU", "auckland": "NZ",
+    # Western Australia, written "Perth, WA". Without these the WA read as
+    # Washington state (issue #130).
+    "perth": "AU", "perth amboy": "US", "canberra": "AU", "adelaide": "AU", "fremantle": "AU", "kalgoorlie": "AU", "karratha": "AU", "port hedland": "AU",
     "dubai": "AE", "abu dhabi": "AE", "riyadh": "SA", "doha": "QA",
     "cairo": "EG", "casablanca": "MA", "nairobi": "KE", "lagos": "NG",
     "cape town": "ZA", "johannesburg": "ZA",
@@ -352,6 +355,8 @@ ADMIN1 = {
            "central visayas"],
     "ID": ["jawa barat", "west java", "jawa tengah", "central java", "jawa timur", "east java",
            "banten", "dki jakarta"],
+    # Scotland's council area around Perth, written "Perth, Perth and Kinross".
+    "GB": ["perth and kinross"],
     "FR": ["île-de-france", "auvergne-rhône-alpes", "provence-alpes-côte d'azur",
            "nouvelle-aquitaine", "occitanie", "hauts-de-france", "grand est", "bretagne",
            "brittany", "normandie", "normandy", "pays de la loire", "bourgogne-franche-comté",
@@ -417,9 +422,15 @@ ADMIN1_IN_COUNTRY_FOLDED = _fold_keys(ADMIN1_IN_COUNTRY)
 _US_STATE_CITIES = {"washington", "new york"}
 
 # A US state stuck to the end of a city or to the front of a ZIP code, with
-# no comma: "Erie PA, 16502", "Newton-MA", "NY 12208".
-_STATE_SUFFIX_RE = re.compile(r"^(.*[^\W\d_])[\s-]+([A-Z]{2})$")
-_STATE_ZIP_RE = re.compile(r"^([A-Z]{2})\s+\d{5}(?:-\d{4})?\b")
+# no comma: "Erie PA, 16502", "Newton-MA", "Lebanon NH 03756", "NY 12208",
+# "NH #0320" (a store number).
+_STATE_SUFFIX_RE = re.compile(r"^(.*[^\W\d_])[\s-]+([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?$")
+_STATE_ZIP_RE = re.compile(r"^([A-Z]{2})\s+(?:\d{5}(?:-\d{4})?\b|#\d)")
+# Workday writes the state first: "TN-Lebanon", "USA-CA-Dublin".
+_STATE_PREFIX_RE = re.compile(r"^(?:USA?\s*-\s*)?([A-Z]{2,3})\s*-\s*(.*[^\W\d_].*)$")
+# A group that opens with its country, Workday style: "USA - IN - Lebanon",
+# "GBR - Tesco - Perth".
+_HEAD_RE = re.compile(r"^\s*([^,;/|()\[\]-]+?)\s*-")
 
 
 def _us_state_code(seg: str) -> str | None:
@@ -477,6 +488,34 @@ def label_for(code: str) -> str:
 MAX_COUNTRIES = 8
 
 
+# "West Lebanon, NH" and "New England" are not Lebanon or England. A
+# direction is a region of the place on US states ("West Georgia") and the
+# UK's own parts ("South Wales", "North East England"), so those stay.
+_PREFIX_WORDS = {"west", "east", "north", "south"}
+_GB_PARTS = {"england", "wales", "scotland", "ireland"}
+
+
+def _phrase(low: str) -> str | None:
+    """The first country or US state named inside a folded phrase."""
+    for m in _PHRASE_RE.finditer(low):
+        before = low[:m.start()]
+        word = before.split()[-1] if before.split() else ""
+        if word == "new" or before.endswith("new south ") or (
+                word in _PREFIX_WORDS and m.group(0) in COUNTRY_NAMES_FOLDED and m.group(0) not in _GB_PARTS):
+            continue
+        return m.group(0)
+    return None
+
+
+def _city_within(low: str) -> str | None:
+    """A city written with its own qualifier: "Herzliya Pituach Office".
+    Not the first half of a longer name: "Perth and Kinross" is in Scotland."""
+    for city, code in CITIES_FOLDED.items():
+        if (low.startswith(city + " ") and not low.startswith(city + " and ")) or low.endswith(" " + city):
+            return code
+    return None
+
+
 def _segment_country(seg: str) -> str | None:
     raw = seg.strip().strip(".")
     if not raw:
@@ -493,9 +532,9 @@ def _segment_country(seg: str) -> str | None:
         return CITIES_FOLDED[low]
     # "Remote, United Kingdom" already matched above; this catches a city
     # written with its own qualifier, like "Herzliya Pituach Office".
-    for city, code in CITIES_FOLDED.items():
-        if low.startswith(city + " ") or low.endswith(" " + city):
-            return code
+    code = _city_within(low)
+    if code:
+        return code
     if raw == "UK":
         return "GB"
     if raw == "US":
@@ -505,9 +544,8 @@ def _segment_country(seg: str) -> str | None:
     # Last within the segment: a country or state named inside a phrase.
     # "US Remote", "Ukraine Office", "All France (remote)" are all one
     # segment with the answer sitting in the middle of it.
-    m = _PHRASE_RE.search(low)
-    if m:
-        name = m.group(0)
+    name = _phrase(low)
+    if name:
         if name in ("us", "u.s.", "usa"):
             return "US"
         if name == "uk":
@@ -521,37 +559,57 @@ def _segment_country(seg: str) -> str | None:
 _OWN_REGION_CODES = {"AU": {"WA"}, "IN": {"TN"}, "CO": {"DC"}}
 
 
-def _stated_over_guess(seg: str, later: list[str]) -> str | None:
+def _stated_over_guess(seg: str, later: list[str], lead: str | None = None) -> str | None:
     """The country a US state or country states right after a place name,
     when it is not the country the name alone would guess. Else None.
 
     "Dublin, OH" is Ohio, not Ireland, and "Lebanon, PA" is not Lebanon.
     Issue #115: /api/jobs?country=LB returned US jobs. A US state written
-    in the same segment counts too ("US, Lebanon IN"). The guess stands
-    when what follows is its own country: IL after Tel Aviv is Israel, CA
-    after Toronto is Canada, Georgia after Tbilisi is the country. It also
-    stands when another country comes next, because then the segments are
-    a list ("London, Spain, Estonia") or the address goes on to name its
-    country ("Chennai, TN, India").
+    in the same segment counts too ("US, Lebanon IN", "Lebanon NH 03756"),
+    and so does one written first, Workday style ("TN-Lebanon"), or a
+    `lead` the group opened with ("USA - IN - Lebanon"). A Canadian or
+    Australian province or its code counts like a state ("London, ON" is
+    Ontario, issue #130). The guess stands when what follows is its own
+    country: IL after Tel Aviv is Israel, CA after Toronto is Canada,
+    Georgia after Tbilisi is the country. It also stands when another
+    country comes next, because then the segments are a list ("London,
+    Spain, Estonia") or the address goes on to name its country ("Chennai,
+    TN, India").
     """
+    seg = seg.strip()
     after, rest = (later[0].strip(), later[1:]) if later else ("", [])
-    m = _STATE_SUFFIX_RE.match(seg.strip())
+    m = _STATE_SUFFIX_RE.match(seg)
+    p = _STATE_PREFIX_RE.match(seg)
     if m and m.group(2) in US_STATES:
         seg, after, rest = m.group(1), m.group(2), later
-    low = _norm(seg.strip().strip("."))
+    elif p and (p.group(1) in US_STATES or p.group(1) in PROVINCE_CODES):
+        seg, after, rest = p.group(2), p.group(1), later
+    elif lead:
+        after, rest = lead, later
+    low = _norm(seg.strip("."))
     # Hong Kong and Singapore are cities and countries; they read as countries.
-    city = CITIES_FOLDED.get(low) if low not in COUNTRY_NAMES_FOLDED else None
-    guess = city or COUNTRY_NAMES_FOLDED.get(low)
+    if low in COUNTRY_NAMES_FOLDED:
+        city, guess = None, COUNTRY_NAMES_FOLDED[low]
+    else:
+        # "Perth Amboy, NJ" and "New London, CT" guess the city inside them.
+        city = CITIES_FOLDED.get(low) or _city_within(low)
+        guess = city
+        if city and low.startswith(_norm(label_for(city))):
+            city = None  # "Hong Kong SAR" is the country too
     if not guess or not after:
         return None
     state = _us_state_code(after) or (after[:2] if _STATE_ZIP_RE.match(after) and after[:2] in US_STATES else None)
     if state == guess or state in _OWN_REGION_CODES.get(guess, ()) or _norm(after) == _norm(label_for(guess)):
         return None
-    if state or _norm(after) in US_STATE_NAMES_FOLDED:
+    if after in PROVINCE_CODES:
+        stated = PROVINCE_CODES[after]
+    elif state or _norm(after) in US_STATE_NAMES_FOLDED:
         stated = "US"
+    elif _admin1_country(after):
+        stated = _admin1_country(after)
     elif not city:
         # "Lebanon, us" is a town; "Serbia, cy" and "Israel, United States" are lists.
-        stated = "US" if after == "us" else None
+        stated = "US" if after == "us" or (lead == "US" and after == lead) else None
     elif _ALPHA2_RE.match(after) and after.upper() in ALPHA2:
         stated = after.upper()
     elif _norm(after) in CITIES_FOLDED:
@@ -591,10 +649,35 @@ def countries_of(location: str | None) -> list[str]:
         segments = [s for s in _SPLIT.split(group) if s.strip()]
         found: list[str] = []
         state_fallback = province_fallback = None
+        # What a group opens with, before its first place: "USA - IN - ...",
+        # "PA - Lebanon". It states the country of the place right after it.
+        lead = None
+        in_head = True
+        # A place named twice in one group is one place: the second
+        # "Lebanon" in "USA - IN - Lebanon - Caterpillar Logistics - Lebanon".
+        stated_here: dict[str, str] = {}
+        head = _HEAD_RE.match(group)
+        head_country = _segment_country(head.group(1)) if head and _norm(head.group(1)) not in CITIES_FOLDED else None
+        # The chain runs to the first comma: "India - Pune, USA - Austin" is two places.
+        chain_len = len([c for c in _SPLIT.split(re.split(r"[,/|()\[\]\n]", group)[0]) if c.strip()])
         for i, seg in enumerate(segments):
+            s = seg.strip()
             following = segments[1] if i == 0 and len(segments) > 1 else ""
-            code = (_stated_over_guess(seg, segments[i + 1:]) or _segment_country(seg)
-                    or _admin1_country(seg, following))
+            stated = stated_here.get(_norm(s)) or _stated_over_guess(seg, segments[i + 1:], lead if in_head else None)
+            if stated:
+                stated_here[_norm(s)] = stated
+            code = stated or _segment_country(seg) or _admin1_country(seg, following)
+            if (0 < i < chain_len and head_country and code and code != head_country
+                    and (_norm(s) in CITIES_FOLDED or _city_within(_norm(s)))):
+                # A city's guess does not add a country to a group that named its own.
+                code = None
+            if in_head:
+                if s in US_STATES or s in PROVINCE_CODES:
+                    lead = s
+                elif i == 0 and head_country == "US":
+                    lead = "US"
+                else:
+                    in_head = False
             if code:
                 # Every country in the group, not just the first.
                 # Stopping at the first was correct for an address, where
@@ -609,7 +692,6 @@ def countries_of(location: str | None) -> list[str]:
                 if code not in found:
                     found.append(code)
                 continue
-            s = seg.strip()
             if s in PROVINCE_CODES:
                 province_fallback = province_fallback or PROVINCE_CODES[s]
             elif _us_state_code(s) or (_STATE_ZIP_RE.match(s) and s[:2] in US_STATES) or (
@@ -617,6 +699,11 @@ def countries_of(location: str | None) -> list[str]:
                 state_fallback = "US"
         # A Canadian or Australian province code beats a US state code in
         # the same group: "Brockville, ON, CA" is Canada, and its CA is too.
+        # Perth is also in Scotland and Ontario: "Perth - Caledonian House,
+        # Milton Keynes" is a UK office, so its AU goes when nothing else says AU.
+        if "AU" in found and set(found) & {"GB", "CA"} and not any(
+                _segment_country(x) == "AU" for x in segments if _norm(x) != "perth"):
+            found.remove("AU")
         fallback = province_fallback or state_fallback
         for code in (found or ([fallback] if fallback else [])):
             if code not in out:
@@ -641,9 +728,8 @@ def countries_of(location: str | None) -> list[str]:
     if "IL" not in out and matches_israel(location):
         out.insert(0, "IL")
     if not out:
-        m = _PHRASE_RE.search(_norm(location))
-        if m:
-            name = m.group(0)
+        name = _phrase(_norm(location))
+        if name:
             code = ("US" if name in ("us", "usa") or name in US_STATE_NAMES_FOLDED
                     else "GB" if name == "uk"
                     else COUNTRY_NAMES_FOLDED.get(name))
@@ -717,12 +803,18 @@ _NOT_A_CITY = {
 }
 
 CITY_ALIASES_FOLDED = _fold_keys(CITY_ALIASES)
+_NOT_A_CITY_WORD = re.compile(
+    r"\b(?:tower|corp|corporation|centre|center|campus|building|office|plaza|inc|ltd|llc|house)\b"
+    # Park alone is a town ("Orange Park", "Menlo Park"); these are office parks.
+    r"|\b(?:tech|it|software|business|industrial|science|technology|office) park\b")
 _NOT_A_CITY_FOLDED = {_norm(x) for x in _NOT_A_CITY}
 
 MAX_CITIES = 4
 
 
 def _canonical_city(seg: str) -> str | None:
+    # "Indianapolis_46221", "Vaughan_L4L 0B9": a postal code tacked on.
+    seg = re.sub(r"_[^_]*\d[^_]*$", "", seg.strip())
     low = _norm(seg.strip().strip("."))
     if not low or low in _NOT_A_CITY_FOLDED:
         return None
@@ -740,7 +832,7 @@ def _canonical_city(seg: str) -> str | None:
     # used to list 16502 and 232 West 25th St as cities. A number followed
     # by a space starts an address; "6th of October" keeps its city.
     # Coordinates and PO boxes too ("39.971850885", "P.O. Box 780").
-    if low.replace(" ", "").isdigit() or re.match(r"\d+ ", low) or re.fullmatch(r"-?\d+\.\d+", low) \
+    if re.search(r"\d", low) and not re.match(r"\d+(?:st|nd|rd|th) of ", low) \
             or re.match(r"p\.? ?o\.? box\b", low):
         return None
     # Not a place we know, but not obviously not one either. Anything
@@ -759,6 +851,26 @@ def _tokens(group: str):
     places_of also uses the rest to say which country and state each city
     sits in.
     """
+    tokens = list(_raw_tokens(group))
+    # "Houston (Seatrium)", "Aspen, CO (Retail)": a bracket after a city qualifies it.
+    bracketed = {_norm(part) for x in re.findall(r"[(\[]([^)\]]*)", group) for part in _SPLIT.split(x) if part.strip()}
+    taken = False
+    for i, (kind, value, known) in enumerate(tokens):
+        if kind == "city" and not known:
+            # "Chicago, Accenture Tower, Corp": a building or a company counts
+            # only when a state, region or country follows it ("Menlo Park, CA").
+            # Unknown names in a plain list stay: "Dublin, Cork" is two offices.
+            nxt = tokens[i + 1][0] if i + 1 < len(tokens) else None
+            if nxt not in ("state", "country", "region") and (
+                    _NOT_A_CITY_WORD.search(_norm(value)) or (taken and _norm(value) in bracketed)):
+                continue
+        taken = taken or kind == "city"
+        yield kind, value
+
+
+def _raw_tokens(group: str):
+    """_tokens before the unknown-city check, each with whether the city is
+    one the gazetteer knows."""
     segments = [s.strip() for s in _SPLIT.split(group) if s.strip()]
     group_codes = None
     taken = False
@@ -770,31 +882,31 @@ def _tokens(group: str):
         code = _segment_country(seg)
         if code and low not in CITIES_FOLDED:
             state = US_STATE_CODES_FOLDED.get(_norm(seg.strip().strip("."))) if code == "US" else None
-            yield ("state", state) if state else ("country", code)
+            yield ("state", state, False) if state else ("country", code, False)
             continue
         region = _admin1_country(seg, segments[1] if i == 0 and len(segments) > 1 else "")
         if region:
-            yield ("region", region)
+            yield ("region", region, False)
             continue
         if low in ADMIN1_IN_COUNTRY_FOLDED or (taken and low in _US_STATE_CITIES):
             if group_codes is None:
                 group_codes = set(countries_of(group))
             if low in ADMIN1_IN_COUNTRY_FOLDED and group_codes & set(ADMIN1_IN_COUNTRY_FOLDED[low]):
-                yield ("region", None)
+                yield ("region", None, False)
                 continue
             if low in _US_STATE_CITIES and taken and "US" in group_codes:
-                yield ("state", US_STATE_CODES_FOLDED[low])
+                yield ("state", US_STATE_CODES_FOLDED[low], False)
                 continue
         state = _us_state_code(seg)
         if state:
-            yield ("state", state)
+            yield ("state", state, False)
             continue
         if seg in PROVINCE_CODES:
-            yield ("region", PROVINCE_CODES[seg])
+            yield ("region", PROVINCE_CODES[seg], False)
             continue
         m = _STATE_ZIP_RE.match(seg)
         if m and m.group(1) in US_STATES:
-            yield ("state", m.group(1))
+            yield ("state", m.group(1), False)
             continue
         m = _STATE_SUFFIX_RE.match(seg)
         if m and m.group(2) in US_STATES:
@@ -802,13 +914,18 @@ def _tokens(group: str):
             city = _canonical_city(m.group(1))
             if city:
                 taken = True
-                yield ("city", city)
-            yield ("state", m.group(2))
+                yield ("city", city, _known_city(m.group(1)))
+            yield ("state", m.group(2), False)
             continue
         city = _canonical_city(seg)
         if city:
             taken = True
-            yield ("city", city)
+            yield ("city", city, _known_city(seg))
+
+
+def _known_city(seg: str) -> bool:
+    low = _norm(seg.strip().strip("."))
+    return low in CITY_ALIASES_FOLDED or low in CITIES_FOLDED or bool(_city_within(low))
 
 
 def _groups(location: str) -> list[str]:
