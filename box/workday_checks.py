@@ -16,6 +16,14 @@ S22 is gone. Anything else (a block, a 406, a timeout) says nothing.
 Rotation lives in CHECKED next to jobs.db: when each job is next due.
 Gone jobs come back in 2 hours so they can close, live ones in 12.
 
+Open Workday jobs with no location are asked too, on any board: a live
+answer carries the place (probe.workday_detail_location), written where
+the stored location is still empty. Accenture's list sends no location,
+and its 29,389 open jobs had none (#132).
+
+A bot challenge stops the run (probe.is_challenge). It answers nothing,
+so it moves no clock and closes nothing.
+
     python box/workday_checks.py --limit 2000
 """
 
@@ -72,22 +80,36 @@ def verdict(status: int, body: str) -> str | None:
 
 def candidates(conn: sqlite3.Connection) -> list[tuple[str, str]]:
     """(job id, url) of open jobs on boards past Workday's listing limit
-    that the board's latest read did not return. The latest read is the
-    board's newest last_seen: an unchanged board's read moves no rows."""
-    big = conn.execute(
-        "SELECT company_domain, max(last_seen) FROM jobs WHERE ats = 'workday' AND closed_at IS NULL"
-        " GROUP BY 1 HAVING count(*) >= ?", (probe.WORKDAY_TOTAL_LIMIT,)).fetchall()
+    that the board's latest read did not return, and of open jobs with no
+    location on any board. The latest read is the board's newest
+    last_seen: an unchanged board's read moves no rows."""
+    boards = conn.execute(
+        "SELECT company_domain, max(last_seen), count(*) >= ?, sum(IFNULL(location, '') = '') FROM jobs"
+        " WHERE ats = 'workday' AND closed_at IS NULL GROUP BY 1", (probe.WORKDAY_TOTAL_LIMIT,)).fetchall()
     rows = []
-    for domain, latest in big:
-        rows += conn.execute(
-            "SELECT id, url FROM jobs WHERE company_domain = ? AND ats = 'workday' AND closed_at IS NULL"
-            " AND julianday(last_seen) < julianday(?) - 1.0 / 48", (domain, latest)).fetchall()
+    for domain, latest, big, unplaced in boards:
+        if big:
+            rows += conn.execute(
+                "SELECT id, url FROM jobs WHERE company_domain = ? AND ats = 'workday' AND closed_at IS NULL"
+                " AND (julianday(last_seen) < julianday(?) - 1.0 / 48 OR IFNULL(location, '') = '')",
+                (domain, latest)).fetchall()
+        elif unplaced:
+            rows += conn.execute(
+                "SELECT id, url FROM jobs WHERE company_domain = ? AND ats = 'workday' AND closed_at IS NULL"
+                " AND IFNULL(location, '') = ''", (domain,)).fetchall()
     return rows
 
 
-def record(conn: sqlite3.Connection, answers: dict[str, str], ts: str) -> dict[str, int]:
+def record(conn: sqlite3.Connection, answers: dict[str, str], ts: str,
+           places: dict[str, str] | None = None) -> dict[str, int]:
     """Feed the answers into the missing clock; close what has been gone
-    for CLOSE_AFTER and CLOSE_AFTER_READS answers."""
+    for CLOSE_AFTER and CLOSE_AFTER_READS answers. places gives a live
+    job's location, written only over an empty one, with its country and
+    city read from it the way the loader reads them."""
+    placed = [(loc, probe.country_string(loc), probe.city_string(loc), jid)
+              for jid, loc in (places or {}).items() if loc and answers.get(jid) == "live"]
+    n_placed = conn.executemany("UPDATE jobs SET location = ?, country = ?, city = ?"
+                                " WHERE id = ? AND IFNULL(location, '') = ''", placed).rowcount
     live = [(jid,) for jid, v in answers.items() if v == "live"]
     gone = [(ts, jid) for jid, v in answers.items() if v == "gone"]
     conn.executemany("UPDATE jobs SET missing_since = NULL, missing_reads = 0"
@@ -99,7 +121,7 @@ def record(conn: sqlite3.Connection, answers: dict[str, str], ts: str) -> dict[s
         "SELECT 1 FROM jobs WHERE id = ? AND closed_at IS NULL AND missing_since <= ? AND missing_reads >= ?",
         (jid, cutoff, CLOSE_AFTER_READS)).fetchone()]
     conn.executemany("UPDATE jobs SET closed_at = ? WHERE id = ?", closing)
-    return {"live": len(live), "gone": len(gone), "closed": len(closing)}
+    return {"live": len(live), "gone": len(gone), "closed": len(closing), "placed": n_placed}
 
 
 def main() -> int:
@@ -125,19 +147,27 @@ def main() -> int:
 
     def ask(row):
         url = detail_url(row[1])
-        if not url:
-            return row[0], None
+        if not url or probe.workday_challenged():
+            return row[0], None, ""
         try:
             r = sess.get(url, timeout=20, headers={"Accept": "application/json"})
-            return row[0], verdict(r.status_code, r.text)
+            if probe.is_challenge(r):
+                probe.note_workday_challenge()
+                return row[0], None, ""
+            v = verdict(r.status_code, r.text)
+            place = probe.workday_detail_location(json.loads(r.text)["jobPostingInfo"], row[1]) if v == "live" else ""
+            return row[0], v, place
         except Exception:  # noqa: BLE001 -- no answer is not evidence either way
-            return row[0], None
+            return row[0], None, ""
 
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         answered = list(pool.map(ask, todo))
-    for jid, v in answered:
+    for jid, v, _ in answered:
         due_at[jid] = (now + RECHECK[v]).isoformat(timespec="seconds")
-    answers = {jid: v for jid, v in answered if v}
+    answers = {jid: v for jid, v, _ in answered if v}
+    places = {jid: loc for jid, _, loc in answered if loc}
+    if probe.workday_challenged():
+        print("WORKDAY CHALLENGE: Workday answered with a bot challenge; the run stopped asking")
 
     with exclusive("workday-checks", wait=600) as got:
         if not got:
@@ -147,12 +177,12 @@ def main() -> int:
         conn.execute("PRAGMA busy_timeout = 30000")
         try:
             with conn:
-                counts = record(conn, answers, ts)
+                counts = record(conn, answers, ts, places)
         finally:
             conn.close()
     CHECKED.write_text(json.dumps(due_at))
     print(f"workday checks: {counts['live']} live, {counts['gone']} gone, {counts['closed']} closed,"
-          f" {len(answered) - len(answers)} no answer")
+          f" {counts['placed']} given a location, {len(answered) - len(answers)} no answer")
     return 0
 
 

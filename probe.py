@@ -30,7 +30,7 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 from xml.etree import ElementTree as ET
 
 import requests
@@ -97,6 +97,14 @@ if os.environ.get("PROBE_WORKERS"):
 # Backoff when a provider pushes back. See _request_json.
 RATE_LIMIT_BACKOFF_S = 2.0
 RATE_LIMIT_MAX_WAIT_S = 15.0
+# From mid-November 2026 Workday answered other projects' scrapers with a
+# Cloudflare bot challenge (429 or 403, cf-mitigated: challenge). Every
+# tenant sits behind the same front door, so after one challenge no Workday
+# request leaves this process for an hour: no retries, no getting past it.
+WORKDAY_CHALLENGE_HOLD_S = 3600
+_workday_challenged_at: float | None = None
+_CHALLENGE_MARKERS = ("challenge-platform", "cf-chl", "Just a moment...", "Attention Required! | Cloudflare",
+                      "Sorry, you have been blocked")
 PINS_FILE = Path(__file__).with_name("companies.yml")
 
 COMMON_TLDS = {"com", "io", "ai", "net", "org", "co", "il", "tech", "dev",
@@ -424,8 +432,33 @@ def get_json_post(sess: requests.Session, url: str, body: dict,
                          url, "get_json_post", ok_statuses)
 
 
+def is_challenge(r) -> bool:
+    """A bot challenge or block page standing in for the board's answer."""
+    if (r.headers.get("cf-mitigated") or "").lower() == "challenge":
+        return True
+    if r.status_code not in (403, 429, 503) or "html" not in (r.headers.get("Content-Type") or "").lower():
+        return False
+    return any(m in r.text[:20000] for m in _CHALLENGE_MARKERS)
+
+
+def note_workday_challenge() -> None:
+    global _workday_challenged_at
+    if not workday_challenged():
+        print("WORKDAY CHALLENGE: a bot challenge or block page; no Workday reads for "
+              f"{WORKDAY_CHALLENGE_HOLD_S // 60} minutes", file=sys.stderr)
+    _workday_challenged_at = time.monotonic()
+
+
+def workday_challenged() -> bool:
+    """Whether Workday answered with a challenge in the last hour."""
+    return _workday_challenged_at is not None and time.monotonic() - _workday_challenged_at < WORKDAY_CHALLENGE_HOLD_S
+
+
 def _request_json(do_request, url: str, label: str,
                   ok_statuses: tuple[int, ...] = (200,)) -> Any:
+    workday = (urlparse(url).hostname or "").endswith(".myworkdayjobs.com")
+    if workday and workday_challenged():
+        return None
     # One attempt while guessing, two when re-polling a board we already
     # trust. A guess is a question about a host that probably does not
     # exist, and asking a second time half a second later answers it the
@@ -447,6 +480,9 @@ def _request_json(do_request, url: str, label: str,
                 print(f"    [{label}] {url} -> exception, retrying once: {e!r}",
                       file=sys.stderr)
             time.sleep(0.5)
+    if workday and is_challenge(r):
+        note_workday_challenge()
+        return None
     # 429/503: backing off matters far more now than it used to. The
     # sweep checks every company every few minutes rather than 1/70th of
     # them, which concentrates ~11 requests/second on a handful of hosts
@@ -4316,6 +4352,28 @@ def _parse_workday_posted_on(s: str | None) -> str | None:
 _WORKDAY_MULTI_LOCATION_RE = re.compile(r"^\d+\s+Locations?\b", re.IGNORECASE)
 
 
+def workday_detail_location(info: dict, path: str) -> str:
+    """A job's place from its detail page (jobPostingInfo): .location,
+    its country, then .additionalLocations. "Cheltenham" alone names no
+    country, so the country comes right after the first office. With no
+    location there, the place segment of the job's path after /job/,
+    which is a guess and so comes second: "IL---Chicago" reads "IL -
+    Chicago", "Bengaluru-BDC9A" reads "Bengaluru". '' when neither has one."""
+    first = _txt(info.get("location"))
+    country = _txt((info.get("country") or {}).get("descriptor")) if isinstance(info.get("country"), dict) else ""
+    # "Korea, Republic of" would split into a city called "Republic of".
+    if first and country and "," not in country and country.lower() not in first.lower():
+        first = f"{first}, {country}"
+    names = [n for n in [first, *(info.get("additionalLocations") or [])] if n]
+    if names:
+        return ", ".join(names)
+    m = re.search(r"/job/([^/]+)/[^/]", path or "")
+    if not m:
+        return ""
+    seg = re.sub(r"-(?=[A-Z0-9]*\d)[A-Z0-9]{3,8}$", "", unquote(m.group(1)))  # trailing site code
+    return " - ".join(part.replace("-", " ").strip() for part in seg.split("---"))
+
+
 def _workday_job_detail(
     sess: requests.Session, api_base: str, external_path: str, locations_text: str,
     wants_description: bool = True,
@@ -4345,7 +4403,9 @@ def _workday_job_detail(
     human-browsable URL f_workday builds job.url from. The browsable one
     returns an HTML SPA shell with no embedded data, not JSON.
     """
-    needs_location = bool(_WORKDAY_MULTI_LOCATION_RE.match(locations_text)) and wants_description
+    # An empty locationsText too: Accenture's list sends none at all, and
+    # its 29,389 open jobs had no place for any filter to find (#132).
+    needs_location = (not locations_text or bool(_WORKDAY_MULTI_LOCATION_RE.match(locations_text))) and wants_description
     needs_description = FETCH_FULL_DESCRIPTIONS and wants_description
     if (not needs_location and not needs_description) or not external_path:
         return locations_text, None
@@ -4355,8 +4415,9 @@ def _workday_job_detail(
 
     location = locations_text
     if needs_location:
-        names = [n for n in [_txt(info.get("location")), *(info.get("additionalLocations") or [])] if n]
-        location = ", ".join(names) if names else locations_text
+        # The path's guess stands in for nothing, never for "3 Locations",
+        # a placeholder the loader knows to ignore.
+        location = workday_detail_location(info, "" if locations_text else external_path) or locations_text
 
     # Not gated on FETCH_FULL_DESCRIPTIONS -- confirmed live (2026-09-08)
     # this was throwing away a description whenever the detail fetch
