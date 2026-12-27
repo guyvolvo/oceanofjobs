@@ -576,6 +576,54 @@ check("Dublin, OH is placed in Ohio",
       repr(countries.places_of("Dublin, OH")))
 
 
+# Issue #130, the second pass. Workday writes the state first, some boards
+# put the ZIP in the same segment, towns carry a prefix, and Canadian and
+# Australian codes read like US states.
+for loc in ["TN-Lebanon", "VA-Lebanon", "PA - Lebanon", "OH-Dublin", "FL-Melbourne",
+            "USA-CA-Dublin", "USA - IN - Lebanon - Caterpillar Logistics - Lebanon",
+            "USA - Lebanon TN 37090", "Lebanon NH 03756", "Dublin OH 43017",
+            "Grand Rapids MI 49503", "West Lebanon, NH #0320", "West Lebanon, New Hampshire, USA",
+            "Erial, NJ, New Lebanon, NY", "US - NH - Manchester", "USA - Dublin",
+            "East Berlin, Pennsylvania", "West Jordan, us", "South Jordan, UT",
+            "WA - Vancouver", "Perth Amboy, NJ", "New London, CT",
+            "Wellstar West Georgia Medical Center"]:
+    countries_are(loc, ["US"])
+for loc in ["London, ON", "London, Ontario", "London, Ontario, Canada", "London, ON, Canada",
+            "Paris, ON", "Dublin, ON", "Perth, ON", "Toronto, ON, London, ON"]:
+    countries_are(loc, ["CA"])
+for loc in ["Perth, WA", "Fremantle, WA", "Kalgoorlie, WA", "Karratha, WA", "Port Hedland, WA",
+            "Perth", "West Perth", "Perth, Western Australia", "New South Wales",
+            "Sydney, New South Wales", "Surry Hills, New South Wales",
+            "CW Site - AUS - WA - Perth - Level 14, 225 St Georges Terrace"]:
+    countries_are(loc, ["AU"])
+for loc, expected in [("Santiago de Querétaro, mx", ["MX"]), ("Porto Alegre, Rio Grande do Sul, Brazil", ["BR"]),
+                      ("Hyderabad - Phoenix Aquila, India", ["IN"]), ("GBR - Tesco - Perth", ["GB"]),
+                      ("Perth, Perth and Kinross, United Kingdom", ["GB"]), ("Perth, Scotland", ["GB"]),
+                      ("Perth, gb", ["GB"])]:
+    countries_are(loc, expected)
+# What must not move: real Lebanon, Dublin and London, a state code that is
+# the city's own country, the UK's and US states' own directions, lists.
+for loc, expected in [("Beirut, Lebanon", ["LB"]), ("Lebanon", ["LB"]), ("Remote - Lebanon", ["LB"]),
+                      ("Dublin", ["IE"]), ("London", ["GB"]), ("IL - Tel Aviv", ["IL"]),
+                      ("IL-Haifa", ["IL"]), ("DE-Berlin", ["DE"]), ("IN - Bangalore", ["IN"]),
+                      ("CA - Toronto", ["CA"]), ("ID-Jakarta", ["ID"]), ("Sydney, NSW", ["AU"]),
+                      ("Melbourne, VIC", ["AU"]), ("Ontario, CA", ["US"]), ("Victoria, BC", ["CA"]),
+                      ("South Wales", ["GB"]), ("Cardiff, South Wales", ["GB"]),
+                      ("North East England", ["GB"]), ("New Zealand", ["NZ"]), ("South Africa", ["ZA"]),
+                      ("New Mexico", ["US"]), ("Trinidad and Tobago", ["TT"]),
+                      ("HONG KONG SAR, China", ["HK", "CN"]), ("Hong Kong, China", ["HK", "CN"]),
+                      ("Chicago, IL, London, United Kingdom", ["US", "GB"]),
+                      ("Austin, TX, London", ["US", "GB"]), ("US, London", ["US", "GB"]),
+                      ("India - Pune, USA - Austin", ["IN", "US"]),
+                      ("Israel - Tel Aviv, London", ["IL", "GB"])]:
+    countries_are(loc, expected)
+check("a ZIP after the state still leaves the city",
+      cities_of("Grand Rapids MI 49503") == ["Grand Rapids"], repr(cities_of("Grand Rapids MI 49503")))
+check("a prefixed town keeps its own name as the city",
+      places_of("Erial, NJ, New Lebanon, NY") == [("US", "NJ", "Erial"), ("US", "NY", "New Lebanon")],
+      repr(places_of("Erial, NJ, New Lebanon, NY")))
+
+
 # Table invariants. These are cheap and they catch the typo in the pull
 # request that adds a city, which is the only way this data ever changes.
 clash = sorted(k for k in countries.ADMIN1_FOLDED

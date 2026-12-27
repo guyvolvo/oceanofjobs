@@ -1957,7 +1957,9 @@ BACKFILL_MAX_PER_RUN = 60_000
 #
 # 5: US towns named after a foreign city or country ("Dublin, OH",
 # "Lebanon, PA") were tagged with that country (issue #115).
-PLACES_VERSION = "5"
+# 6: the same for "TN-Lebanon", "Lebanon NH 03756", "West Lebanon, NH",
+# and "London, ON" and "Perth, WA" went to GB and US (issue #130).
+PLACES_VERSION = "6"
 
 
 def _meta_get(conn: sqlite3.Connection, key: str) -> str | None:
