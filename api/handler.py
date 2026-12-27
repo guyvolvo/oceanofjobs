@@ -1690,8 +1690,23 @@ def _route_jobs(conn, params: dict) -> dict:
     # sorted it (All roles in Israel, 33s under an apply, 2026-10-01)
     # rather than walk the open-rows index newest-first and stop at
     # fifty hits. Only on the newest-first orders the index provides;
-    # another sort would be a sort either way.
-    page_index_hint = count_index_hint(params, caps) if sort_key in ("age",) else ""
+    # another sort would be a sort either way. Relevance too: it is only
+    # ever a search, and the walk tests the MATCH from the index rather
+    # than reading the row of every match (see _SELECTIVE_PARAMS).
+    page_index_hint = count_index_hint(params, caps) if sort_key in ("age", "relevance") else ""
+    # See sort_expr above for why the date column is wrapped and the text
+    # ones are not.
+    page_sql = f"FROM jobs{page_index_hint} WHERE {where_sql} ORDER BY {order_sql} LIMIT ? OFFSET ?"
+    page_args = [*args, *order_args, limit, offset]
+    page_ids = None
+    if page_index_hint and sort_key == "relevance":
+        # Ranked on the index alone, then only this page's rows read. In
+        # one query SQLite read the full row of every match that entered
+        # its running top fifty: 9 to 19s for "manager", 400k matches,
+        # against 2.7s for the ranking alone (2026-12-27).
+        page_ids = conn.execute(f"SELECT jobs.rowid, id {page_sql}", page_args).fetchall()
+        page_sql = f"FROM jobs WHERE jobs.rowid IN ({','.join('?' * len(page_ids))})"
+        page_args = [r[0] for r in page_ids]
     rows = conn.execute(
         f"""
         SELECT id, company_domain, ats, title, location, department,
@@ -1716,17 +1731,15 @@ def _route_jobs(conn, params: dict) -> dict:
                {company_name_select},
                {logo_select},
                {score_sql} AS match_score
-        FROM jobs{page_index_hint}
-        WHERE {where_sql}
-        -- See sort_expr above for why the date column is wrapped and the
-        -- text ones are not.
-        ORDER BY {order_sql}
-        LIMIT ? OFFSET ?
+        {page_sql}
         """,
         # In the order SQLite binds them: the SELECT's score expression,
         # then WHERE, then the same expression again in ORDER BY.
-        [*score_args, *args, *order_args, limit, offset],
+        [*score_args, *page_args],
     ).fetchall()
+    if page_ids is not None:
+        at = {r[1]: i for i, r in enumerate(page_ids)}
+        rows = sorted(rows, key=lambda r: at[r["id"]])
 
     return {
         "jobs": [dict(r) for r in rows],
