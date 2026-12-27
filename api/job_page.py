@@ -341,8 +341,12 @@ def render(job, now=None, extra=None) -> str:
     posted = _parse(job.get("posted_at")) or _parse(job.get("first_seen"))
     open_ = closed is None
     desc = _meta_description(job)
-    head = _head(title, desc, canonical_url(job["id"]), robots=None if open_ else "noindex,follow",
-                 ld=json_ld(job, now) if open_ else None)
+    ld = json_ld(job, now) if open_ else None
+    # Google needs a jobLocation, or a remote job's countries, for the
+    # markup to count; without either it is left out rather than invalid.
+    if ld and "jobLocation" not in ld and "applicantLocationRequirements" not in ld:
+        ld = None
+    head = _head(title, desc, canonical_url(job["id"]), robots=None if open_ else "noindex,follow", ld=ld)
 
     closes = deadline(job, now) if open_ else None
     language = language_of(job.get("description") or "")

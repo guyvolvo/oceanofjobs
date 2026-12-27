@@ -117,9 +117,12 @@ check("the preview card is the site card", "/og.jpg" in p)
 
 # Remote, no place at all.
 r = job_page.render(job(location="Remote", country="", city="", workplace_type="remote"), NOW)
-ld = ld_of(r)
+ld = job_page.json_ld(job(location="Remote", country="", city="", workplace_type="remote"))
 check("a remote job is marked TELECOMMUTE with no invented place",
       ld.get("jobLocationType") == "TELECOMMUTE" and "jobLocation" not in ld and "applicantLocationRequirements" not in ld, repr(ld))
+check("a remote job that names no country gets no JobPosting markup", ld_of(r) is None)
+check("a listing with no place gets no JobPosting markup (#132)",
+      ld_of(job_page.render(job(location="", country="", city=""), NOW)) is None)
 r = job_page.render(job(location="Remote, Israel", country="IL", city="", workplace_type="remote"), NOW)
 ld = ld_of(r)
 check("a remote job that names a country says applicants may be there",

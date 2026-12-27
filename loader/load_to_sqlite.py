@@ -891,6 +891,8 @@ _STORED_COLUMNS = ("closed_at, title, location, department, url, posted_at, desc
 # Workday's list says "3 Locations" for a multi-city job; probe.py swaps in
 # the real names from the detail page, and when that fetch fails the
 # placeholder comes through. Matches the upsert's GLOB '[0-9]* Location*'.
+# An empty location keeps the stored one too: Accenture's list sends none,
+# and only a job's detail page (read once, when it is new) has the place.
 WORKDAY_PLACEHOLDER_RE = re.compile(r"[0-9].* Location", re.S)
 
 
@@ -930,7 +932,7 @@ def would_not_change(row, j: dict, ts: str, already_tracked_company: bool) -> bo
         return False
     location = j.get("location")
     country, city = j.get("country") or country_string(location), j.get("city") or city_string(location)
-    if (j.get("ats") == "workday" and location and WORKDAY_PLACEHOLDER_RE.match(location)
+    if (j.get("ats") == "workday" and (not location or WORKDAY_PLACEHOLDER_RE.match(location))
             and row["location"] is not None):
         location, country, city = row["location"], row["country"], row["city"]
     if ((j.get("title") or "") != row["title"] or location != row["location"]
@@ -989,7 +991,8 @@ def upsert_job(conn: sqlite3.Connection, jid: str, domain: str, j: dict, confide
             -- fetch fails, and 374 live jobs had it as their city. The
             -- right-hand location/country/city here are the stored ones
             -- (SET reads the row as it was). would_not_change mirrors this.
-            location = CASE WHEN excluded.ats = 'workday' AND excluded.location GLOB '[0-9]* Location*' AND location IS NOT NULL THEN location ELSE excluded.location END,
+            -- An empty one is the same: a known job skips the detail page.
+            location = CASE WHEN excluded.ats = 'workday' AND (excluded.location GLOB '[0-9]* Location*' OR IFNULL(excluded.location, '') = '') AND location IS NOT NULL THEN location ELSE excluded.location END,
             department = excluded.department,
             url = excluded.url,
             -- Workday's posted_at is a relative-string approximation
@@ -1073,11 +1076,11 @@ def upsert_job(conn: sqlite3.Connection, jid: str, domain: str, j: dict, confide
             -- pass blanks skills. A moved job should follow its new
             -- location. The one guard is the location's own: Workday's
             -- "3 Locations" placeholder leaves the stored one.
-            country = CASE WHEN excluded.ats = 'workday' AND excluded.location GLOB '[0-9]* Location*' AND location IS NOT NULL THEN country ELSE excluded.country END,
+            country = CASE WHEN excluded.ats = 'workday' AND (excluded.location GLOB '[0-9]* Location*' OR IFNULL(excluded.location, '') = '') AND location IS NOT NULL THEN country ELSE excluded.country END,
             -- The same, read from the same location string: a job that
             -- moves across town should show the town it moved to, and a
             -- placeholder leaves the stored one.
-            city = CASE WHEN excluded.ats = 'workday' AND excluded.location GLOB '[0-9]* Location*' AND location IS NOT NULL THEN city ELSE excluded.city END,
+            city = CASE WHEN excluded.ats = 'workday' AND (excluded.location GLOB '[0-9]* Location*' OR IFNULL(excluded.location, '') = '') AND location IS NOT NULL THEN city ELSE excluded.city END,
             -- A verdict is about a title and a team; when either moves,
             -- it goes back to NULL and classify_roles reads it again.
             role_class = CASE WHEN title IS NOT excluded.title OR department IS NOT excluded.department THEN NULL ELSE role_class END,

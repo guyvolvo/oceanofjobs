@@ -78,7 +78,7 @@ THIRTY = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
 def job(rng: random.Random, n: int, ats: str) -> dict:
     text, est, source = rng.choice(SALARIES)
     j = {"external_id": str(n), "ats": ats, "title": rng.choice(["Engineer", "Engineer II", "PM"]) + f" {n}",
-         "location": rng.choice(["Tel Aviv, Israel", "Haifa, Israel", "Remote", None, "2 Locations", "3 Locations   |   Glass"]),
+         "location": rng.choice(["Tel Aviv, Israel", "Haifa, Israel", "Remote", None, "", "2 Locations", "3 Locations   |   Glass"]),
          "department": rng.choice(["R&D", None]), "url": rng.choice([f"https://x.com/{n}", "javascript:x"]),
          "posted_at": rng.choice(["2026-09-01T00:00:00+00:00", "2026-09-02T00:00:00+00:00", None, RECENT, THIRTY]),
          "description": rng.choice([None, "", "Build things.", f"Build {n} things."]),
@@ -206,7 +206,8 @@ with tempfile.TemporaryDirectory() as td:
 
     load(conn, tmp, w())
     stored = wrow()
-    for placeholder in ("2 Locations", "3 Locations   |   Glass - Michigan"):
+    # "" is a known job on a list that sends no location (Accenture, #132).
+    for placeholder in ("2 Locations", "3 Locations   |   Glass - Michigan", ""):
         load(conn, tmp, w(location=placeholder))
         check(f"a Workday '{placeholder}' keeps the location, city and country an earlier poll resolved",
               (wrow()["location"], wrow()["city"], wrow()["country"]) == (stored["location"], stored["city"], stored["country"]),

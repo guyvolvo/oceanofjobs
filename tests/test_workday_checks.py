@@ -81,6 +81,26 @@ with tempfile.TemporaryDirectory() as td:
           str(job(conn, 2)))
     conn.close()
 
+    # Jobs with no location (#132), on a board under the limit too.
+    probe.WORKDAY_TOTAL_LIMIT = 2000
+    conn = open_db(tmp / "u.db")
+    read(conn, tmp, "2026-11-05T00:00:00+00:00", [1, 2])
+    j1, j2 = job(conn, 1)["id"], job(conn, 2)["id"]
+    conn.execute("UPDATE jobs SET location = '', country = '', city = '' WHERE id = ?", (j1,))
+    asked = [jid for jid, _ in wc.candidates(conn)]
+    check("an open job with no location is asked, on a board under the limit too", asked == [j1], str(asked))
+    info = {"title": "Engineer 1", "location": "Cheltenham", "country": {"descriptor": "United Kingdom"}}
+    place = probe.workday_detail_location(info, "https://acme.wd1.myworkdayjobs.com/ext/job/Cheltenham/Engineer_1")
+    counts = wc.record(conn, {j1: "live", j2: "live"}, "2026-11-05T01:00:00+00:00", {j1: place, j2: "Haifa, Israel"})
+    loc = lambda jid: tuple(conn.execute("SELECT location, country, city FROM jobs WHERE id = ?", (jid,)).fetchone())
+    check("a live answer's place is written over an empty location, with its country and city",
+          loc(j1) == ("Cheltenham, United Kingdom", "GB", "Cheltenham") and counts["placed"] == 1, str((loc(j1), counts)))
+    check("a stored location is never overwritten", loc(j2)[0] == "Tel Aviv, Israel", str(loc(j2)))
+    check("a placed job is no longer asked for its place", wc.candidates(conn) == [], str(wc.candidates(conn)))
+    check("the path stands in when the detail page has no location",
+          probe.workday_detail_location({"title": "x"}, "https://acme.wd1.myworkdayjobs.com/ext/job/IL---Chicago/Java_1") == "IL - Chicago")
+    conn.close()
+
 print()
 if failed:
     print(f"{len(failed)} failed")

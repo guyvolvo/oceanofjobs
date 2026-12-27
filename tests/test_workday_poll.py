@@ -168,6 +168,75 @@ known = DetailSess(multi, lambda url: Resp(200, {}))
 probe.f_workday(known, "acme", "wd1", "External", known_external_ids={"R0000", "R0001"})
 check("a multi-city job already described is not fetched again", not [c for c in known.calls if c[0] == "GET"], repr(known.calls))
 
+# Accenture's list sends no locationsText at all (live, 2026-12-27): only
+# the path and bulletFields hint at a place. A new job takes it from the
+# detail page, with the country; an empty detail falls back to the path.
+accenture = [
+    {"title": "Senior SOC Analyst", "externalPath": "/job/Cheltenham/Senior-SOC-Analyst_R00372607",
+     "postedOn": "Posted Today", "bulletFields": ["R00372607", "Cheltenham"]},
+    {"title": "Java Developer", "externalPath": "/job/IL---Chicago/Java-Developer---6650983_15002917",
+     "postedOn": "Posted 3 Days Ago", "bulletFields": ["15002917", "Location Negotiable"]},
+    {"title": "Contract Specialist", "externalPath": "/job/Bengaluru-BDC9A/Contract-Specialist_R00357662",
+     "postedOn": "Posted 3 Days Ago", "bulletFields": ["R00357662", "Noida, Ddc4A"]},
+]
+details = {
+    "R00372607": {"title": "Senior SOC Analyst", "jobDescription": "<p>Watch the SOC</p>", "location": "Cheltenham",
+                  "jobReqId": "R00372607", "country": {"descriptor": "United Kingdom", "id": "29247e57dbaf46fb855b224e03170bc7"},
+                  "jobRequisitionLocation": {"descriptor": "Cheltenham, Corinth House",
+                                             "country": {"descriptor": "United Kingdom", "alpha2Code": "GB"}}},
+    "15002917": {"title": "Java Developer", "jobDescription": "<p>Java</p>", "jobReqId": "15002917"},
+}
+acc = DetailSess(accenture, lambda url: Resp(200, {"jobPostingInfo": details.get(url.rsplit("_", 1)[-1], {})}))
+jobs = probe.f_workday(acc, "accenture", "wd103", "AccentureCareers", known_external_ids=set())
+check("a list with no location: the detail page's place and country, else the path's place",
+      [j.location for j in jobs] == ["Cheltenham, United Kingdom", "IL - Chicago", "Bengaluru"], repr([j.location for j in jobs]))
+check("those places resolve to a country",
+      [probe.country_string(j.location) for j in jobs] == ["GB", "US", "IN"], repr([probe.country_string(j.location) for j in jobs]))
+acc = DetailSess(accenture, lambda url: Resp(200, {}))
+jobs = probe.f_workday(acc, "accenture", "wd103", "AccentureCareers", known_external_ids={"R00372607", "15002917", "R00357662"})
+check("a known job with no location costs no detail fetch and stays empty for the loader to keep",
+      not [c for c in acc.calls if c[0] == "GET"] and [j.location for j in jobs] == ["", "", ""], repr(acc.calls))
+
+# A bot challenge (#131): Cloudflare's 429 with cf-mitigated: challenge.
+class ChallengeResp(Resp):
+    def __init__(self, status=429):
+        super().__init__(status, None)
+        self.headers = {"Content-Type": "text/html; charset=UTF-8", "cf-mitigated": "challenge"}
+        self.text = "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body>" \
+                    "<script src=\"/cdn-cgi/challenge-platform/h/g/orchestrate/chl_page/v1\"></script></body></html>"
+
+    def json(self):
+        raise ValueError("not json")
+
+
+class ChallengeSess(Sess):
+    def post(self, url, json=None, **kw):
+        with self.lock:
+            self.calls.append(("POST", url, json.get("offset"), None))
+        return ChallengeResp()
+
+
+check("a challenge page is a challenge; Workday's own JSON 403 is not",
+      probe.is_challenge(ChallengeResp()) and not probe.is_challenge(Resp(403, {"errorCode": "S22", "httpStatus": 403})))
+blocked = Resp(403, None)
+blocked.headers, blocked.text = {"Content-Type": "text/html"}, "<title>Attention Required! | Cloudflare</title> Sorry, you have been blocked"
+check("a Cloudflare block page is a challenge too", probe.is_challenge(blocked))
+sleep, probe.time.sleep = probe.time.sleep, lambda s: (_ for _ in ()).throw(AssertionError("slept on a challenge"))
+try:
+    cs = ChallengeSess(postings)
+    r = handler._poll_workday(cs, {"domain": "acme.com", "tenant": "acme", "wd": "wd1", "site": "External"}, None, {"R0001"})
+    check("a challenged tenant is a retryable miss marked provider_challenge, asked once, no backoff",
+          r["ats"] is None and r["retryable"] and r["jobs"] == [] and r["error"] == "provider_challenge" and len(cs.calls) == 1,
+          repr((r, cs.calls)))
+    check("the run remembers it", probe.workday_challenged())
+    other = Sess(postings)
+    r = handler._poll_workday(other, {"domain": "beta.com", "tenant": "beta", "wd": "wd5", "site": "Careers"}, None, None)
+    check("every other Workday tenant is skipped for the rest of the run, without a request",
+          r["error"] == "provider_challenge" and not other.calls, repr(other.calls))
+finally:
+    probe.time.sleep = sleep
+    probe._workday_challenged_at = None
+
 today = [dict(posting(0), postedOn="Posted Today")]
 before = probe.datetime.now(probe.timezone.utc)
 jobs = probe.f_workday(Sess(today), "acme", "wd1", "External", known_external_ids=set())

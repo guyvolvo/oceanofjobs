@@ -233,6 +233,38 @@ resource "aws_cloudwatch_metric_alarm" "scrape_fast_backlog" {
 # The box's disk past 85% for half an hour. box/watchdog.sh clears the
 # known leftovers by itself and trims the journal at 90%; this is the
 # email for growth it does not know about (2026-11-08: 88%, unnoticed).
+# Workday answered the Workday Lambda with a bot challenge or block page
+# (probe.is_challenge). That run stops reading Workday and closes nothing,
+# but every run after it will meet the same wall until someone looks.
+# Other scrapers were challenged from 2026-11-16 (#131). One datapoint a
+# run, from the JSON line scrape_workday_handler.py prints; the Lambda
+# runs every 2 hours, so one 7200s period sees one run.
+resource "aws_cloudwatch_log_metric_filter" "workday_challenged" {
+  name           = "${var.project_name}-workday-challenged"
+  log_group_name = aws_cloudwatch_log_group.scrape_workday_lambda.name
+  pattern        = "{ $.workday_challenged = * }"
+  metric_transformation {
+    name      = "WorkdayChallenged"
+    namespace = "OceanOfJobs"
+    value     = "$.workday_challenged"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "workday_challenged" {
+  alarm_name          = "${var.project_name}-workday-challenged"
+  alarm_description   = "Workday answered the Workday Lambda with a bot challenge. Reads stop for the run and nothing closes."
+  namespace           = "OceanOfJobs"
+  metric_name         = "WorkdayChallenged"
+  statistic           = "Maximum"
+  period              = 7200
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+  ok_actions          = local.alarm_actions
+}
+
 # Open listings whose company has no name, so the site shows a bare
 # domain. Sent once a day by box/apply_company_names.py. On 2026-11-08 it
 # was 49,750 and nobody knew; the resolver's fallbacks bring it to about

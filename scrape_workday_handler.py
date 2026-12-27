@@ -410,10 +410,15 @@ def _poll_workday(sess, entry: dict, state_row: dict | None, known_ids: set[str]
     token = f"{tenant}:{wd}:{site}"
     miss = {"domain": entry["domain"], "ats": None, "token": None, "job_count": 0,
             "tried": 1, "error": "no valid board on re-poll", "retryable": True, "jobs": []}
+    # A challenge says nothing about the board, so it is a retryable miss
+    # like any failed read: no closures, the tenant stays due.
+    challenged = {**miss, "error": "provider_challenge"}
+    if probe.workday_challenged():
+        return challenged
     try:
         page1 = probe.workday_page1(sess, tenant, wd, site)
         if page1 is None:
-            return miss
+            return challenged if probe.workday_challenged() else miss
         fingerprint = probe.workday_fingerprint(page1)
         if (state_row and state_row.get("content_hash") == fingerprint
                 and known_ids is not None and _delivered_under_current_rules(state_row)):
@@ -426,7 +431,7 @@ def _poll_workday(sess, entry: dict, state_row: dict | None, known_ids: set[str]
     except Exception as e:
         return {**miss, "error": repr(e)}
     if jobs is None:
-        return miss
+        return challenged if probe.workday_challenged() else miss
     return {"domain": entry["domain"], "ats": "workday", "token": token, "job_count": len(jobs),
             "tried": 1, "error": None, "retryable": False, "content_hash": fingerprint,
             "observed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -482,6 +487,8 @@ def lambda_handler(event, context):
             while len(pending) < TENANT_WORKERS:
                 if context is not None and context.get_remaining_time_in_millis() < reserve_ms:
                     break
+                if probe.workday_challenged():
+                    break  # the rest stay due for the next run
                 entry = next(queue, None)
                 if entry is None:
                     break
@@ -497,6 +504,8 @@ def lambda_handler(event, context):
     failed = sum(1 for r in results if not r["ats"])
     print(f"workday: {reached}/{len(due)} due tenants reached, {changed} changed, {unchanged} unchanged, {failed} failed"
           + (f", {len(due) - reached} left for next run" if reached < len(due) else ""))
+    # One line a run for the WorkdayChallenged alarm (infra/alarms.tf).
+    print(json.dumps({"workday_challenged": sum(1 for r in results if r.get("error") == "provider_challenge")}))
     # Where the tenant results end and the big-tech ones begin. The poll
     # state is keyed on Workday fingerprints, so only this slice belongs
     # in it, the same slice that used to be recorded right here.
