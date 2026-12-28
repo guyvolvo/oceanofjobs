@@ -28674,3 +28674,7 @@ experience-sl-co.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 evapharma.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+bradymartz.com
+evidenceaction.org
