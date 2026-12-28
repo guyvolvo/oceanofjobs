@@ -305,5 +305,12 @@
   "token": "enterprise-electrical",
   "rejected": "2026-12-28",
   "conflict": "enterprise-electrical.com held by bamboohr:enterpriseelectrical"
+ },
+ {
+  "domain": "burnoutbrands.com",
+  "ats": "workable",
+  "token": "burnoutbrands",
+  "rejected": "2026-12-28",
+  "conflict": "burnoutbrands.com held by bamboohr:burnoutbrands"
  }
 ]

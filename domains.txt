@@ -28678,3 +28678,8 @@ evapharma.com
 # Common Crawl discovery batch (merge_discovered_batch.py)
 bradymartz.com
 evidenceaction.org
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+evolv-technology.com
+everyday-dose-inc.com
+enterpriseprecast.com
