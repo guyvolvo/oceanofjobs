@@ -28687,3 +28687,13 @@ enterpriseprecast.com
 # Common Crawl discovery batch (merge_discovered_batch.py)
 brocket-hall-estate.com
 ergmedia.co
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+calor-careers.com
+castle-trust.com
+equaleducationpartners.com
+environmentbank.com
+blueskyutility.com
+cronoslabs.org
+chatterboxes-1.com
+everypay-1.com

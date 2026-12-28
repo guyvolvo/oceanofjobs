@@ -312,5 +312,12 @@
   "token": "burnoutbrands",
   "rejected": "2026-12-28",
   "conflict": "burnoutbrands.com held by bamboohr:burnoutbrands"
+ },
+ {
+  "domain": "callminer.com",
+  "ats": "workable",
+  "token": "callminer",
+  "rejected": "2026-12-28",
+  "conflict": "callminer.com held by smartrecruiters:callminer"
  }
 ]
