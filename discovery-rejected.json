@@ -319,5 +319,12 @@
   "token": "callminer",
   "rejected": "2026-12-28",
   "conflict": "callminer.com held by smartrecruiters:callminer"
+ },
+ {
+  "domain": "bizee.com",
+  "ats": "workable",
+  "token": "bizee",
+  "rejected": "2026-12-28",
+  "conflict": "bizee.com held by bamboohr:bizee"
  }
 ]

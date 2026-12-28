@@ -28697,3 +28697,12 @@ blueskyutility.com
 cronoslabs.org
 chatterboxes-1.com
 everypay-1.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+cambridge-healthcare-research.com
+canopy-cloud.de
+brightwaters-christian-college.com
+c1-insurance-group.com
+enterprise-horizon-consulting-group.com
+center-for-industrial-progress-1.com
+dkpierce.net
