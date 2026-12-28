@@ -28683,3 +28683,7 @@ evidenceaction.org
 evolv-technology.com
 everyday-dose-inc.com
 enterpriseprecast.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+brocket-hall-estate.com
+ergmedia.co
