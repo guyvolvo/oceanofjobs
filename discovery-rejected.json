@@ -298,5 +298,12 @@
   "token": "3e",
   "rejected": "2026-12-27",
   "conflict": "3e.ai held by ashby:3e"
+ },
+ {
+  "domain": "enterprise-electrical.com",
+  "ats": "workable",
+  "token": "enterprise-electrical",
+  "rejected": "2026-12-28",
+  "conflict": "enterprise-electrical.com held by bamboohr:enterpriseelectrical"
  }
 ]
