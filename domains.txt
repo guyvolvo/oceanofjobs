@@ -28706,3 +28706,6 @@ c1-insurance-group.com
 enterprise-horizon-consulting-group.com
 center-for-industrial-progress-1.com
 dkpierce.net
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+activatecare.org
