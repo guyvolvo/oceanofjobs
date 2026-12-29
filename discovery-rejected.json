@@ -326,5 +326,61 @@
   "token": "bizee",
   "rejected": "2026-12-28",
   "conflict": "bizee.com held by bamboohr:bizee"
+ },
+ {
+  "domain": "prophetx.co",
+  "ats": "pinpoint",
+  "token": "prophetexchange",
+  "rejected": "2026-12-29",
+  "conflict": "prophetx.co held by pinpoint:betprophet-co"
+ },
+ {
+  "domain": "guild.com",
+  "ats": "greenhouse",
+  "token": "guild",
+  "rejected": "2026-12-29",
+  "conflict": "guild.com held by ashby:guild"
+ },
+ {
+  "domain": "logos.com",
+  "ats": "greenhouse",
+  "token": "logos",
+  "rejected": "2026-12-29",
+  "conflict": "logos.com held by ashby:logos-space"
+ },
+ {
+  "domain": "baton.com",
+  "ats": "ashby",
+  "token": "baton",
+  "rejected": "2026-12-29",
+  "conflict": "baton.com held by greenhouse:baton"
+ },
+ {
+  "domain": "appnext.com",
+  "ats": "comeet",
+  "token": "42.003:24390C1218B4FD9212186C9243B4F486",
+  "rejected": "2026-12-29",
+  "conflict": "appnext.com held by greenhouse:appnext"
+ },
+ {
+  "domain": "indigo.com",
+  "ats": "greenhouse",
+  "token": "indigo",
+  "rejected": "2026-12-29",
+  "conflict": "indigo.com held by ashby:indigo"
+ },
+ {
+  "domain": "mighty.com",
+  "ats": "greenhouse",
+  "token": "mighty",
+  "rejected": "2026-12-29",
+  "conflict": "mighty.com held by bamboohr:mighty"
+ },
+ {
+  "domain": "adapt.com",
+  "ats": "ashby",
+  "token": "adapt",
+  "rejected": "2026-12-29",
+  "conflict": "adapt.com held by breezy:adapt"
  }
 ]

@@ -28709,3 +28709,9 @@ dkpierce.net
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 activatecare.org
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+canadianclimateinstitute.com
+ark-diagnostics-inc.com
+industriouslabs.com
+chci.com
