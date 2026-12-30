@@ -389,5 +389,12 @@
   "token": "altis",
   "rejected": "2026-12-30",
   "conflict": "altis.com held by ashby:altis"
+ },
+ {
+  "domain": "invictuscp.com",
+  "ats": "pinpoint",
+  "token": "invictus-verus",
+  "rejected": "2026-12-30",
+  "conflict": "invictuscp.com held by pinpoint:invictus"
  }
 ]
