@@ -382,5 +382,12 @@
   "token": "adapt",
   "rejected": "2026-12-29",
   "conflict": "adapt.com held by breezy:adapt"
+ },
+ {
+  "domain": "altis.com",
+  "ats": "bamboohr",
+  "token": "altis",
+  "rejected": "2026-12-30",
+  "conflict": "altis.com held by ashby:altis"
  }
 ]
