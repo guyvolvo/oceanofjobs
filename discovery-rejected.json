@@ -396,5 +396,12 @@
   "token": "invictus-verus",
   "rejected": "2026-12-30",
   "conflict": "invictuscp.com held by pinpoint:invictus"
+ },
+ {
+  "domain": "enerex.com",
+  "ats": "smartrecruiters",
+  "token": "enerex",
+  "rejected": "2026-12-30",
+  "conflict": "enerex.com held by bamboohr:enerex"
  }
 ]
