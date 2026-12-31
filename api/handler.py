@@ -1737,6 +1737,8 @@ def _route_jobs(conn, params: dict) -> dict:
                posted_at, {_confidence_select(conn)}, first_seen, last_seen, {_confirmed_open_select(conn)}, closed_at,
                {_reopened_select(conn)}, {_repost_select(conn)},
                skills, salary_text, salary_is_estimate, {salary_source_select(conn)},
+               -- So a reader can fold a template's copies into one result (#114).
+               {_job_column(conn, "description_sha")},
                -- The company's own name as its ATS reports it.
                -- company_domain is often a hostname discovery guessed and
                -- never verified (see resolve_company_names.py), so this is
