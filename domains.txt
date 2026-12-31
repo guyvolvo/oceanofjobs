@@ -28740,3 +28740,11 @@ lilt-corporate.com
 garmin-cluj.com
 goliathgroup.com
 getgolfing.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+atomic-invest.com
+harmonic-security-inc.com
+gatekeeper3.com
+getolo.com
+futuresearch.com
+pilotfiber.com

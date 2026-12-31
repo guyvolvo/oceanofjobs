@@ -459,5 +459,26 @@
   "token": "method",
   "rejected": "2026-12-31",
   "conflict": "method.com held by ashby:method-crm"
+ },
+ {
+  "domain": "sunrise.ai",
+  "ats": "ashby",
+  "token": "sunrise",
+  "rejected": "2026-12-31",
+  "conflict": "sunrise.ai held by greenhouse:sunrise"
+ },
+ {
+  "domain": "invert.com",
+  "ats": "ashby",
+  "token": "invert",
+  "rejected": "2026-12-31",
+  "conflict": "invert.com held by bamboohr:invert"
+ },
+ {
+  "domain": "vmax.com",
+  "ats": "ashby",
+  "token": "vmax",
+  "rejected": "2026-12-31",
+  "conflict": "vmax.com held by greenhouse:vmax"
  }
 ]
