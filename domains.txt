@@ -28766,3 +28766,10 @@ fwdpeople.com
 fluxe.com
 curewiki-1.com
 futureadvocacy.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+iota-bio.com
+clasp-group.com
+frontiermedicines.com
+global-canopy-2.com
+riipen.com

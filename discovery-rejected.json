@@ -508,5 +508,33 @@
   "token": "freebird",
   "rejected": "2026-12-31",
   "conflict": "freebird.com held by bamboohr:freebird"
+ },
+ {
+  "domain": "parity.com",
+  "ats": "ashby",
+  "token": "parity",
+  "rejected": "2026-12-31",
+  "conflict": "parity.com held by jazzhr:parity"
+ },
+ {
+  "domain": "slate.com",
+  "ats": "ashby",
+  "token": "slate",
+  "rejected": "2026-12-31",
+  "conflict": "slate.com held by lever:slate"
+ },
+ {
+  "domain": "tango.com",
+  "ats": "ashby",
+  "token": "tango",
+  "rejected": "2026-12-31",
+  "conflict": "tango.com held by comeet:B7.007:7B72E4A1EDC1725F6E3DB87B77B71EDC0"
+ },
+ {
+  "domain": "eleos.com",
+  "ats": "ashby",
+  "token": "eleos",
+  "rejected": "2026-12-31",
+  "conflict": "eleos.com held by bamboohr:eleos"
  }
 ]
