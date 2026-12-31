@@ -200,15 +200,18 @@ If the name matches multiple companies, `other_matches` lists the alternatives.
 
 ## Saved jobs
 
-Three more tools work on your own Ocean of Jobs account, so an assistant can keep a shortlist for you: "save the best five of these" or "what's on my saved list?". Saved jobs show up on the board and on your account page on every device.
+These tools work on your own Ocean of Jobs account, so an assistant can keep a shortlist for you: "save the best five of these" or "what's on my saved list?". Saved jobs show up on the board and on your account page on every device. An assistant can also hide what isn't for you: "not for me, and hide Acme too". Hidden jobs and companies are left out of your best matches and alert emails.
 
 | Tool | What it does |
 |---|---|
 | `save_job` | Saves a job by its ID. Saving the same job twice does nothing. |
 | `list_saved_jobs` | Lists your saved jobs, newest saved first, with the same fields as search results. `gone` lists saved jobs whose listing no longer exists. |
 | `remove_saved_job` | Takes a job off your saved list. |
+| `hide_job` | Hides a job by its ID from your best matches and alert emails. Hiding it twice does nothing. |
+| `hide_company` | Hides every job at a company, by name or domain. A name is matched to the closest company, and the answer names it. |
+| `unhide` | Shows a hidden job (`id`) or company (`company`) again. |
 
-These tools need your account. Without a sign-in or a token, the server asks the client to sign in; the other tools keep working without it.
+These tools need your account and use the saved jobs permission. Without a sign-in or a token, the server asks the client to sign in; the other tools keep working without it.
 
 ## Auto apply queue
 
@@ -256,7 +259,7 @@ Each of these needs its own permission on the token.
 
 | Tool | Permission | What it does |
 |---|---|---|
-| `get_best_matches` | Best matches | Lists the open jobs that fit your skills best, each with the job's own skills and how many you share. Updated once a day. |
+| `get_best_matches` | Best matches | Lists the open jobs that fit your skills best, each with the job's own skills and how many you share. Updated once a day. Hidden jobs and companies are left out. `new` marks a job first seen since your last look, and `new_only` lists just those. Each call and each visit to your account overview counts as a look. |
 | `get_plan_usage` | Plan and usage | Shows your plan and how many applications are used, left and queued this period. |
 | `list_needs_attention` | Needs attention | Lists the applications waiting on you and the questions they asked. |
 | `answer_question` | Needs attention (write) | Saves your answer to a question so the extension uses it next time. An assistant sends only your own words. |

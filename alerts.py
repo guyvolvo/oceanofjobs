@@ -24,14 +24,14 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 
 import boto3
-from boto3.dynamodb.conditions import Attr
+from boto3.dynamodb.conditions import Attr, Key
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from countries import label_for
 from job_filters import (attach_fts, build_jobs_where, has_fts_index, has_places, register_functions,
                          salary_source_select)
 import unsubscribe_token as _unsub
-from profile import DIGEST_DAY, DIGEST_TIME, DIGEST_TZ, PROFILE_ID
+from profile import DIGEST_DAY, DIGEST_TIME, DIGEST_TZ, HIDDEN_PREFIX, PROFILE_ID, not_hidden
 
 ALERTS_TABLE = os.environ.get("ALERTS_TABLE")
 FROM_EMAIL = os.environ.get("ALERTS_FROM_EMAIL", "alerts@oceanofjobs.com")
@@ -65,6 +65,7 @@ def evaluate_alerts(jobs_db_path: Path) -> dict:
         print(f"alerts: couldn't attach the search index: {e!r}")
 
     profiles = _profiles(table, {a["user_id"] for a in alerts})
+    hidden = _hidden(table, {a["user_id"] for a in alerts})
     now = datetime.now(timezone.utc)
     sent = 0
     held = 0
@@ -74,7 +75,8 @@ def evaluate_alerts(jobs_db_path: Path) -> dict:
             prof = profiles.get(alert["user_id"]) or {}
             cadence = prof.get("cadence") or "instant"
             found = _find_new_matches(conn, alert)
-            matches = [m for m in found if is_fresh(m, now)]
+            keep = hidden.get(alert["user_id"]) or (lambda m: True)
+            matches = [m for m in found if is_fresh(m, now) and keep(m)]
             # Before the first digest, the alert's own creation is the
             # last moment, so a daily alert made at ten waits for
             # tomorrow's nine rather than sending in the first pass.
@@ -171,6 +173,23 @@ def _profiles(table, user_ids) -> dict[str, dict]:
             item = None
         if item:
             out[uid] = item
+    return out
+
+
+def _hidden(table, user_ids) -> dict:
+    """Each owner's "Not for me" rows (profile.HIDDEN_PREFIX) as a test
+    a match must pass. An owner whose rows can't be read gets every match."""
+    out = {}
+    for uid in user_ids:
+        try:
+            # shortcut: one page (1 MB, thousands of hides), loop on LastEvaluatedKey if anyone gets near it.
+            rows = table.query(KeyConditionExpression=Key("user_id").eq(uid)
+                               & Key("alert_id").begins_with(HIDDEN_PREFIX)).get("Items", [])
+        except Exception as e:  # noqa: BLE001
+            print(f"alerts: couldn't read hidden jobs for {uid}: {e!r}")
+            continue
+        if rows:
+            out[uid] = not_hidden(rows)
     return out
 
 

@@ -47,14 +47,15 @@ class Table:
         self.updates.append(kw["Key"]["alert_id"])
 
 
-def run(send, table=None, ids=("a1",)):
+def run(send, table=None, ids=("a1",), hidden={}, found=({"id": "j1"},)):
     table = table or Table()
     alerts.ALERTS_TABLE = "test-alerts"
     alerts._dynamodb = type("D", (), {"Table": lambda self, name: table})()
     alerts._scan_active_alerts = lambda t: [{"user_id": "u1", "alert_id": i, "created_at": "2026-01-01T00:00:00+00:00",
                                              "last_notified_at": "2026-01-01T00:00:00+00:00"} for i in ids]
     alerts._profiles = lambda t, ids: {}
-    alerts._find_new_matches = lambda conn, alert: [{"id": "j1"}]
+    alerts._hidden = lambda t, ids: hidden
+    alerts._find_new_matches = lambda conn, alert: list(found)
     alerts.is_fresh = lambda m, now: True
     alerts._watched_domains = lambda a: set()
     alerts._recently_matching_domains = lambda conn, a: set()
@@ -90,6 +91,16 @@ mailed = []
 updates, out = run(lambda alert, matches: mailed.append(alert["alert_id"]), Table(fail=2), ("a1", "a2"))
 check("a watermark that can't be saved stops the run, so no more digests go out", updates == [] and mailed == ["a1"]
       and "run stopped" in out["errors"][0], f"{updates} {mailed} {out}")
+
+# "Not for me": the owner's hidden jobs and companies stay out of the digest.
+mailed = []
+keep = alerts.not_hidden([{"kind": "job", "value": "j1"}, {"kind": "company", "value": "acme.com"}])
+updates, out = run(lambda alert, matches: mailed.append([m["id"] for m in matches]), hidden={"u1": keep},
+                   found=({"id": "j1"}, {"id": "j2", "company_domain": "Acme.com"}, {"id": "j3", "company_domain": "wix.com"}))
+check("hidden jobs and companies are left out of the digest", mailed == [["j3"]], f"{mailed}")
+mailed = []
+updates, out = run(lambda alert, matches: mailed.append(alert), hidden={"u1": keep}, found=({"id": "j1"},))
+check("a digest of only hidden jobs isn't sent, and the watermark still moves", mailed == [] and updates == ["a1"], f"{mailed} {updates}")
 
 print()
 if failures:
