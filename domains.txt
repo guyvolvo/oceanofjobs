@@ -28718,3 +28718,6 @@ chci.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 altusincii.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+genesisortho.com

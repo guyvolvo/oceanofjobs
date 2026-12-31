@@ -403,5 +403,19 @@
   "token": "enerex",
   "rejected": "2026-12-30",
   "conflict": "enerex.com held by bamboohr:enerex"
+ },
+ {
+  "domain": "ramp.com",
+  "ats": "ashby",
+  "token": "ramp",
+  "rejected": "2026-12-31",
+  "conflict": "ramp.com held by greenhouse:ramp"
+ },
+ {
+  "domain": "freedup.io",
+  "ats": "workable",
+  "token": "freedup",
+  "rejected": "2026-12-31",
+  "conflict": "freedup.io held by smartrecruiters:freedup"
  }
 ]
