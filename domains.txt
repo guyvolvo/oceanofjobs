@@ -28724,3 +28724,9 @@ genesisortho.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 geotechnologyassociates.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+fetch-veterinary.com
+g-20-advisors-ag.com
+frontiersmedia.com
+foundersfactory.com

@@ -431,5 +431,12 @@
   "token": "parallel",
   "rejected": "2026-12-31",
   "conflict": "parallel.ai held by greenhouse:parallel"
+ },
+ {
+  "domain": "sunday.ai",
+  "ats": "ashby",
+  "token": "sunday",
+  "rejected": "2026-12-31",
+  "conflict": "sunday.ai held by ashby:sunday-natural"
  }
 ]
