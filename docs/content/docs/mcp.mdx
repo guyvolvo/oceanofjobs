@@ -170,7 +170,8 @@ At least one of `query`, `company`, `city`, or `country` is required. Results ar
 | `seniority` | string | `intern`, `junior`, `mid`, `senior`, `staff`, `principal`, `lead`, `manager`, `director`, or `exec`. |
 | `workplace` | string | `remote`, `hybrid`, or `onsite`. Only matches listings whose employer states a work type. Most Israeli listings don't, so also try the word in `query`. |
 | `max_age_days` | integer | Only return jobs posted within the specified number of days. |
-| `salary_min` | integer | Minimum monthly gross salary in shekels. Only Israeli listings have a shekel figure, so outside Israel this finds almost nothing. Most figures are our estimates, marked `(estimate)`. Listings with no figure are left out. |
+| `salary_min` | integer | Minimum monthly gross salary in shekels. Only Israeli listings have a shekel figure, so outside Israel this finds almost nothing. Most figures are our estimates, marked `(estimate)`. Listings with no figure are left out unless `include_unstated_salary` is true. |
+| `include_unstated_salary` | boolean | With `salary_min`, also keep listings that give no salary figure. |
 | `salary_disclosed` | boolean | Only listings whose employer stated the salary, in any currency. |
 | `limit` | integer | Results per call, from 1 to 25. Defaults to 10. |
 | `offset` | integer | Pagination offset, from 0 to 200. Defaults to 0. |

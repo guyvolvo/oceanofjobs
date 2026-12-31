@@ -390,7 +390,7 @@ test("sort follows the board: relevance with a query, newest without", async () 
   assert.equal(new URL(calls[1].url).searchParams.get("limit"), "10", "the default page is 10, not the API's 100");
 });
 
-test("salary_min also asks for a known salary, and salary_disclosed is sent as 1", async () => {
+test("salary_min also asks for a known salary unless include_unstated_salary, and salary_disclosed is sent as 1", async () => {
   route("/api/jobs?", 200, { jobs: [], total: 0 });
   await call("search_jobs", { country: "IL", salary_min: 60000 });
   await call("search_jobs", { country: "IL", salary_disclosed: true });
@@ -401,6 +401,11 @@ test("salary_min also asks for a known salary, and salary_disclosed is sent as 1
   assert.equal(q[2].get("salary_disclosed"), null);
   const bad = await call("search_jobs", { country: "IL", salary_disclosed: "yes" });
   assert.match(bad.result.content[0].text, /salary_disclosed must be true or false/);
+  await call("search_jobs", { country: "IL", salary_min: 60000, include_unstated_salary: true });
+  const kept = new URL(calls.at(-1).url).searchParams;
+  assert.deepEqual([kept.get("salary_min"), kept.get("salary_known")], ["60000", null], "include_unstated_salary keeps listings with no figure");
+  const badKeep = await call("search_jobs", { country: "IL", salary_min: 60000, include_unstated_salary: 1 });
+  assert.match(badKeep.result.content[0].text, /include_unstated_salary must be true or false/);
 });
 
 test("caps and bad arguments come back as tool errors the model can read", async () => {
