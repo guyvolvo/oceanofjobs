@@ -64,7 +64,7 @@ const CACHE_PREFIX = SITE + "/__mcp_cache/v1";
 const MODERN = ["2026-07-28"];
 const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const VERSIONS = [...MODERN, ...LEGACY];
-const SERVER = { name: "oceanofjobs", title: "Ocean of Jobs", version: "1.5.0", websiteUrl: SITE };
+const SERVER = { name: "oceanofjobs", title: "Ocean of Jobs", version: "1.6.0", websiteUrl: SITE };
 // How long a client may keep server/discover and tools/list. The tools
 // only change on a deploy.
 const LIST_TTL_MS = 3600000;
@@ -118,7 +118,8 @@ const INSTRUCTIONS =
   "first one called asks the user to sign in and choose what you may do; the search tools never need it. Change " +
   "anything only when the user asks for it, and never save an answer or a fact the user didn't give you. " +
   "Queue a job for auto apply only when the user asks for that job: show them the job queue_for_auto_apply " +
-  "returns with a confirm_token, and call again with the token only after they say yes. Never call an " +
+  "returns with a confirm_token, and call again with the token only after they say yes. Approve AI drafts the same " +
+  "way with approve_answers, after showing the user each draft. Never call an " +
   "application submitted when its status is unconfirmed or sent, and never treat a missing outcome as no reply. " +
   "A list given to update_preferences, update_auto_apply_settings or update_ai_agent replaces the old one, so " +
   "read the current settings first to add to a list.";
@@ -650,7 +651,8 @@ const TOOLS = [
     title: "List jobs that need the user",
     description:
       "Applications the extension stopped on because a form asked something it had no answer for: the job and the " +
-      "questions, with any AI draft waiting for approval. Needs the user signed in, with Needs attention.",
+      "questions, with any AI draft waiting for approval (approve_answers) and the questions still unanswered. " +
+      "Needs the user signed in, with Needs attention.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     outputSchema: { type: "object", properties: { needs: { type: "array", items: { type: "object" } } }, required: ["needs"] },
     annotations: { title: "List jobs that need the user", ...READ_ONLY },
@@ -660,6 +662,7 @@ const TOOLS = [
     title: "Save the user's answer to a question",
     description:
       "Save the user's answer to an application question, so the extension uses it next time. " +
+      "When the user accepts the AI's draft as written, use approve_answers instead. " +
       "job_id is needed when the question is about one company, such as " +
       "why they want to work there. Needs the user signed in, with Needs attention (write).",
     inputSchema: {
@@ -673,6 +676,43 @@ const TOOLS = [
     },
     outputSchema: { type: "object", properties: { saved: { type: "boolean" } }, required: ["saved"] },
     annotations: { title: "Save the user's answer to a question", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "approve_answers",
+    title: "Approve the AI's answers for a job",
+    description:
+      "Approve the AI's draft answers for one job in list_needs_attention exactly as written, and put the job back in " +
+      "the auto apply queue so the extension tries it again with them. Each job needs the user's yes. Called with only " +
+      "job_id, it changes nothing and returns the job, its drafts and a confirm_token. Show the user every draft word " +
+      "for word. Called with the same job_id and that confirm_token within 10 minutes, it approves those drafts and " +
+      "queues the job. The token is refused if the drafts changed. To change a draft, save the user's own words with " +
+      "answer_question instead. A question in missing has no draft: the user answers it with answer_question, and the " +
+      "job goes back in the queue only once every question has an answer. Queueing needs \"Jobs queued by my AI " +
+      "assistant through MCP\" turned on, like queue_for_auto_apply. Needs the user signed in, with Needs attention " +
+      "(write) and Auto apply queue (write).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        job_id: { type: "string", description: "The job's id, from list_needs_attention." },
+        confirm_token: { type: "string", description: "From the first call for this job, sent only after the user said yes to its drafts." },
+      },
+      required: ["job_id"],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: {
+        job_id: { type: "string" }, title: { type: "string" }, company: { type: "string" },
+        drafts: { type: "object", description: "Question to the AI's draft answer." },
+        missing: { type: "array", items: { type: "string" }, description: "Questions with no answer and no draft." },
+        approved: { type: "array", items: { type: "string" }, description: "Questions whose drafts were approved." },
+        queued: { type: "boolean" },
+        confirm_token: { type: "string" }, expires_at: { type: "string" },
+        next_step: { type: "string" },
+      },
+      required: ["job_id", "approved", "queued"],
+    },
+    annotations: { title: "Approve the AI's answers for a job", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
   },
   {
     name: "get_auto_apply_settings",
@@ -1286,7 +1326,7 @@ async function listSavedJobs(args, env, ctx, trace, now, token) {
 // HMAC-signed with ORIGIN_KEY over the caller's token, the job id and an
 // expiry, so they work for no other user or job. The box keeps the nonce
 // and refuses a second use (apply.use_confirmation).
-const CONFIRM_MS = { token: 120000, form: 600000 };
+const CONFIRM_MS = { token: 120000, form: 600000, answers: 600000 };
 const CONFIRM_FIELD = "apply";
 
 // shortcut: the old key's tokens stop working on an ORIGIN_KEY rotation; they last minutes, so that's fine.
@@ -1513,7 +1553,55 @@ async function getPlanUsage(args, env, ctx, trace, now, token) {
 
 async function listNeedsAttention(args, env, ctx, trace, now, token) {
   const needs = ((await me("GET", "/api/me/apply/needs", token, env)) || {}).needs || [];
-  return { needs: needs.map((n) => ({ job_id: n.job_id, title: n.title, company: n.company, link: n.link, questions: n.questions || [], drafts: n.drafts || {} })) };
+  return { needs: needs.map((n) => ({ job_id: n.job_id, title: n.title, company: n.company, link: n.link, questions: n.questions || [],
+    drafts: n.drafts || {}, unanswered: n.unanswered || n.questions || [] })) };
+}
+
+// Approved drafts go on a real application, so this takes the user's yes
+// like queue_for_auto_apply. The token signs the job and the exact drafts
+// shown, and the requeue spends its nonce once on the box.
+async function approveAnswers(args, env, ctx, trace, now, token) {
+  const id = jobId({ id: args.job_id });
+  const needs = ((await me("GET", "/api/me/apply/needs", token, env)) || {}).needs || [];
+  const need = needs.find((n) => n.job_id === id && (n.questions || []).length);
+  if (!need) throw new ToolError(`Job ${id} isn't waiting on answers. Call list_needs_attention to see the jobs that are.`);
+  const drafts = need.drafts || {};
+  const missing = (need.unanswered || need.questions).filter((q) => !(q in drafts));
+  const signed = `${id}.${b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(drafts))))}`;
+  const out = { job_id: id, title: need.title || "", company: need.company || "", drafts, missing, approved: [], queued: false };
+  if (args.confirm_token === undefined) {
+    if (!Object.keys(drafts).length && missing.length) {
+      return { ...out, next_step: "No AI drafts wait for this job. Ask the user for their own answers to the questions in missing and save them with answer_question." };
+    }
+    trace.outcome = "confirm";
+    const confirm = await mintConfirm("answers", token, signed, env, now);
+    return {
+      ...out, confirm_token: confirm.value, expires_at: confirm.expires_at,
+      next_step: "Nothing is approved yet. Show the user each question and its draft word for word and ask if they approve them as written. " +
+        "Only if they say yes, call approve_answers again with this job_id and confirm_token before expires_at. " +
+        "If they want changes, save their own words with answer_question instead." +
+        (missing.length ? " The questions in missing have no draft: ask the user for their own answers and save them with answer_question." : ""),
+    };
+  }
+  const c = await checkConfirm("answers", args.confirm_token, token, signed, env, now);
+  if (c.error) {
+    throw new ToolError(`${c.error} Nothing was approved. The drafts may have changed. Call approve_answers with only the job_id, ` +
+      "show the user the drafts and ask them again.");
+  }
+  for (const [question, answer] of Object.entries(drafts)) {
+    await me("POST", "/api/me/apply/answers/approve", token, env, { question, answer, job_id: id, decision: "approved" });
+    out.approved.push(question);
+  }
+  if (missing.length) {
+    return { ...out, next_step: "The drafts are approved. The job goes back in the queue once the user answers the questions in missing with answer_question and you call approve_answers again." };
+  }
+  try {
+    await me("PUT", `/api/me/apply/queue/${id}`, token, env, { requeue: true, confirm: c.nonce });
+  } catch (e) {
+    if (!(e instanceof ToolError)) throw e;
+    return { ...out, next_step: `The drafts are approved, but the job wasn't queued again. ${e.message}` };
+  }
+  return { ...out, queued: true };
 }
 
 async function answerQuestion(args, env, ctx, trace, now, token) {
@@ -1566,6 +1654,7 @@ const HANDLERS = {
   list_alerts: listAlerts, create_alert: createAlert, update_alert: updateAlert, delete_alert: deleteAlert,
   get_preferences: getPreferences, update_preferences: updatePreferences,
   get_best_matches: getBestMatches, get_plan_usage: getPlanUsage, list_needs_attention: listNeedsAttention, answer_question: answerQuestion,
+  approve_answers: approveAnswers,
   get_auto_apply_settings: getAutoApplySettings, update_auto_apply_settings: updateAutoApplySettings,
   get_ai_agent: getAiAgent, update_ai_agent: updateAiAgent,
 };

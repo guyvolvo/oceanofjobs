@@ -324,8 +324,11 @@ with mock_aws():
     s, b = handler.route_apply("u", "GET", "needs", {"body": ""}, {})["statusCode"], json.loads(handler.route_apply("u", "GET", "needs", {"body": ""}, {})["body"])
     need = next((n for n in b["needs"] if n["job_id"] == f"{7:016x}"), {})
     check("Needs attention shows the paused job with the AI's draft to check", need.get("drafts") == {"Which cloud do you use most?": "AWS"}, repr(need))
+    check("and lists the question as unanswered while the draft waits", need.get("unanswered") == ["Which cloud do you use most?"], repr(need))
     handler.route_apply("u", "POST", "answers", {"body": json.dumps({"question": "Which cloud do you use most?", "answer": "AWS", "job_id": f"{7:016x}"})}, {})
     check("saving it as is makes it the user's, approved", agent.saved_answer(apply.get_profile(table, "u"), "Which cloud do you use most?", None)["approval"] == "approved")
+    need = next(n for n in json.loads(handler.route_apply("u", "GET", "needs", {"body": ""}, {})["body"])["needs"] if n["job_id"] == f"{7:016x}")
+    check("then nothing is unanswered or left as a draft", need["unanswered"] == [] and need["drafts"] == {}, repr(need))
     s, b = gate(reserve(8), [{"question": "Which cloud do you use most?", "answer": "AWS"}])
     check("and the next run passes the gate", s == 200)
 
