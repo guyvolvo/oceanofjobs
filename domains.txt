@@ -28721,3 +28721,6 @@ altusincii.com
 
 # Common Crawl discovery batch (merge_discovered_batch.py)
 genesisortho.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+geotechnologyassociates.com

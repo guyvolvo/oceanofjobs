@@ -417,5 +417,19 @@
   "token": "freedup",
   "rejected": "2026-12-31",
   "conflict": "freedup.io held by smartrecruiters:freedup"
+ },
+ {
+  "domain": "goglobal.com",
+  "ats": "workable",
+  "token": "goglobal",
+  "rejected": "2026-12-31",
+  "conflict": "goglobal.com held by bamboohr:goglobal"
+ },
+ {
+  "domain": "parallel.ai",
+  "ats": "ashby",
+  "token": "parallel",
+  "rejected": "2026-12-31",
+  "conflict": "parallel.ai held by greenhouse:parallel"
  }
 ]
