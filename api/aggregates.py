@@ -783,17 +783,29 @@ def search_companies(conn, params: dict) -> dict:
     # column for it, which is the same guard the LIKE clause takes.
     name_select = ("(SELECT company_name FROM companies WHERE domain = jobs.company_domain) AS name"
                    if has_name else "NULL AS name")
+    # How well each company matched, best first, so "wiz" puts wiz.io ahead
+    # of Dent Wizard's 305 listings (#142). 0: the name, the domain or its
+    # first label equals the query. 1: one starts with it. 2: it is a whole
+    # word in the name. 3: anything else.
+    label = "REPLACE(LOWER(SUBSTR(value, 1, INSTR(value || '.', '.') - 1)), '-', '')"
+    tier_sql = (f"CASE WHEN {squash('name')} = ? OR {squash('value')} = ? OR {label} = ? THEN 0"
+                f" WHEN {squash('name')} LIKE ? ESCAPE '\\' OR {squash('value')} LIKE ? ESCAPE '\\' THEN 1"
+                " WHEN ' ' || LOWER(name) || ' ' LIKE ? ESCAPE '\\' THEN 2 ELSE 3 END")
+    prefix = esc(compact)[1:]
+    tier_args = [compact, compact, compact, prefix, prefix, "% " + needle[1:-1] + " %"]
     rows = conn.execute(
         f"""
-        SELECT company_domain AS value, COUNT(*) AS n, {name_select}
-        FROM jobs
-        WHERE {where_sql}
-          AND {match_sql}
-        GROUP BY company_domain
-        ORDER BY n DESC, company_domain
+        SELECT value, n, name, {tier_sql} AS match FROM (
+            SELECT company_domain AS value, COUNT(*) AS n, {name_select}
+            FROM jobs
+            WHERE {where_sql}
+              AND {match_sql}
+            GROUP BY company_domain
+        )
+        ORDER BY match, n DESC, value
         LIMIT ?
         """,
-        [*args, *match_args, COMPANY_SEARCH_LIMIT],
+        [*tier_args, *args, *match_args, COMPANY_SEARCH_LIMIT],
     ).fetchall()
     return {"companies": [dict(r) for r in rows]}
 
