@@ -28748,3 +28748,21 @@ gatekeeper3.com
 getolo.com
 futuresearch.com
 pilotfiber.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+atomicfinancial.com
+injectivelabs.org
+humancomputerlab.com
+funnelleasing.com
+generation-west-virginia-1.com
+gcstechnologies.com
+flats-llc.com
+fsnb.com
+go-media.org
+manifestlaw.com
+maximaconsulting.com
+mavenagi.com
+fwdpeople.com
+fluxe.com
+curewiki-1.com
+futureadvocacy.com

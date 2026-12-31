@@ -480,5 +480,33 @@
   "token": "vmax",
   "rejected": "2026-12-31",
   "conflict": "vmax.com held by greenhouse:vmax"
+ },
+ {
+  "domain": "assembly.com",
+  "ats": "ashby",
+  "token": "assembly",
+  "rejected": "2026-12-31",
+  "conflict": "assembly.com held by jazzhr:assembly"
+ },
+ {
+  "domain": "infinite.com",
+  "ats": "ashby",
+  "token": "infinite",
+  "rejected": "2026-12-31",
+  "conflict": "infinite.com held by ashby:infinite-machine"
+ },
+ {
+  "domain": "knock.com",
+  "ats": "ashby",
+  "token": "knock",
+  "rejected": "2026-12-31",
+  "conflict": "knock.com held by greenhouse:knock"
+ },
+ {
+  "domain": "freebird.com",
+  "ats": "workable",
+  "token": "freebird",
+  "rejected": "2026-12-31",
+  "conflict": "freebird.com held by bamboohr:freebird"
  }
 ]
