@@ -685,6 +685,8 @@ _SENIORITY_RULES: list[tuple[str, "re.Pattern[str]"]] = [
 # Check Point's SmartRecruiters board sends associate and entry_level on
 # team leads and managers.
 _TITLE_OUTRANKS_ATS = {"lead", "manager", "senior", "staff", "principal", "director", "exec"}
+# A title like "Store Manager Trainee" or "Assistant Manager" keeps the ATS level.
+_TRAINEE_TITLE = re.compile(r"\b(?:trainee|assistant|apprentice|in training)\b", re.IGNORECASE)
 
 # Structured level fields from ATSes that provide one, preferred over
 # the title-keyword guess below. Unrecognized values map to None rather
@@ -794,11 +796,12 @@ def _classify_seniority(title: str | None) -> str | None:
 def _resolve_seniority(ats_level: str | None, title: str | None) -> str | None:
     """The ATS's own level, else the title's. A higher title level beats an
     ATS intern or junior, unless the title also names that level, as in
-    "Junior Sales Manager"."""
+    "Junior Sales Manager", or reads as a trainee or assistant."""
     by_title = _classify_seniority(title)
     if ats_level is None:
         return by_title
     if (ats_level in ("intern", "junior") and by_title in _TITLE_OUTRANKS_ATS
+            and not _TRAINEE_TITLE.search(title)
             and not any(level == ats_level and p.search(title) for level, p in _SENIORITY_RULES)):
         return by_title
     return ats_level

@@ -33,6 +33,7 @@ with tempfile.TemporaryDirectory() as d:
         ("b", "Linux kernel Team lead", "junior", None, *est),
         ("c", "Software Dev Engineer Intern", "intern", None, *est),
         ("d", "Sales Development Representative", "junior", None, *est),
+        ("g", "Store Manager Trainee", "junior", None, *est),
         ("e", "Mechanical Engineer- Student Position", None, "2026-12-01", *est),
         ("f", "Machine Learning Student", None, None, "$40/hr", 0, "disclosed", None, None),
     ])
@@ -50,7 +51,7 @@ with tempfile.TemporaryDirectory() as d:
     conn.close()
     want = {"a": ("intern", None, None), "b": ("lead", None, None), "c": ("intern", None, None),
             "d": ("junior", "₪30K–37K", 30000), "e": (None, "₪30K–37K", 30000),
-            "f": ("intern", "$40/hr", None)}
+            "f": ("intern", "$40/hr", None), "g": ("junior", "₪30K–37K", 30000)}
     check("re-levels open rows, clears only table estimates", got == want, repr(got))
 
 print(f"\n{len(failures)} failure(s)" if failures else "\nall passed")
