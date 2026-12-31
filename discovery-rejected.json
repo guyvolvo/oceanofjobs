@@ -438,5 +438,26 @@
   "token": "sunday",
   "rejected": "2026-12-31",
   "conflict": "sunday.ai held by ashby:sunday-natural"
+ },
+ {
+  "domain": "fluentbe.com",
+  "ats": "workable",
+  "token": "fluentbe",
+  "rejected": "2026-12-31",
+  "conflict": "fluentbe.com held by smartrecruiters:fluentbe"
+ },
+ {
+  "domain": "footprint.io",
+  "ats": "workable",
+  "token": "footprint",
+  "rejected": "2026-12-31",
+  "conflict": "footprint.io held by ashby:footprint"
+ },
+ {
+  "domain": "method.com",
+  "ats": "ashby",
+  "token": "method",
+  "rejected": "2026-12-31",
+  "conflict": "method.com held by ashby:method-crm"
  }
 ]
