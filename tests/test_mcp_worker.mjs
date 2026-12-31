@@ -403,6 +403,13 @@ test("salary_min also asks for a known salary, and salary_disclosed is sent as 1
   assert.match(bad.result.content[0].text, /salary_disclosed must be true or false/);
 });
 
+test("exclude_staffing is sent as 1, and each job says whether a staffing firm posted it", async () => {
+  route("/api/jobs?", 200, { jobs: [job({ staffing: true }), job({ id: "b", url: "https://acme.com/b" })], total: 2 });
+  const r = await call("search_jobs", { country: "IL", exclude_staffing: true });
+  assert.equal(new URL(calls[0].url).searchParams.get("exclude_staffing"), "1");
+  assert.deepEqual(r.result.structuredContent.jobs.map((j) => j.staffing), [true, false]);
+});
+
 test("caps and bad arguments come back as tool errors the model can read", async () => {
   route("/api/jobs?", 200, { jobs: [], total: 0 });
   for (const [args, pattern] of [

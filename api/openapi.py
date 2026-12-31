@@ -79,6 +79,8 @@ FILTER_PARAMS = [
     _q("city", "City names (e.g., New York,London)."),
     _q("location", "Raw location text provided by the employer."),
     _q("company", "Company domain names (e.g., example.com,example.org)."),
+    _q("exclude_staffing", "1 to leave out staffing and IT-services firms, whose listings are often "
+                           "placements at a client they don't name.", schema={"type": "string", "enum": ["1"]}),
     _q("ats", "Applicant tracking system names (e.g., greenhouse,lever)."),
     _q("department",
        "Normalized job categories (e.g., Security, Infrastructure). Fetch valid values via /api/facets."),
@@ -134,6 +136,7 @@ JOB = {
         "company_domain": {"type": "string", "example": "example.com"},
         "company_name": {"type": ["string", "null"], "description": "Null until the company has been named."},
         "logo_url": {"type": ["string", "null"]},
+        "staffing": {"type": "boolean", "description": "Posted by a staffing or IT-services firm, often for a client it doesn't name."},
         "ats": {"type": ["string", "null"], "example": "greenhouse"},
         "location": {"type": ["string", "null"], "description": "The employer's own wording."},
         "department": {"type": ["string", "null"]},
