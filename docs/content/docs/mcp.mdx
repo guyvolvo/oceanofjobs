@@ -316,7 +316,7 @@ Each job has a `lifetime` object with these fields:
 |---|---|
 | `first_seen` | When Ocean of Jobs first discovered the listing on the employer's ATS. |
 | `last_seen` | The last time a read of the board returned the listing with a change. An unchanged response still confirms the board was checked, even if this timestamp doesn't advance. |
-| `confirmed_open_at` | The last time a read of the board succeeded while the listing was on it, unchanged responses included. `null` when the job is closed, when the last read of the board failed, or when unknown. |
+| `confirmed_open_at` | The last time a read of the board succeeded while the listing was on it, unchanged responses included. A failed read leaves it at the last good read, and the summary says the latest read failed. `null` when the job is closed or when unknown. |
 | `closed_at` | When a successful check no longer found the listing. `null` means it was still present at the most recent check. |
 | `reappeared_at` | When the same ATS listing ID returned after being absent from our reads for at least two days. This field has been recorded since October 19, 2026. The REST API calls it `reopened_at`. |
 | `posted_at` | The employer's original posting date, when provided by the ATS. |

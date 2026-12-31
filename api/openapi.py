@@ -149,8 +149,9 @@ JOB = {
                                      "that answers unchanged was still checked, so this can lag behind."},
         "confirmed_open_at": {"type": ["string", "null"], "format": "date-time",
                               "description": "When we last read the employer's board without an error, unchanged "
-                                             "answers included, while this listing was on it. Null when the job is "
-                                             "closed, when the last read of the board failed, or when unknown."},
+                                             "answers included, while this listing was on it. A failed read leaves "
+                                             "it at the last good read, and board_error says why it failed. Null "
+                                             "when the job is closed or when unknown."},
         "closed_at": {"type": ["string", "null"], "format": "date-time",
                       "description": "Set once the listing left the employer's own board."},
         "reopened_at": {"type": ["string", "null"], "format": "date-time",
@@ -173,6 +174,9 @@ JOB = {
         "board_checked_at": {"type": ["string", "null"], "format": "date-time",
                              "description": "The last read of the listing's board that had no error. Null when "
                                             "unknown."},
+        "board_error": {"type": ["string", "null"],
+                        "description": "Why the latest read of the listing's board failed. Null when it "
+                                       "succeeded."},
         "skills": {"type": "string", "description": "Comma-separated, tagged from the description."},
         "salary_text": {"type": ["string", "null"]},
         "salary_is_estimate": {"type": "integer", "enum": [0, 1]},

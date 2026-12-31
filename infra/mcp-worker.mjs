@@ -83,8 +83,8 @@ const LIFETIME_NOTE =
   "tracking system. last_seen is the last time a read of that board returned the listing with " +
   "any change; a board that answers 'unchanged' was still checked, so the listing may have been " +
   "confirmed more recently than last_seen says. confirmed_open_at is the last time a read of the board " +
-  "succeeded, 'unchanged' answers included, while the listing was on it; null when closed, when the last " +
-  "read failed, or when unknown. closed_at is when a successful read of the board " +
+  "succeeded, 'unchanged' answers included, while the listing was on it. A failed read leaves it at the " +
+  "last good read, and the summary says the latest read failed. null when closed or when unknown. closed_at is when a successful read of the board " +
   "no longer included it; null means it was still listed at the last successful read. " +
   "reappeared_at is when this same listing (the same ATS id) was last seen again after being " +
   "missing from our reads of the board for at least two days; null means no such absence was seen " +
@@ -991,11 +991,12 @@ function lifetime(job, now = Date.now()) {
   const stale = !job.closed_at && job.confidence === "stale"
     ? ` The employer's board has not been read since ${day(job.board_checked_at)}, so this listing may have closed.`
     : "";
+  const failed = !job.closed_at && !stale && job.board_error ? " The latest read of the employer's board failed." : "";
   const summary = (job.closed_at
     ? `Closed on ${day(job.closed_at)}, first seen ${day(job.first_seen)}${span}.`
     : `Open: first seen ${day(job.first_seen)}${span}, ` +
       (confirmed ? `still listed on the employer's board as of ${confirmed}.` : `last seen ${day(job.last_seen)}.`)) +
-    stale + (re ? ` The employer re-dated it on ${day(job.posted_at)}.` : "") + back;
+    stale + failed + (re ? ` The employer re-dated it on ${day(job.posted_at)}.` : "") + back;
   return {
     summary,
     status: job.closed_at ? "closed" : "open",
