@@ -204,7 +204,7 @@ def render(company, jobs, facts, now=None) -> str:
     facts: {"total": roles listed all time, "since": first listing seen
     (ISO date), "last_open": when the last open role was seen, for a
     company with none open now}, and when the handler counts them:
-    "new_7d", "new_prev_7d" (roles first seen in the last week and the
+    "new_7d", "new_prev_7d" (roles new in the last week by their earliest date and the
     week before), "weeks" ([{"start", "n"}] for the last four), "closed"
     (roles listed that have since closed), "category" (the most common
     category among its roles).

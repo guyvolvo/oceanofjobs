@@ -108,6 +108,16 @@ check("JobPosting markup is present and parses", ld is not None and ld.get("@typ
 check("markup says the same title, org, date and url as the page",
       ld["title"] == "Senior Software Engineer" and ld["hiringOrganization"]["name"] == "Wix"
       and ld["datePosted"] == "2026-09-17" and ld["url"] == "https://oceanofjobs.com/job/b561172d4d0ff1d6", repr(ld))
+# A re-dated listing (#141): posted on its first date, and the re-date said once.
+rd = job(ats="ashby", first_seen="2026-07-01T10:00:00+00:00", posted_at="2026-09-17T10:00:00+00:00")
+rp = job_page.render(rd, NOW)
+check("a re-dated listing is posted on its first date, on the page and in the markup",
+      ld_of(rp)["datePosted"] == "2026-07-01" and "Posted Jul 1</span>" in rp and "first seen Jul 1 · re-dated by the employer Sep 17" in rp,
+      rp[rp.find("pg-seen"):][:160])
+check("a Greenhouse date is never called a re-date",
+      "re-dated" not in job_page.render(job(first_seen="2026-07-01T10:00:00+00:00"), NOW))
+check("the date a Workday repost replaced counts too",
+      ld_of(job_page.render(job(ats="workday", first_posted_at="2026-06-01T00:00:00+00:00"), NOW))["datePosted"] == "2026-06-01")
 check("location is the derived city and country",
       ld["jobLocation"]["address"] == {"@type": "PostalAddress", "addressLocality": "Tel Aviv", "addressCountry": "IL"},
       repr(ld.get("jobLocation")))

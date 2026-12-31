@@ -285,17 +285,21 @@ def route_company_page(domain: str):
     # The last four weeks of arrivals, open or since closed, for the
     # tiles and the chart; one read of the company's rows by index.
     now = datetime.now(timezone.utc)
-    recent = [r[0] for r in conn.execute(
-        "SELECT first_seen FROM jobs WHERE company_domain = ? AND first_seen >= ?",
-        (domain, (now - timedelta(days=35)).isoformat())).fetchall()]
+    arrivals = conn.execute(
+        "SELECT first_seen, posted_at FROM jobs WHERE company_domain = ? AND first_seen >= ?",
+        (domain, (now - timedelta(days=35)).isoformat())).fetchall()
+    recent = [r[0] for r in arrivals]
+    # New by the earliest date a row has, so a board read for the first
+    # time is not all new this week (#140). Day precision is enough here.
+    earliest = [min(t for t in r if t) for r in arrivals]
     week_ago, two_weeks = (now - timedelta(days=7)).isoformat(), (now - timedelta(days=14)).isoformat()
     # The most common category among the open rows already fetched: a
     # GROUP BY over the company's rows would read each one from the
     # table (Domino's has 26,000), for a line under the name.
     cats = Counter(j.get("category") for j in jobs if j.get("category"))
     facts = {"open": n_open, "total": total or 0, "since":(since or company.get("first_seen") or "")[:10], "last_open": last_open,
-             "closed": closed or 0, "new_7d": sum(1 for t in recent if t and t >= week_ago),
-             "new_prev_7d": sum(1 for t in recent if t and two_weeks <= t < week_ago),
+             "closed": closed or 0, "new_7d": sum(1 for t in earliest if t >= week_ago),
+             "new_prev_7d": sum(1 for t in earliest if two_weeks <= t < week_ago),
              "weeks": company_page.week_buckets(recent, now),
              "category": cats.most_common(1)[0][0] if cats else None}
     extra = None if jobs else {"X-Robots-Tag": "noindex"}
@@ -334,7 +338,7 @@ def route_job_page(job_id: str):
                {_apply_url_select(conn)}, posted_at, description, first_seen, last_seen, closed_at,
                salary_text, salary_is_estimate, {salary_source_select(conn)}, {place_select},
                {company_name_select}, {logo_select}, {"role_class" if has_role_class(conn) else "NULL AS role_class"},
-               {_confirmed_open_select(conn)}, {_board_error_select(conn)}
+               {_confirmed_open_select(conn)}, {_board_error_select(conn)}, {_repost_select(conn)}
         FROM jobs WHERE id = ?
         """,
         (job_id,),

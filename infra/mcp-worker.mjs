@@ -93,6 +93,8 @@ const LIFETIME_NOTE =
   "employer's own date where the ATS gives one, and can be missing. reposted is true when that date is more " +
   "than 7 days after first_seen, which means the employer re-dated a listing we already had (never counted " +
   "for Greenhouse). first_posted_at is the employer's earlier date, kept when a Workday listing was re-dated. " +
+  "days_listed counts from first_seen; days_since_posted counts to today from the earliest of first_seen, " +
+  "posted_at and first_posted_at, so a listing the employer posted before we first saw it shows its real age. " +
   "Say a listing was reposted only when lifetime.reposted is true; never infer it from age or from " +
   "reappeared_at alone.";
 
@@ -135,6 +137,7 @@ const JOB_PROPS = {
       summary: { type: "string" },
       status: { type: "string", enum: ["open", "closed"] },
       days_listed: { type: ["integer", "null"] },
+      days_since_posted: { type: ["integer", "null"] },
       first_seen: { type: ["string", "null"] },
       last_seen: { type: ["string", "null"] },
       confirmed_open_at: { type: ["string", "null"] },
@@ -144,7 +147,7 @@ const JOB_PROPS = {
       reposted: { type: "boolean" },
       first_posted_at: { type: ["string", "null"] },
     },
-    required: ["summary", "status", "days_listed", "first_seen", "last_seen", "confirmed_open_at", "closed_at",
+    required: ["summary", "status", "days_listed", "days_since_posted", "first_seen", "last_seen", "confirmed_open_at", "closed_at",
       "reappeared_at", "posted_at", "reposted", "first_posted_at"],
   },
   url: { type: "string", description: "The listing's page on Ocean of Jobs. Show this first." },
@@ -984,6 +987,16 @@ function lifetime(job, now = Date.now()) {
   const end = job.closed_at ? Date.parse(job.closed_at) : now;
   const days = Number.isNaN(first) ? null : Math.max(0, Math.floor((end - first) / DAY_MS));
   const span = days === null ? "" : ` (${days} day${days === 1 ? "" : "s"} listed)`;
+  // The employer's own date leads when it is more than a day before our first
+  // sighting, as on a board read for the first time (#140). A Greenhouse
+  // last-edit date is never before the real one, so it is still safe here.
+  const own = Math.min(...[job.posted_at, job.first_posted_at].map((t) => (t ? Date.parse(t) : NaN)).filter((t) => !Number.isNaN(t)));
+  const earliest = Math.min(own, Number.isNaN(first) ? Infinity : first);
+  const sincePosted = Number.isFinite(earliest) ? Math.max(0, Math.floor((now - earliest) / DAY_MS)) : null;
+  const seen = own < first - DAY_MS
+    ? `posted by the employer on ${day(new Date(own).toISOString())} (${sincePosted} day${sincePosted === 1 ? "" : "s"} ago), ` +
+      `first seen by Ocean of Jobs ${day(job.first_seen)}${span}`
+    : `first seen ${day(job.first_seen)}${span}`;
   const back = job.reopened_at ? ` Seen again on ${day(job.reopened_at)} after at least two days missing from the board.` : "";
   const re = reposted(job);
   const confirmed = job.closed_at ? null : minute(job.confirmed_open_at);
@@ -992,14 +1005,15 @@ function lifetime(job, now = Date.now()) {
     ? ` The employer's board has not been read since ${day(job.board_checked_at)}, so this listing may have closed.`
     : "";
   const summary = (job.closed_at
-    ? `Closed on ${day(job.closed_at)}, first seen ${day(job.first_seen)}${span}.`
-    : `Open: first seen ${day(job.first_seen)}${span}, ` +
+    ? `Closed on ${day(job.closed_at)}, ${seen}.`
+    : `Open: ${seen}, ` +
       (confirmed ? `still listed on the employer's board as of ${confirmed}.` : `last seen ${day(job.last_seen)}.`)) +
     stale + (re ? ` The employer re-dated it on ${day(job.posted_at)}.` : "") + back;
   return {
     summary,
     status: job.closed_at ? "closed" : "open",
     days_listed: days,
+    days_since_posted: sincePosted,
     first_seen: job.first_seen ?? null,
     last_seen: job.last_seen ?? null,
     confirmed_open_at: confirmed ? job.confirmed_open_at : null,
