@@ -267,7 +267,7 @@ const TOOLS = [
         jobs: { type: "array", items: LISTED_JOB },
         duplicates_folded: { type: "integer", description: "Rows on this page that were the same posting as another, folded into it." },
         more: { type: ["string", "null"] },
-        note: { type: ["string", "null"], description: "Set when total is 0 because Ocean of Jobs doesn't track the company domain given." },
+        note: { type: ["string", "null"], description: "Set when the company name only partly matched, naming the company used and the next matches, or when total is 0 because Ocean of Jobs doesn't track the company domain given." },
       },
       required: ["total", "offset", "jobs", "duplicates_folded", "more", "note"],
     },
@@ -1107,6 +1107,16 @@ async function findCompanies(name, env, ctx, trace) {
   return (body && body.companies) || [];
 }
 
+// The API ranks name matches 0 to 3, best first (#142). From 2 down the
+// first one only holds the name as a word or as letters, so say which was used.
+function partialMatch(wanted, found) {
+  const [first, ...rest] = found;
+  if (!(first.match >= 2) || !rest.length) return null;
+  const named = (c) => `${c.name || c.value} (${c.value})`;
+  return `"${wanted}" only partly matched, so this used ${named(first)}. ` +
+    `Other matches: ${rest.slice(0, 2).map(named).join(", ")}. Pass a domain to pick one.`;
+}
+
 const SCHEMAS = Object.fromEntries(TOOLS.map((t) => [t.name, t.inputSchema]));
 
 function unknownArgs(name, args) {
@@ -1119,9 +1129,11 @@ async function searchJobs(args, env, ctx, trace, now) {
   const query = str(args, "query");
   let company = str(args, "company");
   const givenDomain = company && looksLikeDomain(company);
+  let note = null;
   if (company && !givenDomain) {
     const found = await findCompanies(company, env, ctx, trace);
     if (!found.length) throw new ToolError(`No company called "${company}" on Ocean of Jobs. Try its domain, e.g. example.com.`);
+    note = partialMatch(company, found);
     company = found[0].value;
   }
   const country = str(args, "country", 20);
@@ -1164,7 +1176,6 @@ async function searchJobs(args, env, ctx, trace, now) {
       ? `${body.total - next} more; call again with offset ${next}.`
       : `${body.total - next} more than this tool pages through; narrow the search or use the REST API at ${SITE}/api/help.`;
   }
-  let note = null;
   if (!body.total && givenDomain) {
     // Only on the empty path: one profile read tells an untracked domain from a company with nothing open.
     const known = await api(`/api/companies/${encodeURIComponent(params.company)}`, {}, env, ctx, trace).catch(() => null);
@@ -1217,9 +1228,11 @@ async function getCompany(args, env, ctx, trace, now) {
   if (!wanted) throw new ToolError("company is required: a name such as Wix or a domain such as wix.com.");
   let domain = wanted.toLowerCase();
   let others = [];
+  let partial = null;
   if (!looksLikeDomain(domain)) {
     const found = await findCompanies(wanted, env, ctx, trace);
     if (!found.length) throw new ToolError(`No company called "${wanted}" on Ocean of Jobs.`);
+    partial = partialMatch(wanted, found);
     domain = found[0].value;
     others = found.slice(1, 6).map((c) => ({ domain: c.value, name: c.name ?? null, open_jobs: c.n ?? 0 }));
   }
@@ -1240,6 +1253,7 @@ async function getCompany(args, env, ctx, trace, now) {
     newest_jobs: listedJobs(recent.body.jobs || [], now),
     other_matches: others,
     ...moved,
+    note: [partial, moved.note].filter(Boolean).join(" ") || null,
   };
 }
 

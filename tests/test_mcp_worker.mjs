@@ -646,6 +646,22 @@ test("search_jobs resolves a company name to its domain", async () => {
   assert.equal(none.result.isError, true);
 });
 
+test("a partial name match says which company was used, an exact one says nothing", async () => {
+  const found = [{ value: "dealertire.com", n: 305, name: "Dent Wizard International", match: 3 },
+    { value: "chesswizards.com", n: 9, name: null, match: 3 }, { value: "x.com", n: 1, name: "X", match: 3 }];
+  route("/api/companies/search?", 200, { companies: found });
+  route("/api/companies/dealertire.com", 200, { domain: "dealertire.com", name: "Dent Wizard International", ats: "workday", open_jobs: 305, new_jobs_7d: 0, tracked_since: null });
+  route("/api/jobs?", 200, { jobs: [], total: 0 });
+  const want = "\"wizz\" only partly matched, so this used Dent Wizard International (dealertire.com). " +
+    "Other matches: chesswizards.com (chesswizards.com), X (x.com). Pass a domain to pick one.";
+  assert.equal((await call("search_jobs", { company: "wizz" })).out.note, want);
+  assert.equal((await call("get_company", { company: "wizz" })).out.note, want);
+  routes = [];
+  route("/api/companies/search?", 200, { companies: [{ ...found[0], match: 0 }, found[1]] });
+  route("/api/jobs?", 200, { jobs: [], total: 0 });
+  assert.equal((await call("search_jobs", { company: "dent wizard" })).out.note, null);
+});
+
 test("search_jobs says when a company domain is not tracked, and only then", async () => {
   route("/api/jobs?", 200, { jobs: [], total: 0 });
   route("/api/companies/checklyhq.com", 404, null);
