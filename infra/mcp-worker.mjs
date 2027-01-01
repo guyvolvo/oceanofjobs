@@ -258,7 +258,8 @@ const TOOLS = [
         seniority: { type: "string", enum: ["intern", "junior", "mid", "senior", "staff", "principal", "lead", "manager", "director", "exec"] },
         workplace: { type: "string", enum: ["remote", "hybrid", "onsite"], description: "Only matches listings whose employer states a work type. Most Israeli listings don't, so also try the word in query." },
         max_age_days: { type: "integer", minimum: 0, description: "Only jobs that first appeared within this many days, counted from the employer's original date or first_seen, whichever is earlier. A re-dated listing keeps its age. Past 7 days only the employer's date is checked." },
-        salary_min: { type: "integer", minimum: 0, description: "Lowest monthly gross salary in shekels. Only Israeli listings have a shekel figure, so outside Israel this finds almost nothing. Most figures are our estimates, marked (estimate). Listings with no figure are left out." },
+        salary_min: { type: "integer", minimum: 0, description: "Lowest monthly gross salary in shekels. Only Israeli listings have a shekel figure, so outside Israel this finds almost nothing. Most figures are our estimates, marked (estimate). Listings with no figure are left out unless include_unstated_salary is true." },
+        include_unstated_salary: { type: "boolean", description: "With salary_min, also keep listings that give no salary figure." },
         salary_disclosed: { type: "boolean", description: "Only listings whose employer stated the salary, in any currency." },
         exclude_staffing: { type: "boolean", description: "Leave out staffing and IT-services firms such as Experis and Matrix, whose listings are often placements at a client they don't name." },
         limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: 10 },
@@ -1216,7 +1217,7 @@ async function searchJobs(args, env, ctx, trace, now) {
     max_age_days: int(args, "max_age_days", 0, 3650, undefined),
     salary_min,
     // The board does the same once its slider moves: without it the API keeps every listing with no figure.
-    salary_known: salary_min !== undefined ? "1" : undefined,
+    salary_known: salary_min !== undefined && !flag(args, "include_unstated_salary") ? "1" : undefined,
     salary_disclosed: flag(args, "salary_disclosed"),
     exclude_staffing: flag(args, "exclude_staffing"),
     sort: query ? "relevance" : "age",
