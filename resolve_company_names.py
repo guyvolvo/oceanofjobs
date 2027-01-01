@@ -245,6 +245,27 @@ STATIC_NAMES = {
     "rsm.com": "RSM",                                         #   596
     "ssctech.com": "SS&C Technologies",                       #   429
     "zoll.com": "ZOLL Medical",                               #   245
+    # Left with a unit, a country or capitals by the re-clean (#151's top 50,
+    # checked by hand 2027-01-01).
+    "pvh.de": "PVH",                                          # 1,223
+    "sanofi.com": "Sanofi",                                   # 1,067
+    "globalfoundries.com": "GlobalFoundries",                 #   924
+    "nxp.com": "NXP Semiconductors",                          #   836
+    "homedepot.myworkdayjobs.com": "The Home Depot",          #   833
+    "aptiv.com": "Aptiv",                                     #   816
+    "regeneron.com": "Regeneron",                             #   712
+    "synnex.com": "TD SYNNEX",                                #   685
+    "philips.com": "Philips",                                 #   677
+    "bakerhughes.com": "Baker Hughes",                        #   619
+    "teamcarcare.com": "Team Car Care",                       #   542
+    "sbd.com": "Stanley Black & Decker",                      #   487
+    "sulzer.com": "Sulzer",                                   #   478
+    "sandvik.com": "Sandvik",                                 #   441
+    "galderma.com": "Galderma",                               #   408
+    "aig.com": "AIG",                                         #   370
+    "nidec.de": "Nidec",                                      #   340
+    "hdsupply.com": "HD Supply",                              #   316
+    "mango.org": "Mango",                                     #   315
     # A Personio slug guessed into a domain that is one person's homepage.
     # "" shows the domain, which is better than his name.
     "jonathan.com": "",
