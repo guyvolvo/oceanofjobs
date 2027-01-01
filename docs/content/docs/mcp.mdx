@@ -259,8 +259,9 @@ Each of these needs its own permission on the token.
 |---|---|---|
 | `get_best_matches` | Best matches | Lists the open jobs that fit your skills best, each with the job's own skills and how many you share. Updated once a day. |
 | `get_plan_usage` | Plan and usage | Shows your plan and how many applications are used, left and queued this period. |
-| `list_needs_attention` | Needs attention | Lists the applications waiting on you and the questions they asked. |
+| `list_needs_attention` | Needs attention | Lists the applications waiting on you, the questions they asked, any AI drafts and the questions still unanswered. |
 | `answer_question` | Needs attention (write) | Saves your answer to a question so the extension uses it next time. An assistant sends only your own words. |
+| `approve_answers` | Needs attention (write), Auto apply queue (write) | Shows you the AI's draft answers for one job, then, once you say yes, approves them as written and puts the job back in your queue. The job is queued again only when every question has an answer. |
 | `get_auto_apply_settings` | Auto apply settings | Reads what the extension fills in: contact details, links, work details, saved answers and limits. |
 | `update_auto_apply_settings` | Auto apply settings (write) | Changes the sections it's given. Full automatic, Auto-apply mode and where jobs come from can only be turned on at oceanofjobs.com. |
 | `get_ai_agent` | AI agent | Reads your AI agent's facts, fixed answers, never-claim list and tone. |
