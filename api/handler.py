@@ -67,7 +67,7 @@ import dashboard
 from saved import is_saved_id, job_id_of, saved_id
 from skills import extract_labels as extract_skill_labels, spec as skill_spec
 from job_filters import (FRESH_CLAUSE, IL_KEYWORDS, MAX_SEARCH_TERMS, bool_param, category_sql,
-                         count_index_hint,
+                         count_index_hint, facet_index_hint, STAFFING_DOMAINS,
                          build_jobs_where, has_fts_index, has_places, has_role_class,
                          is_job_id, relevance_score_sql, salary_source_select, search_mode, search_query,
                          search_terms, skills_score_sql, wanted_city_pairs, wanted_skills)
@@ -82,7 +82,7 @@ _ALLOWED_FILTER_KEYS = {
     "search", "q", "keywords", "ats", "company", "department", "seniority", "location", "country",
     "city", "workplace", "confidence", "israel_only", "include_closed", "include_outdated",
     "min_age_days", "max_age_days", "skills", "ids", "search_mode", "search_exact", "roles",
-    "salary_min", "salary_max", "salary_known", "salary_disclosed",
+    "salary_min", "salary_max", "salary_known", "salary_disclosed", "exclude_staffing",
 }
 
 # Joining a paid plan's waitlist (POST /me/waitlist). Off until paid plans open.
@@ -1700,11 +1700,16 @@ def _route_jobs(conn, params: dict) -> dict:
     # Anything else, including every caller that does not know this
     # parameter, gets both in one response exactly as before.
     count_mode = (params.get("count") or "").strip().lower()
+    count_hint = count_index_hint(params, caps)
+    if count_hint and bool_param(params, "exclude_staffing"):
+        # Not a selective filter, but the posted indexes don't carry
+        # company_domain, so counting on them would read every row.
+        count_hint = facet_index_hint(params, caps) or count_hint
     if count_mode == "skip":
         total = None
     else:
         total = conn.execute(
-            f"SELECT COUNT(*) FROM jobs{count_index_hint(params, caps)} WHERE {where_sql}", args
+            f"SELECT COUNT(*) FROM jobs{count_hint} WHERE {where_sql}", args
         ).fetchone()[0]
         if count_mode == "only":
             return {"jobs": [], "total": total, "limit": 0, "offset": 0,
@@ -1767,7 +1772,7 @@ def _route_jobs(conn, params: dict) -> dict:
         rows = sorted(rows, key=lambda r: at[r["id"]])
 
     return {
-        "jobs": [dict(r) for r in rows],
+        "jobs": [{**dict(r), "staffing": r["company_domain"] in STAFFING_DOMAINS} for r in rows],
         "total": total,
         "limit": limit,
         "offset": offset,
@@ -1861,6 +1866,7 @@ def route_job_detail(job_id: str) -> dict | None:
     if not row:
         return None
     job = dict(row)
+    job["staffing"] = job["company_domain"] in STAFFING_DOMAINS
     blob = _description_from_s3(job_id)
     if blob:
         job["description"] = blob

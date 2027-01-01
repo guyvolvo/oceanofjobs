@@ -157,6 +157,7 @@ const JOB_PROPS = {
   workplace: { type: ["string", "null"] },
   seniority: { type: ["string", "null"] },
   category: { type: ["string", "null"] },
+  staffing: { type: "boolean", description: "Posted by a staffing or IT-services firm, often for a client it doesn't name. Say so when you list it." },
 };
 const JOB_REQUIRED = Object.keys(JOB_PROPS);
 const LISTED_JOB = {
@@ -203,6 +204,7 @@ const ALERT_FILTER = {
     salary_min: { type: "string", description: "Lowest monthly gross salary in shekels, e.g. \"30000\". Only listings with a shekel figure match, which means Israeli listings." },
     salary_known: { type: "string", description: "\"1\" for only listings with a shekel figure. Set for you when salary_min is given." },
     salary_disclosed: { type: "string", description: "\"1\" for only listings whose employer stated the salary, in any currency." },
+    exclude_staffing: { type: "string", description: "\"1\" to leave out staffing and IT-services firms." },
   },
   additionalProperties: false,
 };
@@ -258,6 +260,7 @@ const TOOLS = [
         max_age_days: { type: "integer", minimum: 0, description: "Only jobs that first appeared within this many days, counted from the employer's original date or first_seen, whichever is earlier. A re-dated listing keeps its age. Past 7 days only the employer's date is checked." },
         salary_min: { type: "integer", minimum: 0, description: "Lowest monthly gross salary in shekels. Only Israeli listings have a shekel figure, so outside Israel this finds almost nothing. Most figures are our estimates, marked (estimate). Listings with no figure are left out." },
         salary_disclosed: { type: "boolean", description: "Only listings whose employer stated the salary, in any currency." },
+        exclude_staffing: { type: "boolean", description: "Leave out staffing and IT-services firms such as Experis and Matrix, whose listings are often placements at a client they don't name." },
         limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: 10 },
         offset: { type: "integer", minimum: 0, maximum: MAX_OFFSET, default: 0 },
       },
@@ -1078,6 +1081,7 @@ function shapeJob(j, now) {
     workplace: j.workplace_type ?? null,
     seniority: j.seniority ?? null,
     category: j.category ?? null,
+    staffing: j.staffing === true,
   };
 }
 
@@ -1140,10 +1144,10 @@ function oneOf(args, name, allowed) {
   return v;
 }
 
-function salaryDisclosed(args) {
-  const v = args.salary_disclosed;
+function flag(args, name) {
+  const v = args[name];
   if (v === undefined || v === null) return undefined;
-  if (typeof v !== "boolean") throw new ToolError("salary_disclosed must be true or false.");
+  if (typeof v !== "boolean") throw new ToolError(`${name} must be true or false.`);
   return v ? "1" : undefined;
 }
 
@@ -1213,7 +1217,8 @@ async function searchJobs(args, env, ctx, trace, now) {
     salary_min,
     // The board does the same once its slider moves: without it the API keeps every listing with no figure.
     salary_known: salary_min !== undefined ? "1" : undefined,
-    salary_disclosed: salaryDisclosed(args),
+    salary_disclosed: flag(args, "salary_disclosed"),
+    exclude_staffing: flag(args, "exclude_staffing"),
     sort: query ? "relevance" : "age",
     limit,
     offset,
