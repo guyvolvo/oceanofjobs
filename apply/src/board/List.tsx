@@ -128,7 +128,8 @@ const Row = memo(function Row({ j, index, size, selected, starred, applied, re, 
   const age = ageDays(j.posted_at);
   const fresh = age !== null && age <= 3 && !isReposted(j);
   // confirmed_open_at: the board's last good read while the job was on it, null once closed.
-  const confirmed = (ageDays(j.confirmed_open_at) ?? 2) <= 1;
+  // Not while board_error says the latest read failed.
+  const confirmed = !j.board_error && (ageDays(j.confirmed_open_at) ?? 2) <= 1;
   const domain = companyDomain(j);
   const ageText = fmtPostedAgo(j, age);
   const ageCls = fresh ? "font-semibold text-foreground" : "text-muted-foreground";
