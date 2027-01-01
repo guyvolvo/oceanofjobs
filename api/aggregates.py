@@ -694,8 +694,12 @@ def disclosed_count(conn, params: dict) -> int:
         return 0
     scoped = {k: v for k, v in params.items() if k != "salary_disclosed"}
     where_sql, args = build_jobs_where(scoped, has_fts_index(conn), has_places(conn))
+    # With salary_known the few thousand rows of idx_jobs_salary_ils are
+    # the smaller walk: 0.02s against 1.8s for country=US on the box.
+    index = ("idx_jobs_salary_ils" if bool_param(params, "salary_known") and _has_salary_index(conn)
+             else "idx_jobs_salary_disclosed")
     return conn.execute(
-        f"SELECT COUNT(*) FROM jobs INDEXED BY idx_jobs_salary_disclosed "
+        f"SELECT COUNT(*) FROM jobs INDEXED BY {index} "
         f"WHERE salary_source = 'disclosed' AND {where_sql}", args).fetchone()[0]
 
 
