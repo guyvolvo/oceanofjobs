@@ -28773,3 +28773,16 @@ clasp-group.com
 frontiermedicines.com
 global-canopy-2.com
 riipen.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+amazing-athletes-2.com
+elevate7.com
+domesresorts.com
+egypteducationplatform.com
+dsisystems.com
+empiria-s-dot-a-hotelsand-resorts.com
+ellison-institute-of-technology.com
+ecp123.com
+apave-cameroun.com
+elevation-capital-3.com
+eightandfour.com

@@ -536,5 +536,12 @@
   "token": "eleos",
   "rejected": "2026-12-31",
   "conflict": "eleos.com held by bamboohr:eleos"
+ },
+ {
+  "domain": "elite.com",
+  "ats": "workable",
+  "token": "elite",
+  "rejected": "2027-01-01",
+  "conflict": "elite.com held by greenhouse:elite"
  }
 ]
