@@ -1696,11 +1696,12 @@ def _route_jobs(conn, params: dict) -> dict:
     # The page hint is decided here because it picks that key. See the
     # comment where page_index_hint is used.
     page_index_hint = count_index_hint(params, caps) if sort_key in ("age", "relevance") else ""
-    if sort_key == "relevance" and not page_index_hint:
-        # A search with a filter of its own (department, roles=tech) got
-        # no hint, and the planner read the row of every match: past the
-        # 25s guard for search=manager&roles=tech. Ranked on the facets
-        # index it is 1.2 to 1.7s on the box (2027-01-01).
+    if not page_index_hint and sort_key in ("age", "relevance") and (params.get("search") or params.get("q")):
+        # A search with a filter of its own (department, roles=tech,
+        # seniority) got no hint, and the planner read the row of every
+        # match: past the 25s guard for search=manager&roles=tech, newest
+        # first as well as ranked. On the facets index either order is
+        # about 1 to 1.7s on the box (2027-01-01).
         page_index_hint = facet_index_hint(params, caps)
     # id is not in that index and breaking ties on it read the row of
     # every match again (12.5s). rowid is as unique and in every index.
@@ -1755,7 +1756,7 @@ def _route_jobs(conn, params: dict) -> dict:
     page_sql = f"FROM jobs{page_index_hint} WHERE {where_sql} ORDER BY {order_sql} LIMIT ? OFFSET ?"
     page_args = [*args, *order_args, limit, offset]
     page_ids = None
-    if page_index_hint and sort_key == "relevance":
+    if page_index_hint and (sort_key == "relevance" or tiebreak == "jobs.rowid"):
         # Ranked on the index alone, then only this page's rows read. In
         # one query SQLite read the full row of every match that entered
         # its running top fifty: 9 to 19s for "manager", 400k matches,
