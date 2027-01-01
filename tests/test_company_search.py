@@ -99,6 +99,50 @@ check("a snapshot without company names drops spaces too",
 check("a snapshot without company names still searches domains",
       [r["value"] for r in aggregates.search_companies(bare, {"name": "micr"})["companies"]] == ["microsoft.com", "micro_focus.com"])
 
+# #142: short brand names went to whichever company had the most listings
+# and held those letters anywhere. Each decoy here has more listings.
+brands = sqlite3.connect(":memory:")
+brands.row_factory = sqlite3.Row
+brands.executescript("""CREATE TABLE jobs (id TEXT PRIMARY KEY, company_domain TEXT, ats TEXT, title TEXT,
+    location TEXT, department TEXT, seniority TEXT, workplace_type TEXT, url TEXT, posted_at TEXT,
+    confidence TEXT, first_seen TEXT, last_seen TEXT, closed_at TEXT, skills TEXT, description TEXT);
+    CREATE TABLE companies (domain TEXT PRIMARY KEY, ats TEXT, company_name TEXT);""")
+pairs = [("wiz", "wiz.io", "Wiz, Inc.", "dealertire.com", "Dent Wizard International"),
+         ("island", "island.io", "Island", "medaviehs.com", "Island EMS"),
+         ("unity", "unitytech.ai", "Unity Technologies SF", "seamar.org", "Sea Mar Community Health Center"),
+         ("ramp", "ramp.com", "Ramp", "eisneramper.com", "EA RESIG"),
+         ("via", "ridewithvia.com", "Via", "iqvia.com", "IQVIA"),
+         ("arm", "arm.com", "Arm", "astrazeneca.com", "AstraZeneca Pharmaceuticals"),
+         ("meta", "meta.com", "Meta", "aiam.com", "American Iron and Metal")]
+for _, real, real_name, decoy, decoy_name in pairs:
+    for d, name, count in ((real, real_name, 1), (decoy, decoy_name, 3)):
+        brands.execute("INSERT INTO companies VALUES (?,'x',?)", (d, name))
+        for i in range(count):
+            brands.execute("INSERT INTO jobs (id, company_domain, ats, title, location, confidence, posted_at, first_seen,"
+                           " last_seen) VALUES (?,?,'x','Engineer','Tel Aviv, Israel','verified',datetime('now'),"
+                           "datetime('now'),datetime('now'))", (f"{d}{i}", d))
+job_filters.register_functions(brands)
+for q, real, *_ in pairs:
+    got = aggregates.search_companies(brands, {"name": q})["companies"]
+    check(f"{q} picks {real} over a bigger company that only contains the letters",
+          got and got[0]["value"] == real and got[0]["match"] < got[-1]["match"], repr([dict(r) for r in got]))
+brands.execute("INSERT INTO companies VALUES ('islandhealth.ca','x','Vancouver Island Health')")
+brands.execute("INSERT INTO jobs (id, company_domain, ats, title, location, confidence, posted_at, first_seen, last_seen)"
+               " VALUES ('vih','islandhealth.ca','x','Engineer','Tel Aviv, Israel','verified',datetime('now'),"
+               "datetime('now'),datetime('now'))")
+check("tiers: equal, starts with, whole word",
+      [r["match"] for r in aggregates.search_companies(brands, {"name": "island"})["companies"]] == [0, 1, 1],
+      repr([dict(r) for r in aggregates.search_companies(brands, {"name": "island"})["companies"]]))
+brands.execute("INSERT INTO companies VALUES ('wellhealth.com','x','Wellhealth Group')")
+for i in range(5):
+    brands.execute("INSERT INTO jobs (id, company_domain, ats, title, location, confidence, posted_at, first_seen,"
+                   " last_seen) VALUES (?,'wellhealth.com','x','Engineer','Tel Aviv, Israel','verified',"
+                   "datetime('now'),datetime('now'),datetime('now'))", (f"wh{i}",))
+check("a whole word in the name ranks above a bigger bare substring",
+      [(r["value"], r["match"]) for r in aggregates.search_companies(brands, {"name": "health"})["companies"]]
+      == [("seamar.org", 2), ("islandhealth.ca", 2), ("wellhealth.com", 3)],
+      repr([dict(r) for r in aggregates.search_companies(brands, {"name": "health"})["companies"]]))
+
 handler.get_connection = lambda: conn
 resp = handler.lambda_handler({"rawPath": "/api/companies/search", "rawQueryString": "name=wix",
                                "queryStringParameters": {"name": "wix"},
