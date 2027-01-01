@@ -133,6 +133,16 @@ brands.execute("INSERT INTO jobs (id, company_domain, ats, title, location, conf
 check("tiers: equal, starts with, whole word",
       [r["match"] for r in aggregates.search_companies(brands, {"name": "island"})["companies"]] == [0, 1, 1],
       repr([dict(r) for r in aggregates.search_companies(brands, {"name": "island"})["companies"]]))
+for d, name, count in (("getacme.com", "Acme, Inc.", 1), ("acmewidgets.com", "Acme Widgets", 3)):
+    brands.execute("INSERT INTO companies VALUES (?,'x',?)", (d, name))
+    for i in range(count):
+        brands.execute("INSERT INTO jobs (id, company_domain, ats, title, location, confidence, posted_at, first_seen,"
+                       " last_seen) VALUES (?,?,'x','Engineer','Tel Aviv, Israel','verified',datetime('now'),"
+                       "datetime('now'),datetime('now'))", (f"{d}{i}", d))
+check("a trailing legal suffix does not stop an exact name match",
+      [(r["value"], r["match"]) for r in aggregates.search_companies(brands, {"name": "acme"})["companies"]]
+      == [("getacme.com", 0), ("acmewidgets.com", 1)],
+      repr([dict(r) for r in aggregates.search_companies(brands, {"name": "acme"})["companies"]]))
 brands.execute("INSERT INTO companies VALUES ('wellhealth.com','x','Wellhealth Group')")
 for i in range(5):
     brands.execute("INSERT INTO jobs (id, company_domain, ats, title, location, confidence, posted_at, first_seen,"

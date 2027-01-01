@@ -113,6 +113,30 @@ COUNTRY_NAMES = {
 IL_FALSE_FRIENDS = ("beth israel",)
 
 
+# A company's legal suffix, for resolve_company_names.py ("Tenable, Inc."
+# to "Tenable") and the company search's exact-match tier ("Wiz, Inc."
+# equals "wiz"). Here because both the resolver and the API import this file.
+LEGAL_SUFFIX = re.compile(
+    r"[\s,]+(inc\.?|incorporated|llc\.?|l\.l\.c\.|llp|pllc|ltd\.?|limited|corp\.?|corporation|co\.?|plc|"
+    r"gmbh|ggmbh|ag|s\.?a\.?|s\.?a\.?s\.?|s\.?r\.?l\.?|b\.?v\.?|pty\.?|pvt\.?|n\.?v\.?|k\.?k\.?|"
+    r"pte\.?|sdn\.? bhd\.?|n\.\s?a\.|national association|legal entity|"
+    # #133: "Private Limited" left "Private", "(Pty) Ltd" left "(Pty)", and
+    # "Ltda. De C.V. (El Salvador)", "GmbH & Co. KG" stayed whole.
+    r"private|\(pty\)|ltda\.?|de\s+c\.\s?v\.?|s\.\s?de\s+r\.\s?l\.?|&\s*co\.?\s*kg|"
+    r"\((?:" + "|".join(re.escape(c) for c in COUNTRY_NAMES) + r")\))\s*$",
+    re.I,
+)
+
+
+def strip_legal_suffix(name: str) -> str:
+    """Trailing legal suffixes off until none is left ("Private Limited",
+    "GmbH & Co. KG")."""
+    prev, name = None, (name or "").strip()
+    while name != prev:
+        prev, name = name, LEGAL_SUFFIX.sub("", name).strip(" ,-")
+    return name
+
+
 def _without_false_friends(location: str) -> str:
     low = location.lower()
     for name in IL_FALSE_FRIENDS:
