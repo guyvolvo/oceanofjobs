@@ -114,22 +114,25 @@ test("tools/list has the three public read-only tools, then the account's saved-
   const body = await (await post({ jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
   assert.deepEqual(body.result.tools.map((t) => t.name),
     ["search_jobs", "get_job", "get_company", "save_job", "list_saved_jobs", "remove_saved_job",
+      "hide_job", "hide_company", "unhide",
       "queue_for_auto_apply", "list_auto_apply_queue", "remove_from_auto_apply_queue",
       "list_auto_apply_history", "set_application_outcome",
       "list_alerts", "create_alert", "update_alert", "delete_alert", "get_preferences", "update_preferences",
-      "get_best_matches", "get_plan_usage", "list_needs_attention", "answer_question",
+      "get_best_matches", "get_plan_usage", "list_needs_attention", "answer_question", "approve_answers",
       "get_auto_apply_settings", "update_auto_apply_settings", "get_ai_agent", "update_ai_agent"]);
   const hints = Object.fromEntries(body.result.tools.map((t) => [t.name, t.annotations]));
   for (const n of ["search_jobs", "get_job", "get_company", "list_saved_jobs", "list_auto_apply_queue", "list_auto_apply_history"]) assert.equal(hints[n].readOnlyHint, true, n);
   assert.equal(hints.set_application_outcome.readOnlyHint, false);
   assert.equal(hints.queue_for_auto_apply.readOnlyHint, false);
   // Sending an application can't be undone; the updates overwrite what the user set.
-  for (const n of ["queue_for_auto_apply", "set_application_outcome", "update_alert", "update_preferences", "update_auto_apply_settings", "update_ai_agent"]) {
+  for (const n of ["queue_for_auto_apply", "approve_answers", "set_application_outcome", "update_alert", "update_preferences", "update_auto_apply_settings", "update_ai_agent"]) {
     assert.equal(hints[n].destructiveHint, true, n);
   }
   assert.equal(hints.remove_from_auto_apply_queue.destructiveHint, true);
   assert.equal(hints.save_job.readOnlyHint, false);
   assert.equal(hints.remove_saved_job.destructiveHint, true);
+  for (const n of ["hide_job", "hide_company"]) assert.deepEqual([hints[n].readOnlyHint, hints[n].destructiveHint, hints[n].idempotentHint], [false, false, true], n);
+  assert.equal(hints.unhide.destructiveHint, true);
   for (const n of ["list_alerts", "get_preferences"]) assert.equal(hints[n].readOnlyHint, true, n);
   for (const n of ["create_alert", "update_alert", "update_preferences"]) assert.equal(hints[n].readOnlyHint, false, n);
   for (const n of ["get_best_matches", "get_plan_usage", "list_needs_attention", "get_auto_apply_settings", "get_ai_agent"]) assert.equal(hints[n].readOnlyHint, true, n);
@@ -146,10 +149,11 @@ const BOX_URL = "https://box.oceanofjobs.com";
 
 test("saved-job tools need a token and say how to get one", async () => {
   for (const [name, args] of [["save_job", { id: "67ff4ef965d91ef7" }], ["list_saved_jobs", {}], ["remove_saved_job", { id: "67ff4ef965d91ef7" }],
+    ["hide_job", { id: "67ff4ef965d91ef7" }], ["hide_company", { company: "wix.com" }], ["unhide", { id: "67ff4ef965d91ef7" }],
     ["queue_for_auto_apply", { id: "67ff4ef965d91ef7" }], ["list_auto_apply_queue", {}], ["remove_from_auto_apply_queue", { id: "67ff4ef965d91ef7" }],
     ["list_auto_apply_history", {}], ["set_application_outcome", { id: "67ff4ef965d91ef7", outcome: "interview" }],
     ["list_alerts", {}], ["create_alert", { filter: { search: "devops" } }], ["get_preferences", {}], ["update_preferences", { cadence: "daily" }],
-    ["get_best_matches", {}], ["get_plan_usage", {}], ["list_needs_attention", {}], ["answer_question", { question: "q", answer: "a" }],
+    ["get_best_matches", {}], ["get_plan_usage", {}], ["list_needs_attention", {}], ["answer_question", { question: "q", answer: "a" }], ["approve_answers", { job_id: "67ff4ef965d91ef7" }],
     ["get_auto_apply_settings", {}], ["update_auto_apply_settings", { work: {} }], ["get_ai_agent", {}], ["update_ai_agent", { facts: [] }]]) {
     const { res, body } = await call(name, args);
     assert.equal(res.status, 401, name);
@@ -390,7 +394,7 @@ test("sort follows the board: relevance with a query, newest without", async () 
   assert.equal(new URL(calls[1].url).searchParams.get("limit"), "10", "the default page is 10, not the API's 100");
 });
 
-test("salary_min also asks for a known salary, and salary_disclosed is sent as 1", async () => {
+test("salary_min also asks for a known salary unless include_unstated_salary, and salary_disclosed is sent as 1", async () => {
   route("/api/jobs?", 200, { jobs: [], total: 0 });
   await call("search_jobs", { country: "IL", salary_min: 60000 });
   await call("search_jobs", { country: "IL", salary_disclosed: true });
@@ -401,6 +405,18 @@ test("salary_min also asks for a known salary, and salary_disclosed is sent as 1
   assert.equal(q[2].get("salary_disclosed"), null);
   const bad = await call("search_jobs", { country: "IL", salary_disclosed: "yes" });
   assert.match(bad.result.content[0].text, /salary_disclosed must be true or false/);
+  await call("search_jobs", { country: "IL", salary_min: 60000, include_unstated_salary: true });
+  const kept = new URL(calls.at(-1).url).searchParams;
+  assert.deepEqual([kept.get("salary_min"), kept.get("salary_known")], ["60000", null], "include_unstated_salary keeps listings with no figure");
+  const badKeep = await call("search_jobs", { country: "IL", salary_min: 60000, include_unstated_salary: 1 });
+  assert.match(badKeep.result.content[0].text, /include_unstated_salary must be true or false/);
+});
+
+test("exclude_staffing is sent as 1, and each job says whether a staffing firm posted it", async () => {
+  route("/api/jobs?", 200, { jobs: [job({ staffing: true }), job({ id: "b", url: "https://acme.com/b" })], total: 2 });
+  const r = await call("search_jobs", { country: "IL", exclude_staffing: true });
+  assert.equal(new URL(calls[0].url).searchParams.get("exclude_staffing"), "1");
+  assert.deepEqual(r.result.structuredContent.jobs.map((j) => j.staffing), [true, false]);
 });
 
 test("caps and bad arguments come back as tool errors the model can read", async () => {
@@ -498,7 +514,8 @@ test("lifetime is computed, prominent, and the permalink comes before the ATS li
   assert.deepEqual(Object.keys(open).slice(0, 7), ["id", "title", "company", "company_domain", "lifetime", "url", "apply_url"]);
   assert.equal(open.lifetime.status, "open");
   assert.equal(open.lifetime.days_listed, 10);
-  assert.match(open.lifetime.summary, /^Open: first seen 2026-10-09 \(10 days listed\), last seen 2026-10-18\.$/);
+  assert.match(open.lifetime.summary, /^Open: posted by the employer on 2026-10-01 \(18 days ago\), first seen by Ocean of Jobs 2026-10-09 \(10 days listed\), last seen 2026-10-18\.$/);
+  assert.equal(open.lifetime.days_since_posted, 18);
   assert.equal(open.lifetime.reappeared_at, null);
   assert.equal(closed.lifetime.status, "closed");
   assert.equal(closed.lifetime.days_listed, 10, "a closed job counts to its closing, not to today");
@@ -575,6 +592,19 @@ test("reposted follows the board's rule: Workday re-dated counts, Greenhouse nev
   assert.doesNotMatch(gh.lifetime.summary, /re-dated/);
   assert.equal(near.lifetime.reposted, false, "6 days is inside the 7-day gap");
   assert.equal(near.lifetime.first_posted_at, null);
+  assert.match(near.lifetime.summary, /^Open: first seen 2026-10-09 /, "an employer date after first_seen does not lead");
+  assert.equal(near.lifetime.days_since_posted, near.lifetime.days_listed);
+});
+
+test("a board read for the first time leads with the employer's earlier date (#140)", async () => {
+  // Check Point's shape: the employer's date months before our first sighting.
+  route("/api/jobs?", 200, { jobs: [job({ id: "cp1", ats: "smartrecruiters", posted_at: "2026-07-16T00:00:00+00:00",
+    first_seen: "2026-10-19T00:00:00+00:00" })], total: 1 });
+  const [cp] = (await call("search_jobs", { country: "IL" })).out.jobs;
+  assert.equal(cp.lifetime.days_listed, 0, "days_listed still counts from first_seen");
+  assert.ok(cp.lifetime.days_since_posted >= 95, String(cp.lifetime.days_since_posted));
+  assert.match(cp.lifetime.summary, /^Open: posted by the employer on 2026-07-16 \(\d+ days ago\), first seen by Ocean of Jobs 2026-10-19 \(0 days listed\)/);
+  assert.equal(cp.lifetime.reposted, false);
 });
 
 test("paging hints stop at the offset cap", async () => {
@@ -656,6 +686,22 @@ test("search_jobs resolves a company name to its domain", async () => {
   assert.equal(none.result.isError, true);
 });
 
+test("a partial name match says which company was used, an exact one says nothing", async () => {
+  const found = [{ value: "dealertire.com", n: 305, name: "Dent Wizard International", match: 3 },
+    { value: "chesswizards.com", n: 9, name: null, match: 3 }, { value: "x.com", n: 1, name: "X", match: 3 }];
+  route("/api/companies/search?", 200, { companies: found });
+  route("/api/companies/dealertire.com", 200, { domain: "dealertire.com", name: "Dent Wizard International", ats: "workday", open_jobs: 305, new_jobs_7d: 0, tracked_since: null });
+  route("/api/jobs?", 200, { jobs: [], total: 0 });
+  const want = "\"wizz\" only partly matched, so this used Dent Wizard International (dealertire.com). " +
+    "Other matches: chesswizards.com (chesswizards.com), X (x.com). Pass a domain to pick one.";
+  assert.equal((await call("search_jobs", { company: "wizz" })).out.note, want);
+  assert.equal((await call("get_company", { company: "wizz" })).out.note, want);
+  routes = [];
+  route("/api/companies/search?", 200, { companies: [{ ...found[0], match: 0 }, found[1]] });
+  route("/api/jobs?", 200, { jobs: [], total: 0 });
+  assert.equal((await call("search_jobs", { company: "dent wizard" })).out.note, null);
+});
+
 test("search_jobs says when a company domain is not tracked, and only then", async () => {
   route("/api/jobs?", 200, { jobs: [], total: 0 });
   route("/api/companies/checklyhq.com", 404, null);
@@ -708,6 +754,20 @@ test("rows that are one posting fold into one result, and paging still follows t
   assert.match(out.more, /offset 4\./, "the next page starts after the four rows the API sent, not the two kept");
 });
 
+test("copies of one template fold too, a different description does not", async () => {
+  route("/api/jobs?", 200, { jobs: [
+    job({ id: "a", url: "https://x/1", title: "HR Service Delivery Associate", location: "", description_sha: "s1" }),
+    job({ id: "b", url: "https://x/2", title: "HR Service Delivery Associate ", location: "Bengaluru", description_sha: "s1" }),
+    job({ id: "c", url: "https://x/3", title: "HR Service Delivery Associate", description_sha: "s2" }),
+    job({ id: "d", url: "https://x/4", title: "HR Service Delivery Associate", description_sha: null }),
+    job({ id: "e", url: "https://x/5", title: "HR Service Delivery Associate", company_domain: "other.com", description_sha: "s1" }),
+  ], total: 5 });
+  const { out } = await call("search_jobs", { company: "acme.com", limit: 5 });
+  assert.deepEqual(out.jobs.map((j) => j.id), ["a", "c", "d", "e"]);
+  assert.deepEqual(out.jobs[0].other_locations, ["Bengaluru"]);
+  assert.equal(out.duplicates_folded, 1);
+});
+
 test("analytics rows hold the method, tool and outcome, never the arguments", async () => {
   route("/api/jobs?", 200, { jobs: [], total: 0 });
   await call("search_jobs", { query: "secret project" });
@@ -725,8 +785,10 @@ test.after(() => { Date.now = realNow; });
 
 test("the account tools added with the new permissions call the right routes, and the agent keeps what isn't given", async () => {
   const J = { "content-type": "application/json" };
-  route("/api/me/dashboard", 200, { computed_at: "2026-11-24T06:00:00Z", matches: [{ id: "67ff4ef965d91ef7", title: "SRE", company_name: "Wix", skills: "Go,AWS", match_score: 2, salary_text: "$16K - $22K", salary_is_estimate: 1 },
-    { id: "9ff7ca81f2377995", title: "Engineer", company_name: "Northrop", skills: "Go", match_score: 1, salary_text: "$120,000 - $150,000 a year", salary_is_estimate: 0 }] }, J);
+  route("/api/me/dashboard", 200, { computed_at: "2026-11-24T06:00:00Z", matches_seen_at: "2026-11-23T06:00:00+00:00", matches: [{ id: "67ff4ef965d91ef7", title: "SRE", company_name: "Wix", company_domain: "wix.com", skills: "Go,AWS", match_score: 2, salary_text: "$16K - $22K", salary_is_estimate: 1, new: false },
+    { id: "9ff7ca81f2377995", title: "Engineer", company_name: "Northrop", skills: "Go", match_score: 1, salary_text: "$120,000 - $150,000 a year", salary_is_estimate: 0, new: true }] }, J);
+  route("/api/me/hidden/", 204, null, J);
+  route("/api/companies/search", 200, { companies: [{ value: "wix.com", name: "Wix", n: 40 }] }, J);
   route("/api/me/apply/summary", 200, { plan: "pro", used: 3, remaining: 47 }, J);
   route("/api/me/apply/needs", 200, { needs: [{ job_id: "67ff4ef965d91ef7", title: "SRE", company: "Wix", link: "x", questions: ["Why Wix?"], drafts: {} }] }, J);
   route("/api/me/apply/answers", 204, null, J);
@@ -743,6 +805,21 @@ test("the account tools added with the new permissions call the right routes, an
     assert.equal(m.structuredContent.matches[0].skills_shared, 2);
     assert.equal(m.structuredContent.matches[0].salary, "$16K - $22K a month (estimate)");
     assert.equal(m.structuredContent.matches[1].salary, "$120,000 - $150,000 a year", "an employer's figure is left as written");
+    assert.equal(m.structuredContent.matches_seen_at, "2026-11-23T06:00:00+00:00");
+    assert.equal(m.structuredContent.matches[0].company_domain, "wix.com");
+    const fresh = await tool("get_best_matches", { new_only: true });
+    assert.deepEqual(fresh.structuredContent.matches.map((j) => [j.id, j.new]), [["9ff7ca81f2377995", true]], "new_only keeps the new ones");
+    assert.equal((await tool("get_best_matches", { new_only: "yes" })).isError, true);
+    assert.deepEqual((await tool("hide_job", { id: "67ff4ef965d91ef7" })).structuredContent, { id: "67ff4ef965d91ef7", hidden: true });
+    assert.deepEqual([sent.at(-1).method, sent.at(-1).url], ["PUT", "/api/me/hidden/job/67ff4ef965d91ef7"]);
+    assert.deepEqual((await tool("hide_company", { company: "Wix" })).structuredContent, { domain: "wix.com", name: "Wix", hidden: true }, "a name is looked up");
+    assert.deepEqual([sent.at(-1).method, sent.at(-1).url], ["PUT", "/api/me/hidden/company/wix.com"]);
+    assert.deepEqual((await tool("unhide", { company: "Monday.com" })).structuredContent, { domain: "monday.com", name: null, hidden: false });
+    assert.deepEqual([sent.at(-1).method, sent.at(-1).url], ["DELETE", "/api/me/hidden/company/monday.com"]);
+    await tool("unhide", { id: "67ff4ef965d91ef7" });
+    assert.deepEqual([sent.at(-1).method, sent.at(-1).url], ["DELETE", "/api/me/hidden/job/67ff4ef965d91ef7"]);
+    assert.equal((await tool("unhide", {})).isError, true, "unhide needs one of id or company");
+    assert.equal((await tool("unhide", { id: "67ff4ef965d91ef7", company: "wix.com" })).isError, true, "and not both");
     assert.equal((await tool("get_plan_usage", {})).structuredContent.remaining, 47);
     assert.deepEqual((await tool("list_needs_attention", {})).structuredContent.needs[0].questions, ["Why Wix?"]);
     await tool("answer_question", { question: "Why Wix?", answer: "I use it daily.", job_id: "67ff4ef965d91ef7" });
@@ -790,12 +867,12 @@ test("2026-07-28: server/discover lists every version, the capabilities and the 
   assert.equal(points.at(-1).blobs[3], "modern-client", "the client's name is counted from _meta");
 });
 
-test("2026-07-28: tools/list is the same 25 tools in the same order, with cache hints", async () => {
+test("2026-07-28: tools/list is the same 26 tools in the same order, with cache hints", async () => {
   const legacy = (await (await post({ jsonrpc: "2.0", id: 3, method: "tools/list" })).json()).result;
   const a = (await modern("tools/list")).body.result;
   const b = (await modern("tools/list")).body.result;
   assert.equal(a.resultType, "complete");
-  assert.equal(a.tools.length, 25);
+  assert.equal(a.tools.length, 29);
   assert.deepEqual(a.tools, legacy.tools);
   assert.deepEqual(a.tools.map((t) => t.name), b.tools.map((t) => t.name), "deterministic order");
   assert.ok(Number.isInteger(a.ttlMs) && a.ttlMs >= 0);
@@ -827,7 +904,7 @@ test("2026-07-28: an unsupported version is a 400 listing the supported ones, an
   assert.deepEqual(body.error.data, { supported: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"], requested: "2027-03-30" });
   const retry = await modern("tools/list", {}, {}, { ...future, "io.modelcontextprotocol/protocolVersion": body.error.data.supported[0] });
   assert.equal(retry.res.status, 200);
-  assert.equal(retry.body.result.tools.length, 25);
+  assert.equal(retry.body.result.tools.length, 29);
 });
 
 test("2026-07-28: headers that are missing or differ from the body are refused before anything runs", async () => {
@@ -1044,4 +1121,52 @@ test("confirm: legacy clients never get a form, whatever they send", async () =>
   assert.equal(r.structuredContent.queued, false);
   assert.ok(r.structuredContent.confirm_token);
   assert.equal(puts().length, 0);
+});
+
+// approve_answers holds the drafts until the user says yes to them.
+test("approve_answers: shows the drafts, approves them with the token, then requeues spending the nonce", async () => {
+  const J = { "content-type": "application/json" };
+  const need = { job_id: JOB_ID, title: "SRE", company: "Wix", link: "x", questions: ["Why Wix?", "Cloud?"],
+    drafts: { "Why Wix?": "I use it daily." }, unanswered: ["Why Wix?"] };
+  route("/api/me/apply/needs", 200, { needs: [need] }, J);
+  route("/api/me/apply/answers/approve", 200, { answer: {} }, J);
+  route("/api/me/apply/queue/", 204, null);
+  const tool = async (args, token = TOKEN) => (await (await post({ jsonrpc: "2.0", id: nextId++, method: "tools/call",
+    params: { name: "approve_answers", arguments: args } }, { authorization: "Bearer " + token })).json()).result;
+  const first = (await tool({ job_id: JOB_ID })).structuredContent;
+  assert.deepEqual([first.drafts, first.missing, first.approved, first.queued], [need.drafts, [], [], false]);
+  assert.equal(first.expires_at, new Date(clock + 600000).toISOString());
+  assert.equal(calls.filter((c) => c.method !== "GET").length, 0, "the first call changes nothing");
+  assert.equal((await tool({ job_id: JOB_ID, confirm_token: first.confirm_token }, OTHER_TOKEN)).isError, true, "another user's token");
+
+  // Drafts that changed since the user saw them aren't approved.
+  need.drafts = { "Why Wix?": "Something else." };
+  const changed = await tool({ job_id: JOB_ID, confirm_token: first.confirm_token });
+  assert.equal(changed.isError, true);
+  assert.match(changed.content[0].text, /Nothing was approved/);
+  need.drafts = { "Why Wix?": "I use it daily." };
+
+  const r = (await tool({ job_id: JOB_ID, confirm_token: first.confirm_token })).structuredContent;
+  assert.deepEqual([r.approved, r.queued], [["Why Wix?"], true]);
+  const writes = calls.filter((c) => c.method !== "GET").map((c) => [c.method, c.url.replace(BOX_URL, ""), JSON.parse(c.body)]);
+  assert.deepEqual(writes, [
+    ["POST", "/api/me/apply/answers/approve", { question: "Why Wix?", answer: "I use it daily.", job_id: JOB_ID, decision: "approved" }],
+    ["PUT", `/api/me/apply/queue/${JOB_ID}`, { requeue: true, confirm: first.confirm_token.split(".")[1] }]]);
+
+  // A question with no answer and no draft keeps the job out of the queue.
+  calls.length = 0;
+  need.unanswered = ["Why Wix?", "Cloud?"];
+  const held = (await tool({ job_id: JOB_ID })).structuredContent;
+  assert.deepEqual(held.missing, ["Cloud?"]);
+  const r2 = (await tool({ job_id: JOB_ID, confirm_token: held.confirm_token })).structuredContent;
+  assert.deepEqual([r2.approved, r2.queued], [["Why Wix?"], false]);
+  assert.match(r2.next_step, /answer_question/);
+  assert.equal(calls.filter((c) => c.method === "PUT").length, 0);
+
+  // No drafts and an unanswered question: no token, nothing to approve.
+  need.drafts = {};
+  const none = (await tool({ job_id: JOB_ID })).structuredContent;
+  assert.equal(none.confirm_token, undefined);
+  assert.match(none.next_step, /own answers/);
+  assert.equal((await tool({ job_id: "deadbeefdeadbeef" })).isError, true, "a job not in Needs attention");
 });

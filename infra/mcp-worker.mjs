@@ -64,7 +64,7 @@ const CACHE_PREFIX = SITE + "/__mcp_cache/v1";
 const MODERN = ["2026-07-28"];
 const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const VERSIONS = [...MODERN, ...LEGACY];
-const SERVER = { name: "oceanofjobs", title: "Ocean of Jobs", version: "1.5.0", websiteUrl: SITE };
+const SERVER = { name: "oceanofjobs", title: "Ocean of Jobs", version: "1.6.0", websiteUrl: SITE };
 // How long a client may keep server/discover and tools/list. The tools
 // only change on a deploy.
 const LIST_TTL_MS = 3600000;
@@ -93,6 +93,8 @@ const LIFETIME_NOTE =
   "employer's own date where the ATS gives one, and can be missing. reposted is true when that date is more " +
   "than 7 days after first_seen, which means the employer re-dated a listing we already had (never counted " +
   "for Greenhouse). first_posted_at is the employer's earlier date, kept when a Workday listing was re-dated. " +
+  "days_listed counts from first_seen; days_since_posted counts to today from the earliest of first_seen, " +
+  "posted_at and first_posted_at, so a listing the employer posted before we first saw it shows its real age. " +
   "Say a listing was reposted only when lifetime.reposted is true; never infer it from age or from " +
   "reappeared_at alone.";
 
@@ -118,7 +120,8 @@ const INSTRUCTIONS =
   "first one called asks the user to sign in and choose what you may do; the search tools never need it. Change " +
   "anything only when the user asks for it, and never save an answer or a fact the user didn't give you. " +
   "Queue a job for auto apply only when the user asks for that job: show them the job queue_for_auto_apply " +
-  "returns with a confirm_token, and call again with the token only after they say yes. Never call an " +
+  "returns with a confirm_token, and call again with the token only after they say yes. Approve AI drafts the same " +
+  "way with approve_answers, after showing the user each draft. Never call an " +
   "application submitted when its status is unconfirmed or sent, and never treat a missing outcome as no reply. " +
   "A list given to update_preferences, update_auto_apply_settings or update_ai_agent replaces the old one, so " +
   "read the current settings first to add to a list.";
@@ -135,6 +138,7 @@ const JOB_PROPS = {
       summary: { type: "string" },
       status: { type: "string", enum: ["open", "closed"] },
       days_listed: { type: ["integer", "null"] },
+      days_since_posted: { type: ["integer", "null"] },
       first_seen: { type: ["string", "null"] },
       last_seen: { type: ["string", "null"] },
       confirmed_open_at: { type: ["string", "null"] },
@@ -144,7 +148,7 @@ const JOB_PROPS = {
       reposted: { type: "boolean" },
       first_posted_at: { type: ["string", "null"] },
     },
-    required: ["summary", "status", "days_listed", "first_seen", "last_seen", "confirmed_open_at", "closed_at",
+    required: ["summary", "status", "days_listed", "days_since_posted", "first_seen", "last_seen", "confirmed_open_at", "closed_at",
       "reappeared_at", "posted_at", "reposted", "first_posted_at"],
   },
   url: { type: "string", description: "The listing's page on Ocean of Jobs. Show this first." },
@@ -153,6 +157,7 @@ const JOB_PROPS = {
   workplace: { type: ["string", "null"] },
   seniority: { type: ["string", "null"] },
   category: { type: ["string", "null"] },
+  staffing: { type: "boolean", description: "Posted by a staffing or IT-services firm, often for a client it doesn't name. Say so when you list it." },
 };
 const JOB_REQUIRED = Object.keys(JOB_PROPS);
 const LISTED_JOB = {
@@ -199,6 +204,7 @@ const ALERT_FILTER = {
     salary_min: { type: "string", description: "Lowest monthly gross salary in shekels, e.g. \"30000\". Only listings with a shekel figure match, which means Israeli listings." },
     salary_known: { type: "string", description: "\"1\" for only listings with a shekel figure. Set for you when salary_min is given." },
     salary_disclosed: { type: "string", description: "\"1\" for only listings whose employer stated the salary, in any currency." },
+    exclude_staffing: { type: "string", description: "\"1\" to leave out staffing and IT-services firms." },
   },
   additionalProperties: false,
 };
@@ -252,8 +258,10 @@ const TOOLS = [
         seniority: { type: "string", enum: ["intern", "junior", "mid", "senior", "staff", "principal", "lead", "manager", "director", "exec"] },
         workplace: { type: "string", enum: ["remote", "hybrid", "onsite"], description: "Only matches listings whose employer states a work type. Most Israeli listings don't, so also try the word in query." },
         max_age_days: { type: "integer", minimum: 0, description: "Only jobs that first appeared within this many days, counted from the employer's original date or first_seen, whichever is earlier. A re-dated listing keeps its age. Past 7 days only the employer's date is checked." },
-        salary_min: { type: "integer", minimum: 0, description: "Lowest monthly gross salary in shekels. Only Israeli listings have a shekel figure, so outside Israel this finds almost nothing. Most figures are our estimates, marked (estimate). Listings with no figure are left out." },
+        salary_min: { type: "integer", minimum: 0, description: "Lowest monthly gross salary in shekels. Only Israeli listings have a shekel figure, so outside Israel this finds almost nothing. Most figures are our estimates, marked (estimate). Listings with no figure are left out unless include_unstated_salary is true." },
+        include_unstated_salary: { type: "boolean", description: "With salary_min, also keep listings that give no salary figure." },
         salary_disclosed: { type: "boolean", description: "Only listings whose employer stated the salary, in any currency." },
+        exclude_staffing: { type: "boolean", description: "Leave out staffing and IT-services firms such as Experis and Matrix, whose listings are often placements at a client they don't name." },
         limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: 10 },
         offset: { type: "integer", minimum: 0, maximum: MAX_OFFSET, default: 0 },
       },
@@ -267,7 +275,7 @@ const TOOLS = [
         jobs: { type: "array", items: LISTED_JOB },
         duplicates_folded: { type: "integer", description: "Rows on this page that were the same posting as another, folded into it." },
         more: { type: ["string", "null"] },
-        note: { type: ["string", "null"], description: "Set when total is 0 because Ocean of Jobs doesn't track the company domain given." },
+        note: { type: ["string", "null"], description: "Set when the company name only partly matched, naming the company used and the next matches, or when total is 0 because Ocean of Jobs doesn't track the company domain given." },
       },
       required: ["total", "offset", "jobs", "duplicates_folded", "more", "note"],
     },
@@ -391,6 +399,65 @@ const TOOLS = [
       required: ["id", "saved"],
     },
     annotations: { title: "Remove a saved job", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "hide_job",
+    title: "Hide a job",
+    description:
+      "Mark a job as not for the user, so it no longer shows in their best matches or alert emails. " +
+      "Needs the user signed in, with Saved jobs (write). Hiding the same job twice is harmless. unhide undoes it.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string", description: "The job's id, e.g. 67ff4ef965d91ef7." } },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: { id: { type: "string" }, hidden: { type: "boolean" } },
+      required: ["id", "hidden"],
+    },
+    annotations: { title: "Hide a job", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "hide_company",
+    title: "Hide a company",
+    description:
+      "Mark every job at a company as not for the user, so none of them show in their best matches or alert emails. " +
+      "A name is matched to the closest company, which the answer names. " +
+      "Needs the user signed in, with Saved jobs (write). Hiding the same company twice is harmless. unhide undoes it.",
+    inputSchema: {
+      type: "object",
+      properties: { company: { type: "string", description: "A name such as Wix, or a domain such as wix.com." } },
+      required: ["company"],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: { domain: { type: "string" }, name: { type: ["string", "null"] }, hidden: { type: "boolean" } },
+      required: ["domain", "name", "hidden"],
+    },
+    annotations: { title: "Hide a company", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "unhide",
+    title: "Show a hidden job or company again",
+    description:
+      "Undo hide_job or hide_company: give id for a job or company for a company. Needs the user signed in, with Saved jobs (write).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The job's id." },
+        company: { type: "string", description: "A name such as Wix, or a domain such as wix.com." },
+      },
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: { id: { type: "string" }, domain: { type: "string" }, name: { type: ["string", "null"] }, hidden: { type: "boolean" } },
+      required: ["hidden"],
+    },
+    annotations: { title: "Show a hidden job or company again", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   {
     name: "queue_for_auto_apply",
@@ -631,9 +698,15 @@ const TOOLS = [
     title: "Get best matches",
     description:
       "The open jobs that fit the user's skills best, from their account overview: each with the job's own skills " +
-      "and how many of them the user shares. Updated once a day. Needs the user signed in, with Best matches.",
-    inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 25, description: "How many, 10 by default." } }, additionalProperties: false },
-    outputSchema: { type: "object", properties: { updated_at: { type: ["string", "null"] }, matches: { type: "array", items: { type: "object" } } }, required: ["matches"] },
+      "and how many of them the user shares. Updated once a day. Jobs and companies the user hid are left out. " +
+      "new is true for a job first seen after the user's last look at their best matches (matches_seen_at), " +
+      "and each call or visit to the account overview counts as a look. Needs the user signed in, with Best matches.",
+    inputSchema: { type: "object", properties: {
+      limit: { type: "integer", minimum: 1, maximum: 25, description: "How many, 10 by default." },
+      new_only: { type: "boolean", description: "Only the matches that are new since the last look." },
+    }, additionalProperties: false },
+    outputSchema: { type: "object", properties: { updated_at: { type: ["string", "null"] }, matches_seen_at: { type: ["string", "null"] },
+      matches: { type: "array", items: { type: "object" } } }, required: ["matches"] },
     annotations: { title: "Get best matches", ...READ_ONLY },
   },
   {
@@ -650,7 +723,8 @@ const TOOLS = [
     title: "List jobs that need the user",
     description:
       "Applications the extension stopped on because a form asked something it had no answer for: the job and the " +
-      "questions, with any AI draft waiting for approval. Needs the user signed in, with Needs attention.",
+      "questions, with any AI draft waiting for approval (approve_answers) and the questions still unanswered. " +
+      "Needs the user signed in, with Needs attention.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     outputSchema: { type: "object", properties: { needs: { type: "array", items: { type: "object" } } }, required: ["needs"] },
     annotations: { title: "List jobs that need the user", ...READ_ONLY },
@@ -660,6 +734,7 @@ const TOOLS = [
     title: "Save the user's answer to a question",
     description:
       "Save the user's answer to an application question, so the extension uses it next time. " +
+      "When the user accepts the AI's draft as written, use approve_answers instead. " +
       "job_id is needed when the question is about one company, such as " +
       "why they want to work there. Needs the user signed in, with Needs attention (write).",
     inputSchema: {
@@ -673,6 +748,43 @@ const TOOLS = [
     },
     outputSchema: { type: "object", properties: { saved: { type: "boolean" } }, required: ["saved"] },
     annotations: { title: "Save the user's answer to a question", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "approve_answers",
+    title: "Approve the AI's answers for a job",
+    description:
+      "Approve the AI's draft answers for one job in list_needs_attention exactly as written, and put the job back in " +
+      "the auto apply queue so the extension tries it again with them. Each job needs the user's yes. Called with only " +
+      "job_id, it changes nothing and returns the job, its drafts and a confirm_token. Show the user every draft word " +
+      "for word. Called with the same job_id and that confirm_token within 10 minutes, it approves those drafts and " +
+      "queues the job. The token is refused if the drafts changed. To change a draft, save the user's own words with " +
+      "answer_question instead. A question in missing has no draft: the user answers it with answer_question, and the " +
+      "job goes back in the queue only once every question has an answer. Queueing needs \"Jobs queued by my AI " +
+      "assistant through MCP\" turned on, like queue_for_auto_apply. Needs the user signed in, with Needs attention " +
+      "(write) and Auto apply queue (write).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        job_id: { type: "string", description: "The job's id, from list_needs_attention." },
+        confirm_token: { type: "string", description: "From the first call for this job, sent only after the user said yes to its drafts." },
+      },
+      required: ["job_id"],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: {
+        job_id: { type: "string" }, title: { type: "string" }, company: { type: "string" },
+        drafts: { type: "object", description: "Question to the AI's draft answer." },
+        missing: { type: "array", items: { type: "string" }, description: "Questions with no answer and no draft." },
+        approved: { type: "array", items: { type: "string" }, description: "Questions whose drafts were approved." },
+        queued: { type: "boolean" },
+        confirm_token: { type: "string" }, expires_at: { type: "string" },
+        next_step: { type: "string" },
+      },
+      required: ["job_id", "approved", "queued"],
+    },
+    annotations: { title: "Approve the AI's answers for a job", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
   },
   {
     name: "get_auto_apply_settings",
@@ -984,6 +1096,16 @@ function lifetime(job, now = Date.now()) {
   const end = job.closed_at ? Date.parse(job.closed_at) : now;
   const days = Number.isNaN(first) ? null : Math.max(0, Math.floor((end - first) / DAY_MS));
   const span = days === null ? "" : ` (${days} day${days === 1 ? "" : "s"} listed)`;
+  // The employer's own date leads when it is more than a day before our first
+  // sighting, as on a board read for the first time (#140). A Greenhouse
+  // last-edit date is never before the real one, so it is still safe here.
+  const own = Math.min(...[job.posted_at, job.first_posted_at].map((t) => (t ? Date.parse(t) : NaN)).filter((t) => !Number.isNaN(t)));
+  const earliest = Math.min(own, Number.isNaN(first) ? Infinity : first);
+  const sincePosted = Number.isFinite(earliest) ? Math.max(0, Math.floor((now - earliest) / DAY_MS)) : null;
+  const seen = own < first - DAY_MS
+    ? `posted by the employer on ${day(new Date(own).toISOString())} (${sincePosted} day${sincePosted === 1 ? "" : "s"} ago), ` +
+      `first seen by Ocean of Jobs ${day(job.first_seen)}${span}`
+    : `first seen ${day(job.first_seen)}${span}`;
   const back = job.reopened_at ? ` Seen again on ${day(job.reopened_at)} after at least two days missing from the board.` : "";
   const re = reposted(job);
   const confirmed = job.closed_at ? null : minute(job.confirmed_open_at);
@@ -993,14 +1115,15 @@ function lifetime(job, now = Date.now()) {
     : "";
   const failed = !job.closed_at && !stale && job.board_error ? " The latest read of the employer's board failed." : "";
   const summary = (job.closed_at
-    ? `Closed on ${day(job.closed_at)}, first seen ${day(job.first_seen)}${span}.`
-    : `Open: first seen ${day(job.first_seen)}${span}, ` +
+    ? `Closed on ${day(job.closed_at)}, ${seen}.`
+    : `Open: ${seen}, ` +
       (confirmed ? `still listed on the employer's board as of ${confirmed}.` : `last seen ${day(job.last_seen)}.`)) +
     stale + failed + (re ? ` The employer re-dated it on ${day(job.posted_at)}.` : "") + back;
   return {
     summary,
     status: job.closed_at ? "closed" : "open",
     days_listed: days,
+    days_since_posted: sincePosted,
     first_seen: job.first_seen ?? null,
     last_seen: job.last_seen ?? null,
     confirmed_open_at: confirmed ? job.confirmed_open_at : null,
@@ -1025,6 +1148,7 @@ function shapeJob(j, now) {
     workplace: j.workplace_type ?? null,
     seniority: j.seniority ?? null,
     category: j.category ?? null,
+    staffing: j.staffing === true,
   };
 }
 
@@ -1042,19 +1166,23 @@ function listedJob(j, now) {
 // a row per domain until the loader demotes the twin (Wix, whose token
 // differed only in case). The employer's own URL is the same posting by
 // definition, so rows sharing it fold into the first, keeping the other
-// places. Within one page only; total and paging stay the API's.
+// places. So do copies of one template: the same company, title and
+// description under different requisition ids (#114, Accenture's 146
+// "HR Service Delivery Associate"). Within one page only; total and
+// paging stay the API's.
 function listedJobs(rows, now) {
   const out = [];
-  const byUrl = new Map();
+  const seen = new Map();
   for (const j of rows) {
-    const key = (j.url || "").toLowerCase();
-    const kept = key && byUrl.get(key);
+    const keys = [(j.url || "").toLowerCase(),
+      j.description_sha ? `${j.company_domain}|${(j.title || "").trim().toLowerCase()}|${j.description_sha}` : ""].filter(Boolean);
+    const kept = keys.map((k) => seen.get(k)).find(Boolean);
     if (kept) {
       if (j.location && j.location !== kept.location && !kept.other_locations.includes(j.location)) kept.other_locations.push(j.location);
       continue;
     }
     const shaped = listedJob(j, now);
-    if (key) byUrl.set(key, shaped);
+    for (const k of keys) seen.set(k, shaped);
     out.push(shaped);
   }
   return out;
@@ -1087,10 +1215,10 @@ function oneOf(args, name, allowed) {
   return v;
 }
 
-function salaryDisclosed(args) {
-  const v = args.salary_disclosed;
+function flag(args, name) {
+  const v = args[name];
   if (v === undefined || v === null) return undefined;
-  if (typeof v !== "boolean") throw new ToolError("salary_disclosed must be true or false.");
+  if (typeof v !== "boolean") throw new ToolError(`${name} must be true or false.`);
   return v ? "1" : undefined;
 }
 
@@ -1108,6 +1236,16 @@ async function findCompanies(name, env, ctx, trace) {
   return (body && body.companies) || [];
 }
 
+// The API ranks name matches 0 to 3, best first (#142). From 2 down the
+// first one only holds the name as a word or as letters, so say which was used.
+function partialMatch(wanted, found) {
+  const [first, ...rest] = found;
+  if (!(first.match >= 2) || !rest.length) return null;
+  const named = (c) => `${c.name || c.value} (${c.value})`;
+  return `"${wanted}" only partly matched, so this used ${named(first)}. ` +
+    `Other matches: ${rest.slice(0, 2).map(named).join(", ")}. Pass a domain to pick one.`;
+}
+
 const SCHEMAS = Object.fromEntries(TOOLS.map((t) => [t.name, t.inputSchema]));
 
 function unknownArgs(name, args) {
@@ -1120,9 +1258,11 @@ async function searchJobs(args, env, ctx, trace, now) {
   const query = str(args, "query");
   let company = str(args, "company");
   const givenDomain = company && looksLikeDomain(company);
+  let note = null;
   if (company && !givenDomain) {
     const found = await findCompanies(company, env, ctx, trace);
     if (!found.length) throw new ToolError(`No company called "${company}" on Ocean of Jobs. Try its domain, e.g. example.com.`);
+    note = partialMatch(company, found);
     company = found[0].value;
   }
   const country = str(args, "country", 20);
@@ -1147,8 +1287,9 @@ async function searchJobs(args, env, ctx, trace, now) {
     max_age_days: int(args, "max_age_days", 0, 3650, undefined),
     salary_min,
     // The board does the same once its slider moves: without it the API keeps every listing with no figure.
-    salary_known: salary_min !== undefined ? "1" : undefined,
-    salary_disclosed: salaryDisclosed(args),
+    salary_known: salary_min !== undefined && !flag(args, "include_unstated_salary") ? "1" : undefined,
+    salary_disclosed: flag(args, "salary_disclosed"),
+    exclude_staffing: flag(args, "exclude_staffing"),
     sort: query ? "relevance" : "age",
     limit,
     offset,
@@ -1165,7 +1306,6 @@ async function searchJobs(args, env, ctx, trace, now) {
       ? `${body.total - next} more; call again with offset ${next}.`
       : `${body.total - next} more than this tool pages through; narrow the search or use the REST API at ${SITE}/api/help.`;
   }
-  let note = null;
   if (!body.total && givenDomain) {
     // Only on the empty path: one profile read tells an untracked domain from a company with nothing open.
     const known = await api(`/api/companies/${encodeURIComponent(params.company)}`, {}, env, ctx, trace).catch(() => null);
@@ -1218,9 +1358,11 @@ async function getCompany(args, env, ctx, trace, now) {
   if (!wanted) throw new ToolError("company is required: a name such as Wix or a domain such as wix.com.");
   let domain = wanted.toLowerCase();
   let others = [];
+  let partial = null;
   if (!looksLikeDomain(domain)) {
     const found = await findCompanies(wanted, env, ctx, trace);
     if (!found.length) throw new ToolError(`No company called "${wanted}" on Ocean of Jobs.`);
+    partial = partialMatch(wanted, found);
     domain = found[0].value;
     others = found.slice(1, 6).map((c) => ({ domain: c.value, name: c.name ?? null, open_jobs: c.n ?? 0 }));
   }
@@ -1241,6 +1383,7 @@ async function getCompany(args, env, ctx, trace, now) {
     newest_jobs: listedJobs(recent.body.jobs || [], now),
     other_matches: others,
     ...moved,
+    note: [partial, moved.note].filter(Boolean).join(" ") || null,
   };
 }
 
@@ -1254,6 +1397,40 @@ async function removeSavedJob(args, env, ctx, trace, now, token) {
   const id = jobId(args);
   await me("DELETE", `/api/me/saved/${id}`, token, env);
   return { id, saved: false };
+}
+
+// A company as get_company finds it: a domain as given, a name by the closest match.
+async function companyDomain(args, env, ctx, trace) {
+  const wanted = str(args, "company");
+  if (!wanted) throw new ToolError("company is required: a name such as Wix or a domain such as wix.com.");
+  if (looksLikeDomain(wanted)) return { domain: wanted.toLowerCase(), name: null };
+  const found = await findCompanies(wanted, env, ctx, trace);
+  if (!found.length) throw new ToolError(`No company called "${wanted}" on Ocean of Jobs.`);
+  return { domain: found[0].value, name: found[0].name ?? null };
+}
+
+async function hideJob(args, env, ctx, trace, now, token) {
+  const id = jobId(args);
+  await me("PUT", `/api/me/hidden/job/${id}`, token, env);
+  return { id, hidden: true };
+}
+
+async function hideCompany(args, env, ctx, trace, now, token) {
+  const c = await companyDomain(args, env, ctx, trace);
+  await me("PUT", `/api/me/hidden/company/${encodeURIComponent(c.domain)}`, token, env);
+  return { ...c, hidden: true };
+}
+
+async function unhide(args, env, ctx, trace, now, token) {
+  if ((args.id === undefined) === (args.company === undefined)) throw new ToolError("Give either id for a job or company for a company.");
+  if (args.id !== undefined) {
+    const id = jobId(args);
+    await me("DELETE", `/api/me/hidden/job/${id}`, token, env);
+    return { id, hidden: false };
+  }
+  const c = await companyDomain(args, env, ctx, trace);
+  await me("DELETE", `/api/me/hidden/company/${encodeURIComponent(c.domain)}`, token, env);
+  return { ...c, hidden: false };
 }
 
 // The jobs behind a list of {job_id, <stamp>} rows from the user's account.
@@ -1287,7 +1464,7 @@ async function listSavedJobs(args, env, ctx, trace, now, token) {
 // HMAC-signed with ORIGIN_KEY over the caller's token, the job id and an
 // expiry, so they work for no other user or job. The box keeps the nonce
 // and refuses a second use (apply.use_confirmation).
-const CONFIRM_MS = { token: 120000, form: 600000 };
+const CONFIRM_MS = { token: 120000, form: 600000, answers: 600000 };
 const CONFIRM_FIELD = "apply";
 
 // shortcut: the old key's tokens stop working on an ORIGIN_KEY rotation; they last minutes, so that's fine.
@@ -1497,13 +1674,15 @@ async function updatePreferences(args, env, ctx, trace, now, token) {
 async function getBestMatches(args, env, ctx, trace, now, token) {
   const limit = args.limit === undefined ? 10 : Number(args.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 25) throw new ToolError("limit must be a whole number from 1 to 25.");
+  if (args.new_only !== undefined && typeof args.new_only !== "boolean") throw new ToolError("new_only must be true or false.");
   const d = (await me("GET", "/api/me/dashboard", token, env)) || {};
   return {
     updated_at: d.computed_at || null,
-    matches: (d.matches || []).slice(0, limit).map((j) => ({
-      id: j.id, title: j.title, company: j.company_name || j.company_domain || "", location: j.location || "",
+    matches_seen_at: d.matches_seen_at || null,
+    matches: (d.matches || []).filter((j) => !args.new_only || j.new).slice(0, limit).map((j) => ({
+      id: j.id, title: j.title, company: j.company_name || j.company_domain || "", company_domain: j.company_domain || null, location: j.location || "",
       job_skills: (j.skills || "").split(",").filter(Boolean), skills_shared: j.match_score ?? null,
-      salary: salaryText(j), url: link(`/job/${encodeURIComponent(j.id)}`),
+      salary: salaryText(j), new: !!j.new, url: link(`/job/${encodeURIComponent(j.id)}`),
     })),
   };
 }
@@ -1514,7 +1693,55 @@ async function getPlanUsage(args, env, ctx, trace, now, token) {
 
 async function listNeedsAttention(args, env, ctx, trace, now, token) {
   const needs = ((await me("GET", "/api/me/apply/needs", token, env)) || {}).needs || [];
-  return { needs: needs.map((n) => ({ job_id: n.job_id, title: n.title, company: n.company, link: n.link, questions: n.questions || [], drafts: n.drafts || {} })) };
+  return { needs: needs.map((n) => ({ job_id: n.job_id, title: n.title, company: n.company, link: n.link, questions: n.questions || [],
+    drafts: n.drafts || {}, unanswered: n.unanswered || n.questions || [] })) };
+}
+
+// Approved drafts go on a real application, so this takes the user's yes
+// like queue_for_auto_apply. The token signs the job and the exact drafts
+// shown, and the requeue spends its nonce once on the box.
+async function approveAnswers(args, env, ctx, trace, now, token) {
+  const id = jobId({ id: args.job_id });
+  const needs = ((await me("GET", "/api/me/apply/needs", token, env)) || {}).needs || [];
+  const need = needs.find((n) => n.job_id === id && (n.questions || []).length);
+  if (!need) throw new ToolError(`Job ${id} isn't waiting on answers. Call list_needs_attention to see the jobs that are.`);
+  const drafts = need.drafts || {};
+  const missing = (need.unanswered || need.questions).filter((q) => !(q in drafts));
+  const signed = `${id}.${b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(drafts))))}`;
+  const out = { job_id: id, title: need.title || "", company: need.company || "", drafts, missing, approved: [], queued: false };
+  if (args.confirm_token === undefined) {
+    if (!Object.keys(drafts).length && missing.length) {
+      return { ...out, next_step: "No AI drafts wait for this job. Ask the user for their own answers to the questions in missing and save them with answer_question." };
+    }
+    trace.outcome = "confirm";
+    const confirm = await mintConfirm("answers", token, signed, env, now);
+    return {
+      ...out, confirm_token: confirm.value, expires_at: confirm.expires_at,
+      next_step: "Nothing is approved yet. Show the user each question and its draft word for word and ask if they approve them as written. " +
+        "Only if they say yes, call approve_answers again with this job_id and confirm_token before expires_at. " +
+        "If they want changes, save their own words with answer_question instead." +
+        (missing.length ? " The questions in missing have no draft: ask the user for their own answers and save them with answer_question." : ""),
+    };
+  }
+  const c = await checkConfirm("answers", args.confirm_token, token, signed, env, now);
+  if (c.error) {
+    throw new ToolError(`${c.error} Nothing was approved. The drafts may have changed. Call approve_answers with only the job_id, ` +
+      "show the user the drafts and ask them again.");
+  }
+  for (const [question, answer] of Object.entries(drafts)) {
+    await me("POST", "/api/me/apply/answers/approve", token, env, { question, answer, job_id: id, decision: "approved" });
+    out.approved.push(question);
+  }
+  if (missing.length) {
+    return { ...out, next_step: "The drafts are approved. The job goes back in the queue once the user answers the questions in missing with answer_question and you call approve_answers again." };
+  }
+  try {
+    await me("PUT", `/api/me/apply/queue/${id}`, token, env, { requeue: true, confirm: c.nonce });
+  } catch (e) {
+    if (!(e instanceof ToolError)) throw e;
+    return { ...out, next_step: `The drafts are approved, but the job wasn't queued again. ${e.message}` };
+  }
+  return { ...out, queued: true };
 }
 
 async function answerQuestion(args, env, ctx, trace, now, token) {
@@ -1561,12 +1788,14 @@ async function updateAiAgent(args, env, ctx, trace, now, token) {
 const HANDLERS = {
   search_jobs: searchJobs, get_job: getJob, get_company: getCompany,
   save_job: saveJob, list_saved_jobs: listSavedJobs, remove_saved_job: removeSavedJob,
+  hide_job: hideJob, hide_company: hideCompany, unhide,
   queue_for_auto_apply: queueForAutoApply, list_auto_apply_queue: listAutoApplyQueue,
   remove_from_auto_apply_queue: removeFromAutoApplyQueue, list_auto_apply_history: listAutoApplyHistory,
   set_application_outcome: setApplicationOutcome,
   list_alerts: listAlerts, create_alert: createAlert, update_alert: updateAlert, delete_alert: deleteAlert,
   get_preferences: getPreferences, update_preferences: updatePreferences,
   get_best_matches: getBestMatches, get_plan_usage: getPlanUsage, list_needs_attention: listNeedsAttention, answer_question: answerQuestion,
+  approve_answers: approveAnswers,
   get_auto_apply_settings: getAutoApplySettings, update_auto_apply_settings: updateAutoApplySettings,
   get_ai_agent: getAiAgent, update_ai_agent: updateAiAgent,
 };

@@ -98,10 +98,11 @@ def up(ttl: bool, burst: bool) -> None:
     names = [t["name"] for t in body["result"]["tools"]]
     check("tools/list has the three public tools, then the account tools",
           names == ["search_jobs", "get_job", "get_company", "save_job", "list_saved_jobs", "remove_saved_job",
+                    "hide_job", "hide_company", "unhide",
                     "queue_for_auto_apply", "list_auto_apply_queue", "remove_from_auto_apply_queue",
                     "list_auto_apply_history", "set_application_outcome",
                     "list_alerts", "create_alert", "update_alert", "delete_alert", "get_preferences", "update_preferences",
-                    "get_best_matches", "get_plan_usage", "list_needs_attention", "answer_question",
+                    "get_best_matches", "get_plan_usage", "list_needs_attention", "answer_question", "approve_answers",
                     "get_auto_apply_settings", "update_auto_apply_settings", "get_ai_agent", "update_ai_agent"], str(names))
     status, _, _ = http(MCP)
     check("GET /mcp is 405", status == 405, str(status))

@@ -79,6 +79,8 @@ FILTER_PARAMS = [
     _q("city", "City names (e.g., New York,London)."),
     _q("location", "Raw location text provided by the employer."),
     _q("company", "Company domain names (e.g., example.com,example.org)."),
+    _q("exclude_staffing", "1 to leave out staffing and IT-services firms, whose listings are often "
+                           "placements at a client they don't name.", schema={"type": "string", "enum": ["1"]}),
     _q("ats", "Applicant tracking system names (e.g., greenhouse,lever)."),
     _q("department",
        "Normalized job categories (e.g., Security, Infrastructure). Fetch valid values via /api/facets."),
@@ -134,6 +136,7 @@ JOB = {
         "company_domain": {"type": "string", "example": "example.com"},
         "company_name": {"type": ["string", "null"], "description": "Null until the company has been named."},
         "logo_url": {"type": ["string", "null"]},
+        "staffing": {"type": "boolean", "description": "Posted by a staffing or IT-services firm, often for a client it doesn't name."},
         "ats": {"type": ["string", "null"], "example": "greenhouse"},
         "location": {"type": ["string", "null"], "description": "The employer's own wording."},
         "department": {"type": ["string", "null"]},
@@ -181,6 +184,10 @@ JOB = {
         "salary_text": {"type": ["string", "null"]},
         "salary_is_estimate": {"type": "integer", "enum": [0, 1]},
         "salary_source": {"type": ["string", "null"]},
+        "description_sha": {"type": ["string", "null"],
+                            "description": "A hash of the description. Listings from one company with the same "
+                                           "title and hash are copies of one template. Null when there is no "
+                                           "description."},
         "match_score": {"type": "integer", "description": "Only meaningful with skills= and sort=match."},
     },
 }
@@ -359,7 +366,9 @@ def _paths():
             "summary": "Search companies by domain or name",
             "description": (
                 "Minimum 2 characters required. Accepts any /api/jobs filter to count open jobs "
-                "per company under specific conditions.\n\n"
+                "per company under specific conditions. Results are sorted by match, then by open jobs. "
+                "match is 0 when the name or domain equals the search, 1 when it starts with it, "
+                "2 when the search is a whole word in the name, 3 otherwise.\n\n"
                 "```\ncurl \"" + SITE + "/api/companies/search?name=acme&country=US\"\n```"
             ),
             "parameters": [{"name": "name", "in": "query", "required": True,
@@ -495,6 +504,32 @@ def _paths():
                 "security": [{"bearerAuth": []}],
                 "parameters": [{"name": "job_id", "in": "path", "required": True,
                                 "schema": {"type": "string"}, "example": "0a1b2c3d4e5f6a7b"}],
+                "responses": {"204": {"description": "Success with no content returned."},
+                              **_errors(400, 401, 500)},
+            },
+        },
+        "/me/hidden/{kind}/{value}": {
+            "put": {
+                "tags": ["Account"],
+                "summary": "Hide a job or a company",
+                "description": "Not for me: leaves a job (kind job, a job ID) or every job at a company "
+                               "(kind company, its domain) out of your best matches and alert emails.",
+                "security": [{"bearerAuth": []}],
+                "parameters": [{"name": "kind", "in": "path", "required": True,
+                                "schema": {"type": "string", "enum": ["job", "company"]}},
+                               {"name": "value", "in": "path", "required": True,
+                                "schema": {"type": "string"}, "example": "wix.com"}],
+                "responses": {"204": {"description": "Success with no content returned."},
+                              **_errors(400, 401, 500)},
+            },
+            "delete": {
+                "tags": ["Account"],
+                "summary": "Show a hidden job or company again",
+                "security": [{"bearerAuth": []}],
+                "parameters": [{"name": "kind", "in": "path", "required": True,
+                                "schema": {"type": "string", "enum": ["job", "company"]}},
+                               {"name": "value", "in": "path", "required": True,
+                                "schema": {"type": "string"}, "example": "wix.com"}],
                 "responses": {"204": {"description": "Success with no content returned."},
                               **_errors(400, 401, 500)},
             },
