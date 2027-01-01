@@ -97,6 +97,16 @@ check("a city is not placed under another country's page", "London" not in us2.s
 check("a figure below the floor is not a salary", "Median stated salary" not in us2)
 check("one company reads as one company", "at 1 company," in us2)
 check("the hub always has a file", "jobs.html" in out2)
+# A re-dated listing (#141): dated and counted by its first sighting, not the employer's newer date.
+db3 = sqlite3.connect(":memory:")
+db3.executescript("""CREATE TABLE jobs (id TEXT, title TEXT, company_domain TEXT, country TEXT, city TEXT, location TEXT, workplace_type TEXT,
+                   salary_text TEXT, salary_source TEXT, posted_at TEXT, first_seen TEXT, closed_at TEXT);""")
+db3.executemany("INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", [
+    ("old", "Data Engineer", "a.com", "US", "", "", "onsite", None, None, "2026-10-20T00:00:00Z", "2026-09-01T00:00:00+00:00", None),
+    ("new", "Data Engineer", "a.com", "US", "", "", "onsite", None, None, "2026-10-20T00:00:00Z", "2026-10-20T00:00:00+00:00", None)])
+page3 = role_pages.collect(db3, "closed_at IS NULL", NOW)[("data-engineer", "")]
+check("a re-dated listing is not new again and keeps its first date", page3.new_7d == 1
+      and sorted(d for d, _, _ in page3.newest)[0].startswith("2026-09-01"), repr((page3.new_7d, page3.newest)))
 tf = (ROOT / "infra" / "cloudfront.tf").read_text(encoding="utf-8")
 rule = next(line for line in tf.splitlines() if "test(uri)" in line and "jobs" in line)
 check("the CDN rule names every role and place", all(r[0] in rule for r in role_pages.ROLES) and all(p[0] in rule for p in role_pages.PLACES if p[0]))

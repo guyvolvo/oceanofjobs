@@ -51,6 +51,10 @@ for jid, closed in ((OPEN_ID, None), (OLD_ID, ago(60))):
                  "first_seen, last_seen, closed_at, country, city) VALUES (?, 'wix.com', 'greenhouse', ?, 'Engineer', "
                  "'Tel Aviv, Israel', 'https://x/y', ?, 'verified', ?, ?, ?, 'IL', 'Tel Aviv')",
                  (jid, jid, ago(3), ago(3), ago(0), closed))
+# First seen yesterday, posted by the employer 40 days ago: not new this week (#140).
+conn.execute("INSERT INTO jobs (id, company_domain, ats, title, url, posted_at, confidence, first_seen, last_seen) "
+             "VALUES ('e1b2c3d4e5f6a7b8', 'wix.com', 'lever', 'Designer', 'https://x/z', ?, 'verified', ?, ?)",
+             (ago(40), ago(1), ago(0)))
 conn.commit()
 conn.close()
 
@@ -69,6 +73,9 @@ check("an open listing page is kept six hours at the edge, ten minutes in the br
       r["statusCode"] == 200 and six_hours in cache_of(r) and "max-age=600" in cache_of(r), cache_of(r))
 r = handler.route_company_page("wix.com")
 check("a company page is kept six hours at the edge", r["statusCode"] == 200 and six_hours in cache_of(r), cache_of(r))
+tile = r["body"][r["body"].find("New this week") - 80:r["body"].find("New this week")]
+check("new this week counts by the earliest date, so the role posted 40 days ago is left out",
+      '<span class="pg-tile-n">2</span>' in tile, tile)  # the two first seen 3 days ago
 r = handler.route_job_page(OLD_ID)
 check("a listing closed long ago is 410 with no edge lifetime", r["statusCode"] == 410 and "s-maxage" not in cache_of(r),
       f"{r['statusCode']} {cache_of(r)}")
