@@ -238,7 +238,9 @@ resource "aws_cloudwatch_metric_alarm" "scrape_fast_backlog" {
 # but every run after it will meet the same wall until someone looks.
 # Other scrapers were challenged from 2026-11-16 (#131). One datapoint a
 # run, from the JSON line scrape_workday_handler.py prints; the Lambda
-# runs every 2 hours, so one 7200s period sees one run.
+# runs every 2 hours, so one 7200s period sees one run. The box's hourly
+# box/workday_checks.py sends the same metric itself (1 when challenged),
+# since its log is the journal, not CloudWatch.
 resource "aws_cloudwatch_log_metric_filter" "workday_challenged" {
   name           = "${var.project_name}-workday-challenged"
   log_group_name = aws_cloudwatch_log_group.scrape_workday_lambda.name
@@ -252,7 +254,7 @@ resource "aws_cloudwatch_log_metric_filter" "workday_challenged" {
 
 resource "aws_cloudwatch_metric_alarm" "workday_challenged" {
   alarm_name          = "${var.project_name}-workday-challenged"
-  alarm_description   = "Workday answered the Workday Lambda with a bot challenge. Reads stop for the run and nothing closes."
+  alarm_description   = "Workday answered the Workday Lambda or the box's otj-workday-checks with a bot challenge. Reads stop for the run and nothing closes."
   namespace           = "OceanOfJobs"
   metric_name         = "WorkdayChallenged"
   statistic           = "Maximum"

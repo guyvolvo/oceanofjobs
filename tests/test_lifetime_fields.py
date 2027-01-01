@@ -87,8 +87,10 @@ for where, rows in (("list", listed), ("detail", detail)):
     q1 = rows.get("aaaaaaa1") or {}
     check(f"{where}: a 304-only board's open job is confirmed at the board's last read, not last_seen",
           q1.get("confirmed_open_at") == CHECKED and q1.get("last_seen") == OLD_SEEN, repr(q1))
-    check(f"{where}: a failed read confirms nothing", (rows.get("bbbbbbb1") or {}).get("confirmed_open_at") is None,
-          repr(rows.get("bbbbbbb1")))
+    b1 = rows.get("bbbbbbb1") or {}
+    check(f"{where}: a failed read keeps the last good read and says it failed (#131)",
+          b1.get("confirmed_open_at") == CHECKED and b1.get("board_error") == "HTTP 503", repr(b1))
+    check(f"{where}: a healthy board has no board_error", "board_error" in q1 and q1["board_error"] is None, repr(q1))
     w1 = rows.get("ccccccc1") or {}
     check(f"{where}: a re-dated Workday row carries reposts and first_posted_at",
           w1.get("reposts") == 1 and w1.get("first_posted_at") == "2026-09-01T00:00:00+00:00", repr(w1))

@@ -555,6 +555,16 @@ test("a quiet board's check time is the board's, and a failed read claims nothin
   assert.doesNotMatch(failed.lifetime.summary, /may have closed/, "a failed read alone is not stale");
 });
 
+test("a failed read keeps the last good read and says the read failed (#131)", async () => {
+  route("/api/jobs?", 200, { jobs: [
+    job({ id: "e1", first_seen: "2026-10-01T00:00:00+00:00", confirmed_open_at: "2026-10-18T05:40:12+00:00",
+          board_error: "HTTP 429 challenge" }),
+  ], total: 1 });
+  const [e] = (await call("search_jobs", { country: "IL" })).out.jobs;
+  assert.equal(e.lifetime.confirmed_open_at, "2026-10-18T05:40:12+00:00");
+  assert.match(e.lifetime.summary, /as of 2026-10-18 05:40 UTC\. The latest read of the employer's board failed\.$/);
+});
+
 test("a listing on a board unread for days says so, and get_job passes stale through", async () => {
   const stale = { id: "s1", url: "https://x/s1", last_seen: "2026-10-07T09:13:07+00:00", confirmed_open_at: null,
                   confidence: "stale", board_checked_at: "2026-10-07T09:13:07+00:00" };

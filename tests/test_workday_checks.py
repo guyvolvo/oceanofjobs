@@ -89,6 +89,11 @@ with tempfile.TemporaryDirectory() as td:
     conn.execute("UPDATE jobs SET location = '', country = '', city = '' WHERE id = ?", (j1,))
     asked = [jid for jid, _ in wc.candidates(conn)]
     check("an open job with no location is asked, on a board under the limit too", asked == [j1], str(asked))
+    conn.execute("UPDATE companies SET ats = 'lever' WHERE domain = 'acme.com'")
+    (tmp / "tenants.json").write_text(json.dumps([{"domain": "acme.com"}]), encoding="utf-8")
+    wc.TENANTS = tmp / "tenants.json"
+    asked = [jid for jid, _ in wc.candidates(conn)]
+    check("a tenant whose companies row names another ATS is still asked (pwc.com)", asked == [j1], str(asked))
     info = {"title": "Engineer 1", "location": "Cheltenham", "country": {"descriptor": "United Kingdom"}}
     place = probe.workday_detail_location(info, "https://acme.wd1.myworkdayjobs.com/ext/job/Cheltenham/Engineer_1")
     counts = wc.record(conn, {j1: "live", j2: "live"}, "2026-11-05T01:00:00+00:00", {j1: place, j2: "Haifa, Israel"})

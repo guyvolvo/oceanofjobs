@@ -146,13 +146,14 @@ def _confirmed_open_select(conn) -> str:
     """When a read of an open listing's board last succeeded. last_seen
     stays put on a 304 and companies.last_checked does not. Not
     board_observed.observed_at, which is stamped on failed reads too.
-    NULL when closed, when the last read failed (error set) or when the
-    company row is on another board. One primary-key lookup per row, like
-    logo_url."""
-    if not all(_has_company_column(conn, c) for c in ("ats", "error", "last_checked")):
+    A failed read leaves it at the last good read; board_error and the
+    stale confidence say the read failed (#131). NULL when closed or when
+    the company row is on another board. One primary-key lookup per row,
+    like logo_url."""
+    if not all(_has_company_column(conn, c) for c in ("ats", "last_checked")):
         return "NULL AS confirmed_open_at"
     return ("(SELECT c.last_checked FROM companies c WHERE c.domain = jobs.company_domain AND c.ats = jobs.ats"
-            " AND COALESCE(c.error, '') = '' AND jobs.closed_at IS NULL) AS confirmed_open_at")
+            " AND jobs.closed_at IS NULL) AS confirmed_open_at")
 
 
 def _board_error_select(conn) -> str:
@@ -174,14 +175,15 @@ def _confidence_select(conn) -> str:
     board_checked_at. companies.last_checked moves only on good reads,
     unchanged ones included (#116, #123). NULL, and confidence as stored,
     when the company row is on another board. One primary-key lookup per
-    row, like confirmed_open_at."""
+    row, like confirmed_open_at. board_error rides along, so the REST
+    routes say when the latest read failed."""
     if not all(_has_company_column(conn, c) for c in ("ats", "last_checked")):
-        return "confidence, NULL AS board_checked_at"
+        return f"confidence, NULL AS board_checked_at, {_board_error_select(conn)}"
     board = ("(SELECT c.last_checked FROM companies c"
              " WHERE c.domain = jobs.company_domain AND c.ats = jobs.ats)")
     return (f"CASE WHEN confidence = 'verified' AND closed_at IS NULL"
             f" AND julianday('now') - julianday({board}) > {STALE_BOARD_DAYS}"
-            f" THEN 'stale' ELSE confidence END AS confidence, {board} AS board_checked_at")
+            f" THEN 'stale' ELSE confidence END AS confidence, {board} AS board_checked_at, {_board_error_select(conn)}")
 
 
 def _apply_url_select(conn) -> str:
