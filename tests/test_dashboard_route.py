@@ -115,7 +115,7 @@ check("with nothing stored the answer is 'computing', at once", r.get("computing
       f"{r} in {time.monotonic() - t0:.2f}s")
 check("the computation finishes in the background", wait_idle())
 r = handler.route_dashboard("u1")
-check("then the stored copy answers, not marked updating", r.get("matches") == [{"id": "a"}] and not r.get("updating"), repr(r))
+check("then the stored copy answers, not marked updating", [m["id"] for m in r.get("matches")] == ["a"] and not r.get("updating"), repr(r))
 check("one computation so far", len(runs) == 1, str(len(runs)))
 
 # Stored but a day and a half old.
@@ -126,7 +126,7 @@ item["blob"] = json.dumps(old)
 table.put_item(Item=item)
 t0 = time.monotonic()
 r = handler.route_dashboard("u1")
-check("an old copy answers at once, marked updating", r.get("updating") is True and r.get("matches") == [{"id": "a"}]
+check("an old copy answers at once, marked updating", r.get("updating") is True and [m["id"] for m in r.get("matches")] == ["a"]
       and time.monotonic() - t0 < 0.2, repr(r))
 wait_idle()
 r = handler.route_dashboard("u1")
@@ -159,6 +159,37 @@ check("polls on two workers start one computation between them", len(runs) - bef
       f"computations started: {len(runs) - before}")
 check("the marker is gone once the run ends",
       not table.get_item(Key={"user_id": "u1", "alert_id": handler.DASHBOARD_RUNNING_ID}))
+
+# Hidden jobs and companies drop out; a match first seen after the last look is new.
+table.items.clear()
+stored = {"key": dashboard.scope_key({"skills": list(SKILLS), "country": "IL"}),
+          "computed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "matches": [
+              {"id": "aaaaaaaaaaaaaaaa", "company_domain": "wix.com", "first_seen": "2026-12-01T00:00:00+00:00"},
+              {"id": "bbbbbbbbbbbbbbbb", "company_domain": "acme.com", "first_seen": "2026-12-01T00:00:00+00:00"},
+              {"id": "cccccccccccccccc", "company_domain": "acme.com", "first_seen": "2026-12-20T00:00:00+00:00"},
+              {"id": "dddddddddddddddd", "company_domain": "monday.com", "first_seen": "2026-12-01T00:00:00+00:00"}]}
+table.put_item(Item={"user_id": "u1", "alert_id": handler.DASHBOARD_ID, "key": stored["key"],
+                     "computed_at": stored["computed_at"], "blob": json.dumps(stored)})
+table.put_item(Item={"user_id": "u1", "alert_id": handler.MATCHES_SEEN_ID, "seen_at": "2026-12-10T00:00:00+00:00"})
+handler.route_hide("u1", "job", "aaaaaaaaaaaaaaaa", True)
+handler.route_hide("u1", "company", "Monday.com", True)
+r = handler.route_dashboard("u1")
+check("a hidden job and a hidden company's jobs are left out",
+      [m["id"] for m in r["matches"]] == ["bbbbbbbbbbbbbbbb", "cccccccccccccccc"], repr(r["matches"]))
+check("only the match first seen after the last look is new",
+      [m["new"] for m in r["matches"]] == [False, True] and r["matches_seen_at"] == "2026-12-10T00:00:00+00:00", repr(r))
+r = handler.route_dashboard("u1")
+check("the look moves up to the list shown, so nothing is new the second time",
+      r["matches_seen_at"] == stored["computed_at"] and not any(m["new"] for m in r["matches"]), repr(r))
+handler.route_hide("u1", "company", "monday.com", False)
+check("showing a company again brings its jobs back",
+      "dddddddddddddddd" in [m["id"] for m in handler.route_dashboard("u1")["matches"]])
+for kind, value in [("job", "not-a-job"), ("company", "../x"), ("title", "engineer"), ("company", "")]:
+    try:
+        handler.route_hide("u1", kind, value, True)
+        check(f"hiding {kind} {value!r} is refused", False)
+    except ValueError:
+        check(f"hiding {kind} {value!r} is refused", True)
 
 # The marker is never an alert.
 table.put_item(Item={"user_id": "u1", "alert_id": handler.DASHBOARD_RUNNING_ID, "started": 1})

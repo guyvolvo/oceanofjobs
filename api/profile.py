@@ -42,6 +42,21 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 PROFILE_ID = "#profile"
 # The overview's computed numbers, beside the profile (see dashboard.py).
 DASHBOARD_ID = "#dashboard"
+# When the user last looked at their best matches: the computed_at of the
+# list they were shown, so a match first seen after it is new to them.
+MATCHES_SEEN_ID = "#matches-seen"
+# "Not for me": one row per hidden job or company, beside the saved jobs,
+#   {user_id, alert_id: "#hidden#job#<job_id>" or "#hidden#company#<domain>", kind, value, hidden_at}
+# Best matches and alert digests leave these out (handler.py, alerts.py).
+HIDDEN_PREFIX = "#hidden#"
+
+
+def not_hidden(rows):
+    """A test a job passes unless one of these hidden rows names it or its company."""
+    ids = {r.get("value") for r in rows if r.get("kind") == "job"}
+    domains = {r.get("value") for r in rows if r.get("kind") == "company"}
+    return lambda j: j.get("id") not in ids and (j.get("company_domain") or "").lower() not in domains
+
 
 # One definition, in skills.py, compiled into regexes by probe.py and
 # used as a closed list here. These were briefly two hand-maintained

@@ -83,8 +83,8 @@ const LIFETIME_NOTE =
   "tracking system. last_seen is the last time a read of that board returned the listing with " +
   "any change; a board that answers 'unchanged' was still checked, so the listing may have been " +
   "confirmed more recently than last_seen says. confirmed_open_at is the last time a read of the board " +
-  "succeeded, 'unchanged' answers included, while the listing was on it; null when closed, when the last " +
-  "read failed, or when unknown. closed_at is when a successful read of the board " +
+  "succeeded, 'unchanged' answers included, while the listing was on it. A failed read leaves it at the " +
+  "last good read, and the summary says the latest read failed. null when closed or when unknown. closed_at is when a successful read of the board " +
   "no longer included it; null means it was still listed at the last successful read. " +
   "reappeared_at is when this same listing (the same ATS id) was last seen again after being " +
   "missing from our reads of the board for at least two days; null means no such absence was seen " +
@@ -401,6 +401,65 @@ const TOOLS = [
     annotations: { title: "Remove a saved job", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
   {
+    name: "hide_job",
+    title: "Hide a job",
+    description:
+      "Mark a job as not for the user, so it no longer shows in their best matches or alert emails. " +
+      "Needs the user signed in, with Saved jobs (write). Hiding the same job twice is harmless. unhide undoes it.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string", description: "The job's id, e.g. 67ff4ef965d91ef7." } },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: { id: { type: "string" }, hidden: { type: "boolean" } },
+      required: ["id", "hidden"],
+    },
+    annotations: { title: "Hide a job", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "hide_company",
+    title: "Hide a company",
+    description:
+      "Mark every job at a company as not for the user, so none of them show in their best matches or alert emails. " +
+      "A name is matched to the closest company, which the answer names. " +
+      "Needs the user signed in, with Saved jobs (write). Hiding the same company twice is harmless. unhide undoes it.",
+    inputSchema: {
+      type: "object",
+      properties: { company: { type: "string", description: "A name such as Wix, or a domain such as wix.com." } },
+      required: ["company"],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: { domain: { type: "string" }, name: { type: ["string", "null"] }, hidden: { type: "boolean" } },
+      required: ["domain", "name", "hidden"],
+    },
+    annotations: { title: "Hide a company", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "unhide",
+    title: "Show a hidden job or company again",
+    description:
+      "Undo hide_job or hide_company: give id for a job or company for a company. Needs the user signed in, with Saved jobs (write).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The job's id." },
+        company: { type: "string", description: "A name such as Wix, or a domain such as wix.com." },
+      },
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: "object",
+      properties: { id: { type: "string" }, domain: { type: "string" }, name: { type: ["string", "null"] }, hidden: { type: "boolean" } },
+      required: ["hidden"],
+    },
+    annotations: { title: "Show a hidden job or company again", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  {
     name: "queue_for_auto_apply",
     title: "Queue a job for auto apply",
     description:
@@ -639,9 +698,15 @@ const TOOLS = [
     title: "Get best matches",
     description:
       "The open jobs that fit the user's skills best, from their account overview: each with the job's own skills " +
-      "and how many of them the user shares. Updated once a day. Needs the user signed in, with Best matches.",
-    inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 25, description: "How many, 10 by default." } }, additionalProperties: false },
-    outputSchema: { type: "object", properties: { updated_at: { type: ["string", "null"] }, matches: { type: "array", items: { type: "object" } } }, required: ["matches"] },
+      "and how many of them the user shares. Updated once a day. Jobs and companies the user hid are left out. " +
+      "new is true for a job first seen after the user's last look at their best matches (matches_seen_at), " +
+      "and each call or visit to the account overview counts as a look. Needs the user signed in, with Best matches.",
+    inputSchema: { type: "object", properties: {
+      limit: { type: "integer", minimum: 1, maximum: 25, description: "How many, 10 by default." },
+      new_only: { type: "boolean", description: "Only the matches that are new since the last look." },
+    }, additionalProperties: false },
+    outputSchema: { type: "object", properties: { updated_at: { type: ["string", "null"] }, matches_seen_at: { type: ["string", "null"] },
+      matches: { type: "array", items: { type: "object" } } }, required: ["matches"] },
     annotations: { title: "Get best matches", ...READ_ONLY },
   },
   {
@@ -1048,11 +1113,12 @@ function lifetime(job, now = Date.now()) {
   const stale = !job.closed_at && job.confidence === "stale"
     ? ` The employer's board has not been read since ${day(job.board_checked_at)}, so this listing may have closed.`
     : "";
+  const failed = !job.closed_at && !stale && job.board_error ? " The latest read of the employer's board failed." : "";
   const summary = (job.closed_at
     ? `Closed on ${day(job.closed_at)}, ${seen}.`
     : `Open: ${seen}, ` +
       (confirmed ? `still listed on the employer's board as of ${confirmed}.` : `last seen ${day(job.last_seen)}.`)) +
-    stale + (re ? ` The employer re-dated it on ${day(job.posted_at)}.` : "") + back;
+    stale + failed + (re ? ` The employer re-dated it on ${day(job.posted_at)}.` : "") + back;
   return {
     summary,
     status: job.closed_at ? "closed" : "open",
@@ -1100,19 +1166,23 @@ function listedJob(j, now) {
 // a row per domain until the loader demotes the twin (Wix, whose token
 // differed only in case). The employer's own URL is the same posting by
 // definition, so rows sharing it fold into the first, keeping the other
-// places. Within one page only; total and paging stay the API's.
+// places. So do copies of one template: the same company, title and
+// description under different requisition ids (#114, Accenture's 146
+// "HR Service Delivery Associate"). Within one page only; total and
+// paging stay the API's.
 function listedJobs(rows, now) {
   const out = [];
-  const byUrl = new Map();
+  const seen = new Map();
   for (const j of rows) {
-    const key = (j.url || "").toLowerCase();
-    const kept = key && byUrl.get(key);
+    const keys = [(j.url || "").toLowerCase(),
+      j.description_sha ? `${j.company_domain}|${(j.title || "").trim().toLowerCase()}|${j.description_sha}` : ""].filter(Boolean);
+    const kept = keys.map((k) => seen.get(k)).find(Boolean);
     if (kept) {
       if (j.location && j.location !== kept.location && !kept.other_locations.includes(j.location)) kept.other_locations.push(j.location);
       continue;
     }
     const shaped = listedJob(j, now);
-    if (key) byUrl.set(key, shaped);
+    for (const k of keys) seen.set(k, shaped);
     out.push(shaped);
   }
   return out;
@@ -1327,6 +1397,40 @@ async function removeSavedJob(args, env, ctx, trace, now, token) {
   const id = jobId(args);
   await me("DELETE", `/api/me/saved/${id}`, token, env);
   return { id, saved: false };
+}
+
+// A company as get_company finds it: a domain as given, a name by the closest match.
+async function companyDomain(args, env, ctx, trace) {
+  const wanted = str(args, "company");
+  if (!wanted) throw new ToolError("company is required: a name such as Wix or a domain such as wix.com.");
+  if (looksLikeDomain(wanted)) return { domain: wanted.toLowerCase(), name: null };
+  const found = await findCompanies(wanted, env, ctx, trace);
+  if (!found.length) throw new ToolError(`No company called "${wanted}" on Ocean of Jobs.`);
+  return { domain: found[0].value, name: found[0].name ?? null };
+}
+
+async function hideJob(args, env, ctx, trace, now, token) {
+  const id = jobId(args);
+  await me("PUT", `/api/me/hidden/job/${id}`, token, env);
+  return { id, hidden: true };
+}
+
+async function hideCompany(args, env, ctx, trace, now, token) {
+  const c = await companyDomain(args, env, ctx, trace);
+  await me("PUT", `/api/me/hidden/company/${encodeURIComponent(c.domain)}`, token, env);
+  return { ...c, hidden: true };
+}
+
+async function unhide(args, env, ctx, trace, now, token) {
+  if ((args.id === undefined) === (args.company === undefined)) throw new ToolError("Give either id for a job or company for a company.");
+  if (args.id !== undefined) {
+    const id = jobId(args);
+    await me("DELETE", `/api/me/hidden/job/${id}`, token, env);
+    return { id, hidden: false };
+  }
+  const c = await companyDomain(args, env, ctx, trace);
+  await me("DELETE", `/api/me/hidden/company/${encodeURIComponent(c.domain)}`, token, env);
+  return { ...c, hidden: false };
 }
 
 // The jobs behind a list of {job_id, <stamp>} rows from the user's account.
@@ -1570,13 +1674,15 @@ async function updatePreferences(args, env, ctx, trace, now, token) {
 async function getBestMatches(args, env, ctx, trace, now, token) {
   const limit = args.limit === undefined ? 10 : Number(args.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 25) throw new ToolError("limit must be a whole number from 1 to 25.");
+  if (args.new_only !== undefined && typeof args.new_only !== "boolean") throw new ToolError("new_only must be true or false.");
   const d = (await me("GET", "/api/me/dashboard", token, env)) || {};
   return {
     updated_at: d.computed_at || null,
-    matches: (d.matches || []).slice(0, limit).map((j) => ({
-      id: j.id, title: j.title, company: j.company_name || j.company_domain || "", location: j.location || "",
+    matches_seen_at: d.matches_seen_at || null,
+    matches: (d.matches || []).filter((j) => !args.new_only || j.new).slice(0, limit).map((j) => ({
+      id: j.id, title: j.title, company: j.company_name || j.company_domain || "", company_domain: j.company_domain || null, location: j.location || "",
       job_skills: (j.skills || "").split(",").filter(Boolean), skills_shared: j.match_score ?? null,
-      salary: salaryText(j), url: link(`/job/${encodeURIComponent(j.id)}`),
+      salary: salaryText(j), new: !!j.new, url: link(`/job/${encodeURIComponent(j.id)}`),
     })),
   };
 }
@@ -1682,6 +1788,7 @@ async function updateAiAgent(args, env, ctx, trace, now, token) {
 const HANDLERS = {
   search_jobs: searchJobs, get_job: getJob, get_company: getCompany,
   save_job: saveJob, list_saved_jobs: listSavedJobs, remove_saved_job: removeSavedJob,
+  hide_job: hideJob, hide_company: hideCompany, unhide,
   queue_for_auto_apply: queueForAutoApply, list_auto_apply_queue: listAutoApplyQueue,
   remove_from_auto_apply_queue: removeFromAutoApplyQueue, list_auto_apply_history: listAutoApplyHistory,
   set_application_outcome: setApplicationOutcome,

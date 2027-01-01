@@ -10,4 +10,5 @@ ExecStart=/srv/otj/venv/bin/python box/workday_checks.py --limit 2000
 Nice=15
 CPUQuota=40%
 IOReadIOPSMax=/dev/nvme0n1 300
-TimeoutStartSec=45min
+# About 10 minutes to list the jobs, a few to ask, up to 25 waiting for the disk.
+TimeoutStartSec=55min

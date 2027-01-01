@@ -152,8 +152,9 @@ JOB = {
                                      "that answers unchanged was still checked, so this can lag behind."},
         "confirmed_open_at": {"type": ["string", "null"], "format": "date-time",
                               "description": "When we last read the employer's board without an error, unchanged "
-                                             "answers included, while this listing was on it. Null when the job is "
-                                             "closed, when the last read of the board failed, or when unknown."},
+                                             "answers included, while this listing was on it. A failed read leaves "
+                                             "it at the last good read, and board_error says why it failed. Null "
+                                             "when the job is closed or when unknown."},
         "closed_at": {"type": ["string", "null"], "format": "date-time",
                       "description": "Set once the listing left the employer's own board."},
         "reopened_at": {"type": ["string", "null"], "format": "date-time",
@@ -176,10 +177,17 @@ JOB = {
         "board_checked_at": {"type": ["string", "null"], "format": "date-time",
                              "description": "The last read of the listing's board that had no error. Null when "
                                             "unknown."},
+        "board_error": {"type": ["string", "null"],
+                        "description": "Why the latest read of the listing's board failed. Null when it "
+                                       "succeeded."},
         "skills": {"type": "string", "description": "Comma-separated, tagged from the description."},
         "salary_text": {"type": ["string", "null"]},
         "salary_is_estimate": {"type": "integer", "enum": [0, 1]},
         "salary_source": {"type": ["string", "null"]},
+        "description_sha": {"type": ["string", "null"],
+                            "description": "A hash of the description. Listings from one company with the same "
+                                           "title and hash are copies of one template. Null when there is no "
+                                           "description."},
         "match_score": {"type": "integer", "description": "Only meaningful with skills= and sort=match."},
     },
 }
@@ -496,6 +504,32 @@ def _paths():
                 "security": [{"bearerAuth": []}],
                 "parameters": [{"name": "job_id", "in": "path", "required": True,
                                 "schema": {"type": "string"}, "example": "0a1b2c3d4e5f6a7b"}],
+                "responses": {"204": {"description": "Success with no content returned."},
+                              **_errors(400, 401, 500)},
+            },
+        },
+        "/me/hidden/{kind}/{value}": {
+            "put": {
+                "tags": ["Account"],
+                "summary": "Hide a job or a company",
+                "description": "Not for me: leaves a job (kind job, a job ID) or every job at a company "
+                               "(kind company, its domain) out of your best matches and alert emails.",
+                "security": [{"bearerAuth": []}],
+                "parameters": [{"name": "kind", "in": "path", "required": True,
+                                "schema": {"type": "string", "enum": ["job", "company"]}},
+                               {"name": "value", "in": "path", "required": True,
+                                "schema": {"type": "string"}, "example": "wix.com"}],
+                "responses": {"204": {"description": "Success with no content returned."},
+                              **_errors(400, 401, 500)},
+            },
+            "delete": {
+                "tags": ["Account"],
+                "summary": "Show a hidden job or company again",
+                "security": [{"bearerAuth": []}],
+                "parameters": [{"name": "kind", "in": "path", "required": True,
+                                "schema": {"type": "string", "enum": ["job", "company"]}},
+                               {"name": "value", "in": "path", "required": True,
+                                "schema": {"type": "string"}, "example": "wix.com"}],
                 "responses": {"204": {"description": "Success with no content returned."},
                               **_errors(400, 401, 500)},
             },

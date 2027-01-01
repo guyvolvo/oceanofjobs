@@ -61,8 +61,8 @@ import user_files
 import dodo
 import tokens
 import oauth
-from profile import (CADENCE, DASHBOARD_ID, PROFILE_ID, SENIORITY, SKILLS, WORKPLACE, clean_profile,
-                     empty_profile)
+from profile import (CADENCE, DASHBOARD_ID, HIDDEN_PREFIX, MATCHES_SEEN_ID, PROFILE_ID, SENIORITY, SKILLS,
+                     WORKPLACE, clean_profile, empty_profile, not_hidden)
 import dashboard
 from saved import is_saved_id, job_id_of, saved_id
 from skills import extract_labels as extract_skill_labels, spec as skill_spec
@@ -146,20 +146,23 @@ def _confirmed_open_select(conn) -> str:
     """When a read of an open listing's board last succeeded. last_seen
     stays put on a 304 and companies.last_checked does not. Not
     board_observed.observed_at, which is stamped on failed reads too.
-    NULL when closed, when the last read failed (error set) or when the
-    company row is on another board. One primary-key lookup per row, like
-    logo_url."""
-    if not all(_has_company_column(conn, c) for c in ("ats", "error", "last_checked")):
+    A failed read leaves it at the last good read; board_error and the
+    stale confidence say the read failed (#131). NULL when closed or when
+    the company row is on another board. One primary-key lookup per row,
+    like logo_url."""
+    if not all(_has_company_column(conn, c) for c in ("ats", "last_checked")):
         return "NULL AS confirmed_open_at"
     return ("(SELECT c.last_checked FROM companies c WHERE c.domain = jobs.company_domain AND c.ats = jobs.ats"
-            " AND COALESCE(c.error, '') = '' AND jobs.closed_at IS NULL) AS confirmed_open_at")
+            " AND jobs.closed_at IS NULL) AS confirmed_open_at")
 
 
 def _board_error_select(conn) -> str:
-    """Why the last read of the company's board failed, for the job page."""
-    if not _has_company_column(conn, "error"):
+    """Why the last read of the company's board failed, for the job page.
+    NULL when the company row is on another board: a Workday job at
+    pwc.com must not show the niloosoft board's error."""
+    if not all(_has_company_column(conn, c) for c in ("ats", "error")):
         return "NULL AS board_error"
-    return "(SELECT error FROM companies WHERE domain = jobs.company_domain) AS board_error"
+    return "(SELECT error FROM companies WHERE domain = jobs.company_domain AND ats = jobs.ats) AS board_error"
 
 
 # An open listing whose board has not been read successfully for longer
@@ -174,14 +177,15 @@ def _confidence_select(conn) -> str:
     board_checked_at. companies.last_checked moves only on good reads,
     unchanged ones included (#116, #123). NULL, and confidence as stored,
     when the company row is on another board. One primary-key lookup per
-    row, like confirmed_open_at."""
+    row, like confirmed_open_at. board_error rides along, so the REST
+    routes say when the latest read failed."""
     if not all(_has_company_column(conn, c) for c in ("ats", "last_checked")):
-        return "confidence, NULL AS board_checked_at"
+        return f"confidence, NULL AS board_checked_at, {_board_error_select(conn)}"
     board = ("(SELECT c.last_checked FROM companies c"
              " WHERE c.domain = jobs.company_domain AND c.ats = jobs.ats)")
     return (f"CASE WHEN confidence = 'verified' AND closed_at IS NULL"
             f" AND julianday('now') - julianday({board}) > {STALE_BOARD_DAYS}"
-            f" THEN 'stale' ELSE confidence END AS confidence, {board} AS board_checked_at")
+            f" THEN 'stale' ELSE confidence END AS confidence, {board} AS board_checked_at, {_board_error_select(conn)}")
 
 
 def _apply_url_select(conn) -> str:
@@ -876,6 +880,14 @@ def lambda_handler(event, context):
                 return _response(204, "")
             if method == "DELETE":
                 route_unsave_job(user_id, job_id)
+                return _response(204, "")
+            return _response(405, json.dumps({"error": "method not allowed"}))
+        if path.startswith("/me/hidden/"):
+            # /me/hidden/job/<job_id> or /me/hidden/company/<domain>: "Not for me".
+            user_id = _authenticated_claims(event)["sub"]
+            kind, _, value = path[len("/me/hidden/"):].partition("/")
+            if method in ("PUT", "DELETE"):
+                route_hide(user_id, kind, value, method == "PUT")
                 return _response(204, "")
             return _response(405, json.dumps({"error": "method not allowed"}))
         if path.startswith("/me/alerts/") and len(path) > len("/me/alerts/"):
@@ -1759,6 +1771,8 @@ def _route_jobs(conn, params: dict) -> dict:
                posted_at, {_confidence_select(conn)}, first_seen, last_seen, {_confirmed_open_select(conn)}, closed_at,
                {_reopened_select(conn)}, {_repost_select(conn)},
                skills, salary_text, salary_is_estimate, {salary_source_select(conn)},
+               -- So a reader can fold a template's copies into one result (#114).
+               {_job_column(conn, "description_sha")},
                -- The company's own name as its ATS reports it.
                -- company_domain is often a hostname discovery guessed and
                -- never verified (see resolve_company_names.py), so this is
@@ -2861,11 +2875,28 @@ def route_dashboard(user_id: str, refresh: bool = False) -> dict:
         except (ValueError, KeyError, TypeError):
             stored, age = None, None
     if stored and not refresh and item.get("key") == key and age < DASHBOARD_TTL_S:
-        return stored
+        return _for_reader(user_id, stored)
     _dashboard_in_background(user_id, profile, key)
     if stored:
-        return dict(stored, updating=True, for_other_skills=item.get("key") != key)
+        return _for_reader(user_id, dict(stored, updating=True, for_other_skills=item.get("key") != key))
     return {"computing": True, "key": key}
+
+
+def _for_reader(user_id: str, out: dict) -> dict:
+    """The stored overview as this reader sees it now: without the jobs
+    and companies they hid, each match marked new when it was first seen
+    after their last look (matches_seen_at), and that look moved up to
+    this list. Filtered here in Python, not in the query, so the shared
+    computation and the live database never see a per-user predicate."""
+    keep = not_hidden(apply.query_all(_alerts_table, user_id, HIDDEN_PREFIX))
+    seen = (_alerts_table.get_item(Key={"user_id": user_id, "alert_id": MATCHES_SEEN_ID}).get("Item") or {}).get("seen_at")
+    # first_seen and computed_at are both UTC isoformat to the second, so they compare as strings.
+    out["matches"] = [dict(m, new=not seen or (m.get("first_seen") or "") > seen)
+                      for m in out.get("matches") or [] if keep(m)]
+    out["matches_seen_at"] = seen
+    if out.get("computed_at") and (not seen or out["computed_at"] > seen):
+        _alerts_table.put_item(Item={"user_id": user_id, "alert_id": MATCHES_SEEN_ID, "seen_at": out["computed_at"]})
+    return out
 
 
 # One overview computation per user at a time, per worker. The thread
@@ -3134,6 +3165,22 @@ def route_unsave_job(user_id: str, job_id: str) -> None:
     # junk path gets a 400 rather than a silent 204 that looks like it
     # did something.
     _alerts_table.delete_item(Key={"user_id": user_id, "alert_id": saved_id(job_id)})
+
+
+def route_hide(user_id: str, kind: str, value: str, hide: bool) -> None:
+    """Hide a job or a whole company from this user's best matches and
+    alert digests, or show it again. Same conventions as a saved job:
+    one row per hidden thing, the key derived from it so hiding twice is
+    one row, and no existence check on the way back."""
+    value = value.lower()
+    if not (kind == "job" and is_job_id(value) or kind == "company" and company_page.is_domain(value)):
+        raise ValueError("hide /job/<job id> or /company/<domain>")
+    key = {"user_id": user_id, "alert_id": f"{HIDDEN_PREFIX}{kind}#{value}"}
+    if hide:
+        _alerts_table.put_item(Item={**key, "kind": kind, "value": value,
+                                     "hidden_at": datetime.now(timezone.utc).isoformat()})
+    else:
+        _alerts_table.delete_item(Key=key)
 
 
 def route_delete_alert(user_id: str, alert_id: str) -> None:

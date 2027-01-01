@@ -20,7 +20,7 @@ import contextlib
 import re
 from datetime import datetime, timedelta, timezone
 
-from countries import COUNTRY_NAMES, label_for
+from countries import COUNTRY_NAMES, label_for, strip_legal_suffix
 from job_filters import (FRESH_CLAUSE, bool_param, build_jobs_where, category_sql, facet_index_hint,
                          has_fts_index, has_places, israel_clause)
 from hot_companies import GOOGLE_FAVICON, HOT_COMPANIES, LOGO_PINS
@@ -800,10 +800,12 @@ def search_companies(conn, params: dict) -> dict:
                    if has_name else "NULL AS name")
     # How well each company matched, best first, so "wiz" puts wiz.io ahead
     # of Dent Wizard's 305 listings (#142). 0: the name, the domain or its
-    # first label equals the query. 1: one starts with it. 2: it is a whole
+    # first label equals the query, the name without its legal suffix, so
+    # "Wiz, Inc." equals "wiz". 1: one starts with it. 2: it is a whole
     # word in the name. 3: anything else.
+    conn.create_function("strip_legal", 1, strip_legal_suffix, deterministic=True)
     label = "REPLACE(LOWER(SUBSTR(value, 1, INSTR(value || '.', '.') - 1)), '-', '')"
-    tier_sql = (f"CASE WHEN {squash('name')} = ? OR {squash('value')} = ? OR {label} = ? THEN 0"
+    tier_sql = (f"CASE WHEN {squash('strip_legal(name)')} = ? OR {squash('value')} = ? OR {label} = ? THEN 0"
                 f" WHEN {squash('name')} LIKE ? ESCAPE '\\' OR {squash('value')} LIKE ? ESCAPE '\\' THEN 1"
                 " WHEN ' ' || LOWER(name) || ' ' LIKE ? ESCAPE '\\' THEN 2 ELSE 3 END")
     prefix = esc(compact)[1:]

@@ -85,7 +85,7 @@ from pathlib import Path
 
 import requests
 
-from api.countries import COUNTRY_NAMES
+from api.countries import COUNTRY_NAMES, strip_legal_suffix
 
 TIMEOUT = 12
 WORKERS = 12
@@ -245,21 +245,18 @@ STATIC_NAMES = {
     "rsm.com": "RSM",                                         #   596
     "ssctech.com": "SS&C Technologies",                       #   429
     "zoll.com": "ZOLL Medical",                               #   245
+    # Workday hiring organizations _clean_org cuts wrong (2027-01-01): the
+    # ledger code off "CGCG-US CG Companies Global-US" leaves "Companies
+    # Global-US", and the country cut turns "Tennis Australia" into "Tennis".
+    # tennis.com is a guess for Tennis Australia's "tennis" tenant, whose
+    # listings are all in Australia.
+    "capgroup.myworkdayjobs.com": "Capital Group",
+    "tennis.com": "Tennis Australia",                         #    18
     # A Personio slug guessed into a domain that is one person's homepage.
     # "" shows the domain, which is better than his name.
     "jonathan.com": "",
 }
 
-LEGAL_SUFFIX = re.compile(
-    r"[\s,]+(inc\.?|incorporated|llc\.?|l\.l\.c\.|llp|pllc|ltd\.?|limited|corp\.?|corporation|co\.?|plc|"
-    r"gmbh|ggmbh|ag|s\.?a\.?|s\.?a\.?s\.?|s\.?r\.?l\.?|b\.?v\.?|pty\.?|pvt\.?|n\.?v\.?|k\.?k\.?|"
-    r"pte\.?|sdn\.? bhd\.?|n\.\s?a\.|national association|legal entity|"
-    # #133: "Private Limited" left "Private", "(Pty) Ltd" left "(Pty)", and
-    # "Ltda. De C.V. (El Salvador)", "GmbH & Co. KG" stayed whole.
-    r"private|\(pty\)|ltda\.?|de\s+c\.\s?v\.?|s\.\s?de\s+r\.\s?l\.?|&\s*co\.?\s*kg|"
-    r"\((?:" + "|".join(re.escape(c) for c in COUNTRY_NAMES) + r")\))\s*$",
-    re.I,
-)
 
 # See referral_boards.py. A referral board's own name is "Referral
 # Board", so the resolver below is answering honestly and still getting
@@ -372,10 +369,7 @@ def _strip_legal(name: str | None) -> str | None:
     registered entity as often as Workday does."""
     if not name:
         return None
-    prev, name = None, name.strip()
-    while name != prev:
-        prev, name = name, LEGAL_SUFFIX.sub("", name).strip(" ,")
-    return _txt(name)
+    return _txt(strip_legal_suffix(name))
 
 
 # What a Workday hiring organization wears in front of its name, from
@@ -401,7 +395,9 @@ _ORG_PREFIX = re.compile(
 # And behind it: a code in parentheses ("Novasyte LLC (USA7)", "Advance
 # Stores Company Inc (500)"), or a location after an underscore ("Booz
 # Allen Hamilton_United States").
-_ORG_SUFFIX = re.compile(r"(?:\s*\([^)]*\d[^)]*\)|_[A-Za-z ]+)\s*$")
+# The words after the underscore have to read as a place, so a code in
+# front ("001_MstarInc Morningstar") is not cut down to "001".
+_ORG_SUFFIX = re.compile(r"(?:\s*\([^)]*\d[^)]*\)|_[A-Z][a-z]+(?: [A-Za-z][a-z]+)*)\s*$")
 
 
 # A country inside a hiring organization: "GSK India Global Services",
@@ -409,6 +405,9 @@ _ORG_SUFFIX = re.compile(r"(?:\s*\([^)]*\d[^)]*\)|_[A-Za-z ]+)\s*$")
 # COUNTRY_NAMES as words, since they are also ordinary ones.
 _ORG_COUNTRY = re.compile(r"(?i)\(?\b(?:" + "|".join(
     re.escape(c) for c in sorted(set(COUNTRY_NAMES) | {"us", "uk"}, key=len, reverse=True)) + r")\b\)?")
+# What a cut leaves dangling before the country: "Richemont North
+# (America)", "Unisys de (Colombia)", "Movado Group of (Canada)", a dash.
+_HEAD_TAIL = re.compile(r"(?i)(?:[\s,/&(-]+|\s+(?:north|south|latin|greater|de|do|da|du|of))+$")
 
 
 def _clean_org(name: str | None, labels: set[str] | None = None) -> str | None:
@@ -427,12 +426,14 @@ def _clean_org(name: str | None, labels: set[str] | None = None) -> str | None:
     name = _strip_legal(name)
     if not name:
         return None
+    if _ORG_COUNTRY.fullmatch(name):
+        return None  # syniverse.com's "India (BC starts with 25xxx)"
     m = _ORG_COUNTRY.search(name) if labels else None
     if m:
-        head = name[:m.start()].strip(" ,-(")
+        head = _HEAD_TAIL.sub("", name[:m.start()])
         upto = _compact(name[:m.end()])
         if head and _agrees(head, labels) and not any(label.startswith(upto) for label in labels):
-            name = head
+            name = _strip_legal(head) or head
     tokens = name.split()
     # Two or more tokens, all capitals, none longer than four letters:
     # "WVE WVNH EMP", "OHE OHNH EMP". A brand that is an acronym is one

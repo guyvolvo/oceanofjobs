@@ -127,6 +127,9 @@ type RowProps = { j: Job; index: number; size: number; selected: boolean; starre
 const Row = memo(function Row({ j, index, size, selected, starred, applied, re, matched, wanted, signed }: RowProps) {
   const age = ageDays(j.posted_at);
   const fresh = age !== null && age <= 3 && !isReposted(j);
+  // confirmed_open_at: the board's last good read while the job was on it, null once closed.
+  // Not while board_error says the latest read failed.
+  const confirmed = !j.board_error && (ageDays(j.confirmed_open_at) ?? 2) <= 1;
   const domain = companyDomain(j);
   const ageText = fmtPostedAgo(j, age);
   const ageCls = fresh ? "font-semibold text-foreground" : "text-muted-foreground";
@@ -145,6 +148,7 @@ const Row = memo(function Row({ j, index, size, selected, starred, applied, re, 
           </a>
           {applied ? <span title={applied} className={cn(tag, "ml-1.5 border-[1.5px] border-[var(--ooj-green-text)] align-[2px] font-semibold text-[var(--ooj-green-text)]")}>Applied</span> : null}
           {j.seniority ? <span className={cn(tag, "ml-1.5 border-[1.5px] border-foreground/30 align-[2px] font-semibold text-foreground")}>{SENIORITY_LABELS[j.seniority] || j.seniority}</span> : null}
+          {confirmed ? <span className={cn(tag, "ml-1.5 gap-0.5 align-[2px] text-muted-foreground")}><Check size={12} />Confirmed today</span> : null}
           {j.confidence === "best_effort" ? <span title="Read from the company's careers page, so it may be out of date." className={cn(tag, "ml-1.5 align-[2px] text-muted-foreground")}>Unverified</span> : null}
           {j.closed_at ? <span title="This job is no longer open" className={cn(tag, "ml-1.5 align-[2px] text-muted-foreground")}>Closed</span> : null}
         </div>

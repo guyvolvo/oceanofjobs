@@ -48,8 +48,14 @@ from lock import exclusive  # noqa: E402
 
 DB = Path(os.environ.get("DATA_PATH", "/var/lib/otj/jobs.db"))
 CHECKED = DB.with_name("workday-checked.json")
+TENANTS = ROOT / "workday-tenants.json"
 WORKERS = 8
 RECHECK = {"gone": timedelta(hours=2), "live": timedelta(hours=12), None: timedelta(hours=6)}
+OPEN_ROWS = ("SELECT id, url, IFNULL(location, '') = '' FROM jobs"
+             " WHERE company_domain = ? AND ats = 'workday' AND closed_at IS NULL")
+BIG_BOARD = ("SELECT id, url FROM (SELECT id, url, location, last_seen, max(last_seen) OVER () AS latest FROM jobs"
+             "  WHERE company_domain = ? AND ats = 'workday' AND closed_at IS NULL)"
+             " WHERE julianday(last_seen) < julianday(latest) - 1.0 / 48 OR IFNULL(location, '') = ''")
 
 
 def detail_url(url: str) -> str | None:
@@ -82,21 +88,24 @@ def candidates(conn: sqlite3.Connection) -> list[tuple[str, str]]:
     """(job id, url) of open jobs on boards past Workday's listing limit
     that the board's latest read did not return, and of open jobs with no
     location on any board. The latest read is the board's newest
-    last_seen: an unchanged board's read moves no rows."""
-    boards = conn.execute(
-        "SELECT company_domain, max(last_seen), count(*) >= ?, sum(IFNULL(location, '') = '') FROM jobs"
-        " WHERE ats = 'workday' AND closed_at IS NULL GROUP BY 1", (probe.WORKDAY_TOTAL_LIMIT,)).fetchall()
+    last_seen: an unchanged board's read moves no rows.
+
+    One board at a time on idx_jobs_company. Boards come from
+    workday-tenants.json as well as companies, because a domain whose
+    companies row names another ATS can still have a Workday board
+    (pwc.com: 3,916 open). Only boards past the limit read last_seen,
+    which sits after description and raw_json in the row. Grouping all
+    open rows by board took 18 to 25 minutes; this took 10.4 for the same
+    226,049 jobs on 2026-12-31, under the service's IO cap (#140)."""
+    domains = {t["domain"] for t in json.loads(TENANTS.read_text(encoding="utf-8"))}
+    domains |= {d for (d,) in conn.execute("SELECT domain FROM companies WHERE ats = 'workday'")}
     rows = []
-    for domain, latest, big, unplaced in boards:
-        if big:
-            rows += conn.execute(
-                "SELECT id, url FROM jobs WHERE company_domain = ? AND ats = 'workday' AND closed_at IS NULL"
-                " AND (julianday(last_seen) < julianday(?) - 1.0 / 48 OR IFNULL(location, '') = '')",
-                (domain, latest)).fetchall()
-        elif unplaced:
-            rows += conn.execute(
-                "SELECT id, url FROM jobs WHERE company_domain = ? AND ats = 'workday' AND closed_at IS NULL"
-                " AND IFNULL(location, '') = ''", (domain,)).fetchall()
+    for domain in sorted(domains):
+        jobs = conn.execute(OPEN_ROWS, (domain,)).fetchall()
+        if len(jobs) >= probe.WORKDAY_TOTAL_LIMIT:
+            rows += conn.execute(BIG_BOARD, (domain,)).fetchall()
+        else:
+            rows += [(jid, url) for jid, url, unplaced in jobs if unplaced]
     return rows
 
 
@@ -168,8 +177,20 @@ def main() -> int:
     places = {jid: loc for jid, _, loc in answered if loc}
     if probe.workday_challenged():
         print("WORKDAY CHALLENGE: Workday answered with a bot challenge; the run stopped asking")
+    # The same metric the Workday Lambda's log feeds, so infra/alarms.tf's
+    # workday-challenged alarm emails for the box too (#131). No Unit: the
+    # log filter's datapoints have none, and an alarm over mixed units is
+    # undefined.
+    try:
+        import boto3
 
-    with exclusive("workday-checks", wait=600) as got:
+        boto3.client("cloudwatch").put_metric_data(Namespace="OceanOfJobs", MetricData=[
+            {"MetricName": "WorkdayChallenged", "Value": int(probe.workday_challenged())}])
+    except Exception as e:  # noqa: BLE001 -- the answers are recorded either way
+        print(f"WorkdayChallenged not sent: {e!r}", file=sys.stderr)
+
+    # 25 minutes: publish and apply took the disk past 10 on 2026-12-31 and the answers were lost (#140).
+    with exclusive("workday-checks", wait=1500) as got:
         if not got:
             print("disk lock busy, answers dropped; the jobs stay due")
             return 1

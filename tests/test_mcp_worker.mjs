@@ -114,6 +114,7 @@ test("tools/list has the three public read-only tools, then the account's saved-
   const body = await (await post({ jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
   assert.deepEqual(body.result.tools.map((t) => t.name),
     ["search_jobs", "get_job", "get_company", "save_job", "list_saved_jobs", "remove_saved_job",
+      "hide_job", "hide_company", "unhide",
       "queue_for_auto_apply", "list_auto_apply_queue", "remove_from_auto_apply_queue",
       "list_auto_apply_history", "set_application_outcome",
       "list_alerts", "create_alert", "update_alert", "delete_alert", "get_preferences", "update_preferences",
@@ -130,6 +131,8 @@ test("tools/list has the three public read-only tools, then the account's saved-
   assert.equal(hints.remove_from_auto_apply_queue.destructiveHint, true);
   assert.equal(hints.save_job.readOnlyHint, false);
   assert.equal(hints.remove_saved_job.destructiveHint, true);
+  for (const n of ["hide_job", "hide_company"]) assert.deepEqual([hints[n].readOnlyHint, hints[n].destructiveHint, hints[n].idempotentHint], [false, false, true], n);
+  assert.equal(hints.unhide.destructiveHint, true);
   for (const n of ["list_alerts", "get_preferences"]) assert.equal(hints[n].readOnlyHint, true, n);
   for (const n of ["create_alert", "update_alert", "update_preferences"]) assert.equal(hints[n].readOnlyHint, false, n);
   for (const n of ["get_best_matches", "get_plan_usage", "list_needs_attention", "get_auto_apply_settings", "get_ai_agent"]) assert.equal(hints[n].readOnlyHint, true, n);
@@ -146,6 +149,7 @@ const BOX_URL = "https://box.oceanofjobs.com";
 
 test("saved-job tools need a token and say how to get one", async () => {
   for (const [name, args] of [["save_job", { id: "67ff4ef965d91ef7" }], ["list_saved_jobs", {}], ["remove_saved_job", { id: "67ff4ef965d91ef7" }],
+    ["hide_job", { id: "67ff4ef965d91ef7" }], ["hide_company", { company: "wix.com" }], ["unhide", { id: "67ff4ef965d91ef7" }],
     ["queue_for_auto_apply", { id: "67ff4ef965d91ef7" }], ["list_auto_apply_queue", {}], ["remove_from_auto_apply_queue", { id: "67ff4ef965d91ef7" }],
     ["list_auto_apply_history", {}], ["set_application_outcome", { id: "67ff4ef965d91ef7", outcome: "interview" }],
     ["list_alerts", {}], ["create_alert", { filter: { search: "devops" } }], ["get_preferences", {}], ["update_preferences", { cadence: "daily" }],
@@ -551,6 +555,16 @@ test("a quiet board's check time is the board's, and a failed read claims nothin
   assert.doesNotMatch(failed.lifetime.summary, /may have closed/, "a failed read alone is not stale");
 });
 
+test("a failed read keeps the last good read and says the read failed (#131)", async () => {
+  route("/api/jobs?", 200, { jobs: [
+    job({ id: "e1", first_seen: "2026-10-01T00:00:00+00:00", confirmed_open_at: "2026-10-18T05:40:12+00:00",
+          board_error: "HTTP 429 challenge" }),
+  ], total: 1 });
+  const [e] = (await call("search_jobs", { country: "IL" })).out.jobs;
+  assert.equal(e.lifetime.confirmed_open_at, "2026-10-18T05:40:12+00:00");
+  assert.match(e.lifetime.summary, /as of 2026-10-18 05:40 UTC\. The latest read of the employer's board failed\.$/);
+});
+
 test("a listing on a board unread for days says so, and get_job passes stale through", async () => {
   const stale = { id: "s1", url: "https://x/s1", last_seen: "2026-10-07T09:13:07+00:00", confirmed_open_at: null,
                   confidence: "stale", board_checked_at: "2026-10-07T09:13:07+00:00" };
@@ -740,6 +754,20 @@ test("rows that are one posting fold into one result, and paging still follows t
   assert.match(out.more, /offset 4\./, "the next page starts after the four rows the API sent, not the two kept");
 });
 
+test("copies of one template fold too, a different description does not", async () => {
+  route("/api/jobs?", 200, { jobs: [
+    job({ id: "a", url: "https://x/1", title: "HR Service Delivery Associate", location: "", description_sha: "s1" }),
+    job({ id: "b", url: "https://x/2", title: "HR Service Delivery Associate ", location: "Bengaluru", description_sha: "s1" }),
+    job({ id: "c", url: "https://x/3", title: "HR Service Delivery Associate", description_sha: "s2" }),
+    job({ id: "d", url: "https://x/4", title: "HR Service Delivery Associate", description_sha: null }),
+    job({ id: "e", url: "https://x/5", title: "HR Service Delivery Associate", company_domain: "other.com", description_sha: "s1" }),
+  ], total: 5 });
+  const { out } = await call("search_jobs", { company: "acme.com", limit: 5 });
+  assert.deepEqual(out.jobs.map((j) => j.id), ["a", "c", "d", "e"]);
+  assert.deepEqual(out.jobs[0].other_locations, ["Bengaluru"]);
+  assert.equal(out.duplicates_folded, 1);
+});
+
 test("analytics rows hold the method, tool and outcome, never the arguments", async () => {
   route("/api/jobs?", 200, { jobs: [], total: 0 });
   await call("search_jobs", { query: "secret project" });
@@ -757,8 +785,10 @@ test.after(() => { Date.now = realNow; });
 
 test("the account tools added with the new permissions call the right routes, and the agent keeps what isn't given", async () => {
   const J = { "content-type": "application/json" };
-  route("/api/me/dashboard", 200, { computed_at: "2026-11-24T06:00:00Z", matches: [{ id: "67ff4ef965d91ef7", title: "SRE", company_name: "Wix", skills: "Go,AWS", match_score: 2, salary_text: "$16K - $22K", salary_is_estimate: 1 },
-    { id: "9ff7ca81f2377995", title: "Engineer", company_name: "Northrop", skills: "Go", match_score: 1, salary_text: "$120,000 - $150,000 a year", salary_is_estimate: 0 }] }, J);
+  route("/api/me/dashboard", 200, { computed_at: "2026-11-24T06:00:00Z", matches_seen_at: "2026-11-23T06:00:00+00:00", matches: [{ id: "67ff4ef965d91ef7", title: "SRE", company_name: "Wix", company_domain: "wix.com", skills: "Go,AWS", match_score: 2, salary_text: "$16K - $22K", salary_is_estimate: 1, new: false },
+    { id: "9ff7ca81f2377995", title: "Engineer", company_name: "Northrop", skills: "Go", match_score: 1, salary_text: "$120,000 - $150,000 a year", salary_is_estimate: 0, new: true }] }, J);
+  route("/api/me/hidden/", 204, null, J);
+  route("/api/companies/search", 200, { companies: [{ value: "wix.com", name: "Wix", n: 40 }] }, J);
   route("/api/me/apply/summary", 200, { plan: "pro", used: 3, remaining: 47 }, J);
   route("/api/me/apply/needs", 200, { needs: [{ job_id: "67ff4ef965d91ef7", title: "SRE", company: "Wix", link: "x", questions: ["Why Wix?"], drafts: {} }] }, J);
   route("/api/me/apply/answers", 204, null, J);
@@ -775,6 +805,21 @@ test("the account tools added with the new permissions call the right routes, an
     assert.equal(m.structuredContent.matches[0].skills_shared, 2);
     assert.equal(m.structuredContent.matches[0].salary, "$16K - $22K a month (estimate)");
     assert.equal(m.structuredContent.matches[1].salary, "$120,000 - $150,000 a year", "an employer's figure is left as written");
+    assert.equal(m.structuredContent.matches_seen_at, "2026-11-23T06:00:00+00:00");
+    assert.equal(m.structuredContent.matches[0].company_domain, "wix.com");
+    const fresh = await tool("get_best_matches", { new_only: true });
+    assert.deepEqual(fresh.structuredContent.matches.map((j) => [j.id, j.new]), [["9ff7ca81f2377995", true]], "new_only keeps the new ones");
+    assert.equal((await tool("get_best_matches", { new_only: "yes" })).isError, true);
+    assert.deepEqual((await tool("hide_job", { id: "67ff4ef965d91ef7" })).structuredContent, { id: "67ff4ef965d91ef7", hidden: true });
+    assert.deepEqual([sent.at(-1).method, sent.at(-1).url], ["PUT", "/api/me/hidden/job/67ff4ef965d91ef7"]);
+    assert.deepEqual((await tool("hide_company", { company: "Wix" })).structuredContent, { domain: "wix.com", name: "Wix", hidden: true }, "a name is looked up");
+    assert.deepEqual([sent.at(-1).method, sent.at(-1).url], ["PUT", "/api/me/hidden/company/wix.com"]);
+    assert.deepEqual((await tool("unhide", { company: "Monday.com" })).structuredContent, { domain: "monday.com", name: null, hidden: false });
+    assert.deepEqual([sent.at(-1).method, sent.at(-1).url], ["DELETE", "/api/me/hidden/company/monday.com"]);
+    await tool("unhide", { id: "67ff4ef965d91ef7" });
+    assert.deepEqual([sent.at(-1).method, sent.at(-1).url], ["DELETE", "/api/me/hidden/job/67ff4ef965d91ef7"]);
+    assert.equal((await tool("unhide", {})).isError, true, "unhide needs one of id or company");
+    assert.equal((await tool("unhide", { id: "67ff4ef965d91ef7", company: "wix.com" })).isError, true, "and not both");
     assert.equal((await tool("get_plan_usage", {})).structuredContent.remaining, 47);
     assert.deepEqual((await tool("list_needs_attention", {})).structuredContent.needs[0].questions, ["Why Wix?"]);
     await tool("answer_question", { question: "Why Wix?", answer: "I use it daily.", job_id: "67ff4ef965d91ef7" });
@@ -827,7 +872,7 @@ test("2026-07-28: tools/list is the same 26 tools in the same order, with cache 
   const a = (await modern("tools/list")).body.result;
   const b = (await modern("tools/list")).body.result;
   assert.equal(a.resultType, "complete");
-  assert.equal(a.tools.length, 26);
+  assert.equal(a.tools.length, 29);
   assert.deepEqual(a.tools, legacy.tools);
   assert.deepEqual(a.tools.map((t) => t.name), b.tools.map((t) => t.name), "deterministic order");
   assert.ok(Number.isInteger(a.ttlMs) && a.ttlMs >= 0);
@@ -859,7 +904,7 @@ test("2026-07-28: an unsupported version is a 400 listing the supported ones, an
   assert.deepEqual(body.error.data, { supported: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"], requested: "2027-03-30" });
   const retry = await modern("tools/list", {}, {}, { ...future, "io.modelcontextprotocol/protocolVersion": body.error.data.supported[0] });
   assert.equal(retry.res.status, 200);
-  assert.equal(retry.body.result.tools.length, 26);
+  assert.equal(retry.body.result.tools.length, 29);
 });
 
 test("2026-07-28: headers that are missing or differ from the body are refused before anything runs", async () => {

@@ -92,7 +92,7 @@ check("and its open job is confirmed at that read",
       confirmed["quiet.com"] == rows["quiet.com"]["last_checked"], confirmed)
 check("the failed board records the error and keeps its ats",
       rows["down.com"]["error"] and rows["down.com"]["ats"] == "lever", rows["down.com"])
-check("and confirms nothing", confirmed["down.com"] is None, confirmed)
+check("and keeps its job confirmed at the last good read (#131)", confirmed["down.com"] == TS_OLD, confirmed)
 check("and leaves last_checked at the last good read", rows["down.com"]["last_checked"] == TS_OLD, rows["down.com"])
 check("no jobs row is written for either board",
       [tuple(r) for r in conn.execute("SELECT * FROM jobs ORDER BY id")] == jobs_before)

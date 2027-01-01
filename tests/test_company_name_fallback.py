@@ -69,6 +69,14 @@ for raw, domain, tenant, want in [
         ("RSM US SV, Ltda. De C.V. (El Salvador)", "rsm.com", "rsm", "RSM"),
         ("Wells Fargo India Solutions Pvt Ltd", "wellsfargo.com", "wellsfargo", "Wells Fargo"),
         ("Peru: Mastercard Peru", "mastercard.com", "mastercard", "Mastercard"),
+        # From the re-clean of stored names on the box (#133 step 4).
+        ("Richemont North America", "richemont.com", "richemont", "Richemont"),
+        ("Unisys de Colombia", "unisys.com", "unisys", "Unisys"),
+        ("Spellman de Mexico S.A. de C.V.", "spellmanhv.com", "spellmanhv", "Spellman"),
+        ("Team Car Care West, LLC (US)", "teamcarcare.com", "teamcarcare", "Team Car Care West"),
+        ("Kenvue\xa0Canada", "kenvue.com", "kenvue", "Kenvue"),
+        ("001_MstarInc Morningstar", "morningstar.io", "morningstar", "001_MstarInc Morningstar"),
+        ("India (BC starts with 25xxx)", "syniverse.com", "syniverse", None),
         # The negatives: a country that is part of the name stays.
         ("Bank of America", "ghr.fr", "ghr", "Bank of America"),
         ("Bank of America", "bankofamerica.com", "bankofamerica", "Bank of America"),
