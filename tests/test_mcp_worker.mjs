@@ -744,6 +744,20 @@ test("rows that are one posting fold into one result, and paging still follows t
   assert.match(out.more, /offset 4\./, "the next page starts after the four rows the API sent, not the two kept");
 });
 
+test("copies of one template fold too, a different description does not", async () => {
+  route("/api/jobs?", 200, { jobs: [
+    job({ id: "a", url: "https://x/1", title: "HR Service Delivery Associate", location: "", description_sha: "s1" }),
+    job({ id: "b", url: "https://x/2", title: "HR Service Delivery Associate ", location: "Bengaluru", description_sha: "s1" }),
+    job({ id: "c", url: "https://x/3", title: "HR Service Delivery Associate", description_sha: "s2" }),
+    job({ id: "d", url: "https://x/4", title: "HR Service Delivery Associate", description_sha: null }),
+    job({ id: "e", url: "https://x/5", title: "HR Service Delivery Associate", company_domain: "other.com", description_sha: "s1" }),
+  ], total: 5 });
+  const { out } = await call("search_jobs", { company: "acme.com", limit: 5 });
+  assert.deepEqual(out.jobs.map((j) => j.id), ["a", "c", "d", "e"]);
+  assert.deepEqual(out.jobs[0].other_locations, ["Bengaluru"]);
+  assert.equal(out.duplicates_folded, 1);
+});
+
 test("analytics rows hold the method, tool and outcome, never the arguments", async () => {
   route("/api/jobs?", 200, { jobs: [], total: 0 });
   await call("search_jobs", { query: "secret project" });

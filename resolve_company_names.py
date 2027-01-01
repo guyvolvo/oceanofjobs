@@ -374,7 +374,7 @@ def _strip_legal(name: str | None) -> str | None:
         return None
     prev, name = None, name.strip()
     while name != prev:
-        prev, name = name, LEGAL_SUFFIX.sub("", name).strip(" ,")
+        prev, name = name, LEGAL_SUFFIX.sub("", name).strip(" ,-")
     return _txt(name)
 
 
@@ -401,7 +401,9 @@ _ORG_PREFIX = re.compile(
 # And behind it: a code in parentheses ("Novasyte LLC (USA7)", "Advance
 # Stores Company Inc (500)"), or a location after an underscore ("Booz
 # Allen Hamilton_United States").
-_ORG_SUFFIX = re.compile(r"(?:\s*\([^)]*\d[^)]*\)|_[A-Za-z ]+)\s*$")
+# The words after the underscore have to read as a place, so a code in
+# front ("001_MstarInc Morningstar") is not cut down to "001".
+_ORG_SUFFIX = re.compile(r"(?:\s*\([^)]*\d[^)]*\)|_[A-Z][a-z]+(?: [A-Za-z][a-z]+)*)\s*$")
 
 
 # A country inside a hiring organization: "GSK India Global Services",
@@ -409,6 +411,9 @@ _ORG_SUFFIX = re.compile(r"(?:\s*\([^)]*\d[^)]*\)|_[A-Za-z ]+)\s*$")
 # COUNTRY_NAMES as words, since they are also ordinary ones.
 _ORG_COUNTRY = re.compile(r"(?i)\(?\b(?:" + "|".join(
     re.escape(c) for c in sorted(set(COUNTRY_NAMES) | {"us", "uk"}, key=len, reverse=True)) + r")\b\)?")
+# What a cut leaves dangling before the country: "Richemont North
+# (America)", "Unisys de (Colombia)", "Movado Group of (Canada)", a dash.
+_HEAD_TAIL = re.compile(r"(?i)(?:[\s,/&(-]+|\s+(?:north|south|latin|greater|de|do|da|du|of))+$")
 
 
 def _clean_org(name: str | None, labels: set[str] | None = None) -> str | None:
@@ -427,12 +432,14 @@ def _clean_org(name: str | None, labels: set[str] | None = None) -> str | None:
     name = _strip_legal(name)
     if not name:
         return None
+    if _ORG_COUNTRY.fullmatch(name):
+        return None  # syniverse.com's "India (BC starts with 25xxx)"
     m = _ORG_COUNTRY.search(name) if labels else None
     if m:
-        head = name[:m.start()].strip(" ,-(")
+        head = _HEAD_TAIL.sub("", name[:m.start()])
         upto = _compact(name[:m.end()])
         if head and _agrees(head, labels) and not any(label.startswith(upto) for label in labels):
-            name = head
+            name = _strip_legal(head) or head
     tokens = name.split()
     # Two or more tokens, all capitals, none longer than four letters:
     # "WVE WVNH EMP", "OHE OHNH EMP". A brand that is an acronym is one

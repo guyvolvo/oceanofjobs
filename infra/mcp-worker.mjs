@@ -1165,19 +1165,23 @@ function listedJob(j, now) {
 // a row per domain until the loader demotes the twin (Wix, whose token
 // differed only in case). The employer's own URL is the same posting by
 // definition, so rows sharing it fold into the first, keeping the other
-// places. Within one page only; total and paging stay the API's.
+// places. So do copies of one template: the same company, title and
+// description under different requisition ids (#114, Accenture's 146
+// "HR Service Delivery Associate"). Within one page only; total and
+// paging stay the API's.
 function listedJobs(rows, now) {
   const out = [];
-  const byUrl = new Map();
+  const seen = new Map();
   for (const j of rows) {
-    const key = (j.url || "").toLowerCase();
-    const kept = key && byUrl.get(key);
+    const keys = [(j.url || "").toLowerCase(),
+      j.description_sha ? `${j.company_domain}|${(j.title || "").trim().toLowerCase()}|${j.description_sha}` : ""].filter(Boolean);
+    const kept = keys.map((k) => seen.get(k)).find(Boolean);
     if (kept) {
       if (j.location && j.location !== kept.location && !kept.other_locations.includes(j.location)) kept.other_locations.push(j.location);
       continue;
     }
     const shaped = listedJob(j, now);
-    if (key) byUrl.set(key, shaped);
+    for (const k of keys) seen.set(k, shaped);
     out.push(shaped);
   }
   return out;

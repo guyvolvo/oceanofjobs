@@ -180,6 +180,10 @@ JOB = {
         "salary_text": {"type": ["string", "null"]},
         "salary_is_estimate": {"type": "integer", "enum": [0, 1]},
         "salary_source": {"type": ["string", "null"]},
+        "description_sha": {"type": ["string", "null"],
+                            "description": "A hash of the description. Listings from one company with the same "
+                                           "title and hash are copies of one template. Null when there is no "
+                                           "description."},
         "match_score": {"type": "integer", "description": "Only meaningful with skills= and sort=match."},
     },
 }
