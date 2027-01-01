@@ -111,6 +111,8 @@ with tempfile.TemporaryDirectory() as td:
           and hint({"search": "engineer", "confidence": "all"}, caps).endswith("open_posted"))
     check("closed rows or a selective filter get no hint",
           hint({"include_closed": "1"}, caps) == "" and hint({"department": "X"}, caps) == "" and hint({"skills": "Python"}, caps) == "")
+    check("salary_known is left to the planner, which takes idx_jobs_salary_ils",
+          hint({"salary_known": "1", "country": "US"}, caps) == "")
 
     for p in SHAPES:
         try:
@@ -124,14 +126,24 @@ with tempfile.TemporaryDirectory() as td:
     for p in ({"search": "engineer", "sort": "relevance", "confidence": "all"},
               {"search": "engineer", "sort": "relevance", "confidence": "all", "limit": "2", "offset": "1"}):
         two_step = [j["id"] for j in handler.route_jobs(dict(p))["jobs"]]
-        real_hint = handler.count_index_hint
-        handler.count_index_hint = lambda *a: ""
+        real_hint, real_facet = handler.count_index_hint, handler.facet_index_hint
+        handler.count_index_hint = handler.facet_index_hint = lambda *a: ""
         try:
             one_step = [j["id"] for j in handler.route_jobs(dict(p))["jobs"]]
         finally:
-            handler.count_index_hint = real_hint
+            handler.count_index_hint, handler.facet_index_hint = real_hint, real_facet
         check(f"{json.dumps(p)} pages the same in two steps", two_step == one_step and two_step,
               repr((two_step, one_step)))
+
+    # A search with a filter of its own is ranked on the facets index, ties
+    # broken on rowid: the same rows as the count, and pages that tile.
+    p = {"search": "engineer", "sort": "relevance", "confidence": "all", "company": "acme.com"}
+    whole = [j["id"] for j in handler.route_jobs({**p, "limit": "4"})["jobs"]]
+    pages = [j["id"] for o in ("0", "2") for j in handler.route_jobs({**p, "limit": "2", "offset": o})["jobs"]]
+    everything = handler.route_jobs({**p, "limit": "500"})
+    check("a filtered search ranks on the facets index and its pages tile",
+          job_filters.facet_index_hint(p, caps) and whole and pages == whole
+          and len(everything["jobs"]) == everything["total"] == expected(conn, p), repr((whole, pages)))
 
     # The API can ship before the loader's next apply builds the index. A
     # fresh connection's capabilities are read anew (the cache is per

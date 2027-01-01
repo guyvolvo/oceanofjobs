@@ -111,6 +111,8 @@ check("a null description is not a match failure", found({"search": "office"}) =
 
 # Saved alerts predate the single box.
 check("the old q still works", found({"q": "devops"}) == ["a"])
+check("and is answered as a search, not a LIKE over every row",
+      job_filters.build_jobs_where({"q": "devops"}) == job_filters.build_jobs_where({"search": "devops"}))
 check("the old keywords still work, still AND, still semicolons",
       found({"keywords": "kubernetes;postgres"}) == ["b"],
       repr(found({"keywords": "kubernetes;postgres"})))

@@ -85,7 +85,7 @@ from pathlib import Path
 
 import requests
 
-from api.countries import COUNTRY_NAMES
+from api.countries import COUNTRY_NAMES, strip_legal_suffix
 
 TIMEOUT = 12
 WORKERS = 12
@@ -266,21 +266,18 @@ STATIC_NAMES = {
     "nidec.de": "Nidec",                                      #   340
     "hdsupply.com": "HD Supply",                              #   316
     "mango.org": "Mango",                                     #   315
+    # Workday hiring organizations _clean_org cuts wrong (2027-01-01): the
+    # ledger code off "CGCG-US CG Companies Global-US" leaves "Companies
+    # Global-US", and the country cut turns "Tennis Australia" into "Tennis".
+    # tennis.com is a guess for Tennis Australia's "tennis" tenant, whose
+    # listings are all in Australia.
+    "capgroup.myworkdayjobs.com": "Capital Group",
+    "tennis.com": "Tennis Australia",                         #    18
     # A Personio slug guessed into a domain that is one person's homepage.
     # "" shows the domain, which is better than his name.
     "jonathan.com": "",
 }
 
-LEGAL_SUFFIX = re.compile(
-    r"[\s,]+(inc\.?|incorporated|llc\.?|l\.l\.c\.|llp|pllc|ltd\.?|limited|corp\.?|corporation|co\.?|plc|"
-    r"gmbh|ggmbh|ag|s\.?a\.?|s\.?a\.?s\.?|s\.?r\.?l\.?|b\.?v\.?|pty\.?|pvt\.?|n\.?v\.?|k\.?k\.?|"
-    r"pte\.?|sdn\.? bhd\.?|n\.\s?a\.|national association|legal entity|"
-    # #133: "Private Limited" left "Private", "(Pty) Ltd" left "(Pty)", and
-    # "Ltda. De C.V. (El Salvador)", "GmbH & Co. KG" stayed whole.
-    r"private|\(pty\)|ltda\.?|de\s+c\.\s?v\.?|s\.\s?de\s+r\.\s?l\.?|&\s*co\.?\s*kg|"
-    r"\((?:" + "|".join(re.escape(c) for c in COUNTRY_NAMES) + r")\))\s*$",
-    re.I,
-)
 
 # See referral_boards.py. A referral board's own name is "Referral
 # Board", so the resolver below is answering honestly and still getting
@@ -393,10 +390,7 @@ def _strip_legal(name: str | None) -> str | None:
     registered entity as often as Workday does."""
     if not name:
         return None
-    prev, name = None, name.strip()
-    while name != prev:
-        prev, name = name, LEGAL_SUFFIX.sub("", name).strip(" ,-")
-    return _txt(name)
+    return _txt(strip_legal_suffix(name))
 
 
 # What a Workday hiring organization wears in front of its name, from

@@ -157,10 +157,12 @@ def _confirmed_open_select(conn) -> str:
 
 
 def _board_error_select(conn) -> str:
-    """Why the last read of the company's board failed, for the job page."""
-    if not _has_company_column(conn, "error"):
+    """Why the last read of the company's board failed, for the job page.
+    NULL when the company row is on another board: a Workday job at
+    pwc.com must not show the niloosoft board's error."""
+    if not all(_has_company_column(conn, c) for c in ("ats", "error")):
         return "NULL AS board_error"
-    return "(SELECT error FROM companies WHERE domain = jobs.company_domain) AS board_error"
+    return "(SELECT error FROM companies WHERE domain = jobs.company_domain AND ats = jobs.ats) AS board_error"
 
 
 # An open listing whose board has not been read successfully for longer
@@ -1690,7 +1692,20 @@ def _route_jobs(conn, params: dict) -> dict:
     # next, so with LIMIT/OFFSET a listing could land on two pages and
     # another on none. A unique last key makes every page a clean slice of
     # one fixed order. loader/bootstrap.py ends its first page the same way.
-    order_sql = f"{order_sql}, id DESC"
+    #
+    # The page hint is decided here because it picks that key. See the
+    # comment where page_index_hint is used.
+    page_index_hint = count_index_hint(params, caps) if sort_key in ("age", "relevance") else ""
+    if sort_key == "relevance" and not page_index_hint:
+        # A search with a filter of its own (department, roles=tech) got
+        # no hint, and the planner read the row of every match: past the
+        # 25s guard for search=manager&roles=tech. Ranked on the facets
+        # index it is 1.2 to 1.7s on the box (2027-01-01).
+        page_index_hint = facet_index_hint(params, caps)
+    # id is not in that index and breaking ties on it read the row of
+    # every match again (12.5s). rowid is as unique and in every index.
+    tiebreak = "jobs.rowid" if "open_facets" in page_index_hint else "id"
+    order_sql = f"{order_sql}, {tiebreak} DESC"
 
     limit = _int_param(params, "limit", default=100, lo=1, hi=500)
     offset = _int_param(params, "offset", default=0, lo=0, hi=10_000_000)
@@ -1710,14 +1725,16 @@ def _route_jobs(conn, params: dict) -> dict:
     # Anything else, including every caller that does not know this
     # parameter, gets both in one response exactly as before.
     count_mode = (params.get("count") or "").strip().lower()
-    count_hint = count_index_hint(params, caps)
-    if count_hint and bool_param(params, "exclude_staffing"):
-        # Not a selective filter, but the posted indexes don't carry
-        # company_domain, so counting on them would read every row.
-        count_hint = facet_index_hint(params, caps) or count_hint
     if count_mode == "skip":
         total = None
     else:
+        # The facets index first: it carries closed_at and every column a
+        # covered filter reads, so the count reads no row. The posted index
+        # has no salary columns, and country=US&salary_min read the row of
+        # every open listing, past the 25s guard; 0.9s on this index. A
+        # search with a country went from 6.2s to 1.4s (2027-01-01).
+        # exclude_staffing reads company_domain, also only in this index.
+        count_hint = facet_index_hint(params, caps) or count_index_hint(params, caps)
         total = conn.execute(
             f"SELECT COUNT(*) FROM jobs{count_hint} WHERE {where_sql}", args
         ).fetchone()[0]
@@ -1725,7 +1742,7 @@ def _route_jobs(conn, params: dict) -> dict:
             return {"jobs": [], "total": total, "limit": 0, "offset": 0,
                     "matched_skills": [], "count_only": True}
 
-    # The same hint the count takes, for the same reason: with no
+    # page_index_hint (set above) names the open-rows index: with no
     # selective filter and a place, the planner scanned the table and
     # sorted it (All roles in Israel, 33s under an apply, 2026-10-01)
     # rather than walk the open-rows index newest-first and stop at
@@ -1733,7 +1750,6 @@ def _route_jobs(conn, params: dict) -> dict:
     # another sort would be a sort either way. Relevance too: it is only
     # ever a search, and the walk tests the MATCH from the index rather
     # than reading the row of every match (see _SELECTIVE_PARAMS).
-    page_index_hint = count_index_hint(params, caps) if sort_key in ("age", "relevance") else ""
     # See sort_expr above for why the date column is wrapped and the text
     # ones are not.
     page_sql = f"FROM jobs{page_index_hint} WHERE {where_sql} ORDER BY {order_sql} LIMIT ? OFFSET ?"

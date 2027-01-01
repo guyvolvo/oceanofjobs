@@ -460,8 +460,13 @@ def _read_caps(conn) -> SnapshotCaps:
 # "python" is 80k rows scattered over a 4.4 GB table on a 3.8 GB box,
 # and its count and page each ran past the 25s guard (2026-12-27). With
 # the index both answer in about a second.
+#
+# salary_known too: it keeps only the few thousand rows idx_jobs_salary_ils
+# holds, and the planner takes that index when nothing is named. Walking
+# the posted index instead read the row of every open listing to test the
+# salary, and country=US&salary_known=1 ran past the 25s guard (0.1s now).
 _SELECTIVE_PARAMS = ("roles", "department", "company", "seniority", "workplace",
-                     "ats", "ids", "keywords", "skills", "q", "name")
+                     "ats", "ids", "keywords", "skills", "name", "salary_known")
 
 
 def count_index_hint(params: dict, caps: "SnapshotCaps") -> str:
@@ -522,7 +527,7 @@ def count_index_hint(params: dict, caps: "SnapshotCaps") -> str:
 # is tested on the rowid every index entry carries (see _SELECTIVE_PARAMS).
 _FACET_INDEX_PARAMS = ("confidence", "roles", "department", "company", "exclude_staffing", "country", "city",
                        "seniority", "workplace", "max_age_days", "min_age_days", "salary_min", "salary_max", "include_outdated",
-                       "search", "search_mode", "search_exact")
+                       "search", "search_mode", "search_exact", "q")
 
 
 def facet_index_hint(params: dict, caps: "SnapshotCaps") -> str:
@@ -1028,6 +1033,12 @@ def build_jobs_where(params: dict, has_fts=False,
     """
     caps = SnapshotCaps.coerce(has_fts)
     has_fts = caps.fts
+    # The old q is answered as a search. It was a LIKE over four columns,
+    # a read of every open row (past the 25s guard on the box), and search
+    # covers the same fields. The board and the MCP no longer send it;
+    # saved alerts and old links still do. Beside a search it adds nothing.
+    if params.get("q") and not params.get("search"):
+        params = {**params, "search": params["q"]}
     where = ["1=1"]
     args: list = []
 
@@ -1081,13 +1092,6 @@ def build_jobs_where(params: dict, has_fts=False,
         fresh_sql, fresh_args = fresh_clause(caps)
         where.append(fresh_sql)
         args.extend(fresh_args)
-
-    if params.get("q"):
-        q = f"%{params['q'].lower()}%"
-        where.append(
-            "(LOWER(title) LIKE ? OR LOWER(company_domain) LIKE ? OR LOWER(location) LIKE ? OR LOWER(department) LIKE ?)"
-        )
-        args.extend([q, q, q, q])
 
     wanted = wanted_skills(params)
     # Best matches on the board and an alert built from a CV both mean
