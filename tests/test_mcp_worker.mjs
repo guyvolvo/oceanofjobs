@@ -498,7 +498,8 @@ test("lifetime is computed, prominent, and the permalink comes before the ATS li
   assert.deepEqual(Object.keys(open).slice(0, 7), ["id", "title", "company", "company_domain", "lifetime", "url", "apply_url"]);
   assert.equal(open.lifetime.status, "open");
   assert.equal(open.lifetime.days_listed, 10);
-  assert.match(open.lifetime.summary, /^Open: first seen 2026-10-09 \(10 days listed\), last seen 2026-10-18\.$/);
+  assert.match(open.lifetime.summary, /^Open: posted by the employer on 2026-10-01 \(18 days ago\), first seen by Ocean of Jobs 2026-10-09 \(10 days listed\), last seen 2026-10-18\.$/);
+  assert.equal(open.lifetime.days_since_posted, 18);
   assert.equal(open.lifetime.reappeared_at, null);
   assert.equal(closed.lifetime.status, "closed");
   assert.equal(closed.lifetime.days_listed, 10, "a closed job counts to its closing, not to today");
@@ -565,6 +566,19 @@ test("reposted follows the board's rule: Workday re-dated counts, Greenhouse nev
   assert.doesNotMatch(gh.lifetime.summary, /re-dated/);
   assert.equal(near.lifetime.reposted, false, "6 days is inside the 7-day gap");
   assert.equal(near.lifetime.first_posted_at, null);
+  assert.match(near.lifetime.summary, /^Open: first seen 2026-10-09 /, "an employer date after first_seen does not lead");
+  assert.equal(near.lifetime.days_since_posted, near.lifetime.days_listed);
+});
+
+test("a board read for the first time leads with the employer's earlier date (#140)", async () => {
+  // Check Point's shape: the employer's date months before our first sighting.
+  route("/api/jobs?", 200, { jobs: [job({ id: "cp1", ats: "smartrecruiters", posted_at: "2026-07-16T00:00:00+00:00",
+    first_seen: "2026-10-19T00:00:00+00:00" })], total: 1 });
+  const [cp] = (await call("search_jobs", { country: "IL" })).out.jobs;
+  assert.equal(cp.lifetime.days_listed, 0, "days_listed still counts from first_seen");
+  assert.ok(cp.lifetime.days_since_posted >= 95, String(cp.lifetime.days_since_posted));
+  assert.match(cp.lifetime.summary, /^Open: posted by the employer on 2026-07-16 \(\d+ days ago\), first seen by Ocean of Jobs 2026-10-19 \(0 days listed\)/);
+  assert.equal(cp.lifetime.reposted, false);
 });
 
 test("paging hints stop at the offset cap", async () => {
