@@ -500,6 +500,32 @@ def _paths():
                               **_errors(400, 401, 500)},
             },
         },
+        "/me/hidden/{kind}/{value}": {
+            "put": {
+                "tags": ["Account"],
+                "summary": "Hide a job or a company",
+                "description": "Not for me: leaves a job (kind job, a job ID) or every job at a company "
+                               "(kind company, its domain) out of your best matches and alert emails.",
+                "security": [{"bearerAuth": []}],
+                "parameters": [{"name": "kind", "in": "path", "required": True,
+                                "schema": {"type": "string", "enum": ["job", "company"]}},
+                               {"name": "value", "in": "path", "required": True,
+                                "schema": {"type": "string"}, "example": "wix.com"}],
+                "responses": {"204": {"description": "Success with no content returned."},
+                              **_errors(400, 401, 500)},
+            },
+            "delete": {
+                "tags": ["Account"],
+                "summary": "Show a hidden job or company again",
+                "security": [{"bearerAuth": []}],
+                "parameters": [{"name": "kind", "in": "path", "required": True,
+                                "schema": {"type": "string", "enum": ["job", "company"]}},
+                               {"name": "value", "in": "path", "required": True,
+                                "schema": {"type": "string"}, "example": "wix.com"}],
+                "responses": {"204": {"description": "Success with no content returned."},
+                              **_errors(400, 401, 500)},
+            },
+        },
         "/me/apply/queue": {"get": {
             "tags": ["Account"],
             "summary": "Your auto apply queue",
