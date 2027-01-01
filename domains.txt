@@ -28786,3 +28786,12 @@ ecp123.com
 apave-cameroun.com
 elevation-capital-3.com
 eightandfour.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+ants-sports.com
+americanconcrete.com
+dreamix-ltd.com
+edgilitysearch.com
+elevate-semiconductor.com
+dz-grinders-llc.com
+disabilityrightsfund.org
