@@ -6,7 +6,7 @@ export type Job = {
   id: string; title: string; url?: string; ats?: string; external_id?: string;
   company_name?: string; company_domain?: string; logo_url?: string | null;
   department?: string; location?: string; workplace_type?: string; seniority?: string;
-  confidence?: string; closed_at?: string | null; posted_at?: string | null; first_seen?: string | null;
+  confidence?: string; closed_at?: string | null; posted_at?: string | null; first_seen?: string | null; confirmed_open_at?: string | null; board_error?: string | null;
   salary_text?: string; salary_source?: string; salary_is_estimate?: boolean;
   skills?: string; description?: string; match_score?: number;
 };

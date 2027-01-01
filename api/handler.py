@@ -157,10 +157,12 @@ def _confirmed_open_select(conn) -> str:
 
 
 def _board_error_select(conn) -> str:
-    """Why the last read of the company's board failed, for the job page."""
-    if not _has_company_column(conn, "error"):
+    """Why the last read of the company's board failed, for the job page.
+    NULL when the company row is on another board: a Workday job at
+    pwc.com must not show the niloosoft board's error."""
+    if not all(_has_company_column(conn, c) for c in ("ats", "error")):
         return "NULL AS board_error"
-    return "(SELECT error FROM companies WHERE domain = jobs.company_domain) AS board_error"
+    return "(SELECT error FROM companies WHERE domain = jobs.company_domain AND ats = jobs.ats) AS board_error"
 
 
 # An open listing whose board has not been read successfully for longer
