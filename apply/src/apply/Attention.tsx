@@ -19,12 +19,23 @@ function Questions({ need, reload }: { need: Need; reload: () => void }) {
   const ready = answers.every((a) => a.trim());
 
   // Each answer joins the saved answers, then the job goes back in the
-  // queue so the extension can try it again.
+  // queue so the extension can try it again. The AI's draft kept as it was
+  // is recorded as approved (the AI still wrote it), as the extension's
+  // popup does; anything else is the user's own answer.
   const save = async () => {
     setBusy(true);
     try {
       for (const [i, question] of need.questions.entries()) {
-        await apply("answers", send("POST", { question, answer: answers[i].trim(), job_id: need.job_id }));
+        const answer = answers[i].trim(), draft = need.drafts?.[question];
+        if (draft && answer === draft.trim()) {
+          try {
+            await apply("answers/approve", send("POST", { question, answer, job_id: need.job_id, decision: "approved" }));
+            continue;
+          } catch (e) {
+            if (!(e instanceof ApiError && e.status === 404)) throw e; // the draft isn't saved: kept below as the user's
+          }
+        }
+        await apply("answers", send("POST", { question, answer, job_id: need.job_id }));
       }
       await apply(`queue/${encodeURIComponent(need.job_id)}`, send("PUT", { requeue: true }));
       toast.success("Answers saved", { description: `${need.title} is back in your queue.` });

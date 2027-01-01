@@ -16,6 +16,7 @@ from probe import (  # noqa: E402
     _IL_SALARY_TABLE_KNIS,
     _classify_seniority,
     _estimate_salary,
+    _resolve_seniority,
 )
 
 FAILS = []
@@ -107,6 +108,36 @@ for title, want in [("Distinguished Security Researcher (Cortex)", "principal"),
     check(f"{title} reads as {want}", _classify_seniority(title), want)
 check("Account Executive is still not an internship",
       _classify_seniority("International Account Executive"), None)
+
+# Student positions are entry level (#143). Titles from open Israeli listings.
+for title, want in [("NOC Engineer- Student Position", "intern"),
+                    ("Cloud Monitoring Engineer (Student Position)", "intern"),
+                    ("Machine Learning Ph.D Student - Agentic AI", "intern"),
+                    ("Machine Learning Student, (MSc Students)", "intern"),
+                    ("סטודנט/ית להנדסת מכונות", "intern"),
+                    ("משרת סטודנט.ית - QA", "intern"),
+                    ("סטודנטי.ת לתכנון", "intern"),
+                    ("EY-12 Student Support Coordinator", None),
+                    ("Student Success Manager", "manager")]:
+    check(f"{title} reads as {want}", _classify_seniority(title), want)
+
+# A higher title level beats an ATS intern or junior; nothing else does (#143).
+for ats, title, want in [("junior", "Linux kernel Team lead", "lead"),
+                         ("junior", "Partner Sales Manager", "manager"),
+                         ("junior", "Junior Sales Manager", "junior"),
+                         ("junior", "Store Manager Trainee", "junior"),
+                         ("junior", "Abercrombie & Fitch - Assistant Manager, Franklin Park", "junior"),
+                         ("intern", "Apprentice Project Manager", "intern"),
+                         ("junior", "Manager in Training", "junior"),
+                         ("junior", "Sales Development Representative", "junior"),
+                         ("intern", "Senior Data Engineer", "senior"),
+                         ("senior", "Employee Experience Student", "senior"),
+                         ("mid", "Team Lead, Backend", "mid"),
+                         (None, "Mechanical Engineer- Student Position", "intern")]:
+    check(f"ATS {ats} + {title!r} -> {want}", _resolve_seniority(ats, title), want)
+
+# Interns are not priced from the full-time table (#143).
+check("intern gets nothing", _estimate_salary("NOC Engineer- Student Position", None, "intern"), None)
 
 # Nothing the table can produce may exceed the gate.
 for (role, band), rng in _IL_SALARY_TABLE_KNIS.items():
