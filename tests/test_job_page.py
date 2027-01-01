@@ -31,6 +31,17 @@ def check(name, ok, detail=""):
 NOW = datetime(2026, 9, 18, 12, 0, tzinfo=timezone.utc)
 
 
+# short_date drops the year when it is the current one; pin "now" so the test does not age.
+class _FixedNow(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return NOW
+
+
+import page_chrome  # noqa: E402
+page_chrome.datetime = _FixedNow
+
+
 def job(**over):
     base = {
         "id": "b561172d4d0ff1d6", "company_domain": "wix.com", "company_name": "Wix", "ats": "greenhouse",
