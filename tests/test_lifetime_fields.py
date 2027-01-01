@@ -59,6 +59,8 @@ companies = [
     ("gh.com", "greenhouse", "gh", "GH", None, CHECKED),
     # Every read has failed for 67 days (#134, Check Point).
     ("stale.com", "checkpoint", "stale", "Stale", "no complete checkpoint read this run", iso(days=67)),
+    # The company row is on another board than the job (pwc.com: niloosoft row, Workday jobs).
+    ("other.com", "niloosoft", "other", "Other", "HTTP 404", CHECKED),
 ]
 conn.executemany("INSERT INTO companies VALUES (?, ?, ?, ?, ?, ?)", companies)
 jobs = [
@@ -68,6 +70,7 @@ jobs = [
     ("ccccccc1", "redate.com", "workday", "Analyst", iso(days=40), iso(days=1), None, 1, "2026-09-01T00:00:00+00:00"),
     ("ddddddd1", "gh.com", "greenhouse", "Designer", iso(days=40), iso(days=1), None, None, None),
     ("fffffff1", "stale.com", "checkpoint", "Developer", iso(days=70), iso(days=67), None, None, None),
+    ("abcabca1", "other.com", "workday", "Auditor", iso(days=40), iso(days=1), None, None, None),
 ]
 conn.executemany(
     "INSERT INTO jobs (id, company_domain, ats, external_id, title, url, confidence, posted_at, first_seen, last_seen,"
@@ -116,6 +119,8 @@ check("a failed read says so plainly and drops the check time",
       and "Check that the job is still open on their site before you apply." in broken_page
       and "checked " not in broken_page, broken_page[broken_page.find("pg-notice"):][:300])
 check("the failure notice is not shown on a healthy board", "couldn't read" not in quiet_page)
+check("another board's read failure is not shown on this job's page",
+      "couldn't read" not in handler.route_job_page("abcabca1")["body"])
 
 # Deploy skew: a database without the new columns still answers, with nulls.
 old = sqlite3.connect(":memory:")
