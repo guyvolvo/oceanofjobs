@@ -105,6 +105,8 @@ for where, rows in (("list", listed), ("detail", detail)):
           s1.get("confidence") == "stale" and s1.get("board_checked_at", "")[:10] == iso(days=67)[:10], repr(s1))
     check(f"{where}: a failed read three hours after a good one is still verified",
           (rows.get("bbbbbbb1") or {}).get("confidence") == "verified", repr(rows.get("bbbbbbb1")))
+check("list: another board's read failure is not this job's board_error",
+      "board_error" in listed["abcabca1"] and listed["abcabca1"]["board_error"] is None, repr(listed["abcabca1"]))
 q2 = listed.get("aaaaaaa2") or detail["aaaaaaa2"]
 check("a closed job is never confirmed open", q2.get("confirmed_open_at") is None, repr(q2))
 check("a closed job keeps its stored confidence", q2.get("confidence") == "verified", repr(q2))
