@@ -245,6 +245,13 @@ STATIC_NAMES = {
     "rsm.com": "RSM",                                         #   596
     "ssctech.com": "SS&C Technologies",                       #   429
     "zoll.com": "ZOLL Medical",                               #   245
+    # Workday hiring organizations _clean_org cuts wrong (2027-01-01): the
+    # ledger code off "CGCG-US CG Companies Global-US" leaves "Companies
+    # Global-US", and the country cut turns "Tennis Australia" into "Tennis".
+    # tennis.com is a guess for Tennis Australia's "tennis" tenant, whose
+    # listings are all in Australia.
+    "capgroup.myworkdayjobs.com": "Capital Group",
+    "tennis.com": "Tennis Australia",                         #    18
     # A Personio slug guessed into a domain that is one person's homepage.
     # "" shows the domain, which is better than his name.
     "jonathan.com": "",
