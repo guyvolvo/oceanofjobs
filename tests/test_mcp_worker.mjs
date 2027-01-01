@@ -117,14 +117,14 @@ test("tools/list has the three public read-only tools, then the account's saved-
       "queue_for_auto_apply", "list_auto_apply_queue", "remove_from_auto_apply_queue",
       "list_auto_apply_history", "set_application_outcome",
       "list_alerts", "create_alert", "update_alert", "delete_alert", "get_preferences", "update_preferences",
-      "get_best_matches", "get_plan_usage", "list_needs_attention", "answer_question",
+      "get_best_matches", "get_plan_usage", "list_needs_attention", "answer_question", "approve_answers",
       "get_auto_apply_settings", "update_auto_apply_settings", "get_ai_agent", "update_ai_agent"]);
   const hints = Object.fromEntries(body.result.tools.map((t) => [t.name, t.annotations]));
   for (const n of ["search_jobs", "get_job", "get_company", "list_saved_jobs", "list_auto_apply_queue", "list_auto_apply_history"]) assert.equal(hints[n].readOnlyHint, true, n);
   assert.equal(hints.set_application_outcome.readOnlyHint, false);
   assert.equal(hints.queue_for_auto_apply.readOnlyHint, false);
   // Sending an application can't be undone; the updates overwrite what the user set.
-  for (const n of ["queue_for_auto_apply", "set_application_outcome", "update_alert", "update_preferences", "update_auto_apply_settings", "update_ai_agent"]) {
+  for (const n of ["queue_for_auto_apply", "approve_answers", "set_application_outcome", "update_alert", "update_preferences", "update_auto_apply_settings", "update_ai_agent"]) {
     assert.equal(hints[n].destructiveHint, true, n);
   }
   assert.equal(hints.remove_from_auto_apply_queue.destructiveHint, true);
@@ -149,7 +149,7 @@ test("saved-job tools need a token and say how to get one", async () => {
     ["queue_for_auto_apply", { id: "67ff4ef965d91ef7" }], ["list_auto_apply_queue", {}], ["remove_from_auto_apply_queue", { id: "67ff4ef965d91ef7" }],
     ["list_auto_apply_history", {}], ["set_application_outcome", { id: "67ff4ef965d91ef7", outcome: "interview" }],
     ["list_alerts", {}], ["create_alert", { filter: { search: "devops" } }], ["get_preferences", {}], ["update_preferences", { cadence: "daily" }],
-    ["get_best_matches", {}], ["get_plan_usage", {}], ["list_needs_attention", {}], ["answer_question", { question: "q", answer: "a" }],
+    ["get_best_matches", {}], ["get_plan_usage", {}], ["list_needs_attention", {}], ["answer_question", { question: "q", answer: "a" }], ["approve_answers", { job_id: "67ff4ef965d91ef7" }],
     ["get_auto_apply_settings", {}], ["update_auto_apply_settings", { work: {} }], ["get_ai_agent", {}], ["update_ai_agent", { facts: [] }]]) {
     const { res, body } = await call(name, args);
     assert.equal(res.status, 401, name);
@@ -810,12 +810,12 @@ test("2026-07-28: server/discover lists every version, the capabilities and the 
   assert.equal(points.at(-1).blobs[3], "modern-client", "the client's name is counted from _meta");
 });
 
-test("2026-07-28: tools/list is the same 25 tools in the same order, with cache hints", async () => {
+test("2026-07-28: tools/list is the same 26 tools in the same order, with cache hints", async () => {
   const legacy = (await (await post({ jsonrpc: "2.0", id: 3, method: "tools/list" })).json()).result;
   const a = (await modern("tools/list")).body.result;
   const b = (await modern("tools/list")).body.result;
   assert.equal(a.resultType, "complete");
-  assert.equal(a.tools.length, 25);
+  assert.equal(a.tools.length, 26);
   assert.deepEqual(a.tools, legacy.tools);
   assert.deepEqual(a.tools.map((t) => t.name), b.tools.map((t) => t.name), "deterministic order");
   assert.ok(Number.isInteger(a.ttlMs) && a.ttlMs >= 0);
@@ -847,7 +847,7 @@ test("2026-07-28: an unsupported version is a 400 listing the supported ones, an
   assert.deepEqual(body.error.data, { supported: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"], requested: "2027-03-30" });
   const retry = await modern("tools/list", {}, {}, { ...future, "io.modelcontextprotocol/protocolVersion": body.error.data.supported[0] });
   assert.equal(retry.res.status, 200);
-  assert.equal(retry.body.result.tools.length, 25);
+  assert.equal(retry.body.result.tools.length, 26);
 });
 
 test("2026-07-28: headers that are missing or differ from the body are refused before anything runs", async () => {
@@ -1064,4 +1064,52 @@ test("confirm: legacy clients never get a form, whatever they send", async () =>
   assert.equal(r.structuredContent.queued, false);
   assert.ok(r.structuredContent.confirm_token);
   assert.equal(puts().length, 0);
+});
+
+// approve_answers holds the drafts until the user says yes to them.
+test("approve_answers: shows the drafts, approves them with the token, then requeues spending the nonce", async () => {
+  const J = { "content-type": "application/json" };
+  const need = { job_id: JOB_ID, title: "SRE", company: "Wix", link: "x", questions: ["Why Wix?", "Cloud?"],
+    drafts: { "Why Wix?": "I use it daily." }, unanswered: ["Why Wix?"] };
+  route("/api/me/apply/needs", 200, { needs: [need] }, J);
+  route("/api/me/apply/answers/approve", 200, { answer: {} }, J);
+  route("/api/me/apply/queue/", 204, null);
+  const tool = async (args, token = TOKEN) => (await (await post({ jsonrpc: "2.0", id: nextId++, method: "tools/call",
+    params: { name: "approve_answers", arguments: args } }, { authorization: "Bearer " + token })).json()).result;
+  const first = (await tool({ job_id: JOB_ID })).structuredContent;
+  assert.deepEqual([first.drafts, first.missing, first.approved, first.queued], [need.drafts, [], [], false]);
+  assert.equal(first.expires_at, new Date(clock + 600000).toISOString());
+  assert.equal(calls.filter((c) => c.method !== "GET").length, 0, "the first call changes nothing");
+  assert.equal((await tool({ job_id: JOB_ID, confirm_token: first.confirm_token }, OTHER_TOKEN)).isError, true, "another user's token");
+
+  // Drafts that changed since the user saw them aren't approved.
+  need.drafts = { "Why Wix?": "Something else." };
+  const changed = await tool({ job_id: JOB_ID, confirm_token: first.confirm_token });
+  assert.equal(changed.isError, true);
+  assert.match(changed.content[0].text, /Nothing was approved/);
+  need.drafts = { "Why Wix?": "I use it daily." };
+
+  const r = (await tool({ job_id: JOB_ID, confirm_token: first.confirm_token })).structuredContent;
+  assert.deepEqual([r.approved, r.queued], [["Why Wix?"], true]);
+  const writes = calls.filter((c) => c.method !== "GET").map((c) => [c.method, c.url.replace(BOX_URL, ""), JSON.parse(c.body)]);
+  assert.deepEqual(writes, [
+    ["POST", "/api/me/apply/answers/approve", { question: "Why Wix?", answer: "I use it daily.", job_id: JOB_ID, decision: "approved" }],
+    ["PUT", `/api/me/apply/queue/${JOB_ID}`, { requeue: true, confirm: first.confirm_token.split(".")[1] }]]);
+
+  // A question with no answer and no draft keeps the job out of the queue.
+  calls.length = 0;
+  need.unanswered = ["Why Wix?", "Cloud?"];
+  const held = (await tool({ job_id: JOB_ID })).structuredContent;
+  assert.deepEqual(held.missing, ["Cloud?"]);
+  const r2 = (await tool({ job_id: JOB_ID, confirm_token: held.confirm_token })).structuredContent;
+  assert.deepEqual([r2.approved, r2.queued], [["Why Wix?"], false]);
+  assert.match(r2.next_step, /answer_question/);
+  assert.equal(calls.filter((c) => c.method === "PUT").length, 0);
+
+  // No drafts and an unanswered question: no token, nothing to approve.
+  need.drafts = {};
+  const none = (await tool({ job_id: JOB_ID })).structuredContent;
+  assert.equal(none.confirm_token, undefined);
+  assert.match(none.next_step, /own answers/);
+  assert.equal((await tool({ job_id: "deadbeefdeadbeef" })).isError, true, "a job not in Needs attention");
 });
