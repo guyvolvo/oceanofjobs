@@ -137,13 +137,17 @@ with tempfile.TemporaryDirectory() as td:
 
     # A search with a filter of its own is ranked on the facets index, ties
     # broken on rowid: the same rows as the count, and pages that tile.
-    p = {"search": "engineer", "sort": "relevance", "confidence": "all", "company": "acme.com"}
-    whole = [j["id"] for j in handler.route_jobs({**p, "limit": "4"})["jobs"]]
-    pages = [j["id"] for o in ("0", "2") for j in handler.route_jobs({**p, "limit": "2", "offset": o})["jobs"]]
-    everything = handler.route_jobs({**p, "limit": "500"})
-    check("a filtered search ranks on the facets index and its pages tile",
-          job_filters.facet_index_hint(p, caps) and whole and pages == whole
-          and len(everything["jobs"]) == everything["total"] == expected(conn, p), repr((whole, pages)))
+    # Newest first too: that is the default sort, and it 503'd live.
+    for sort in ("relevance", "age"):
+        p = {"search": "engineer", "sort": sort, "confidence": "all", "company": "acme.com"}
+        whole = [j["id"] for j in handler.route_jobs({**p, "limit": "4"})["jobs"]]
+        pages = [j["id"] for o in ("0", "2") for j in handler.route_jobs({**p, "limit": "2", "offset": o})["jobs"]]
+        everything = handler.route_jobs({**p, "limit": "500"})
+        check(f"a filtered search sorted by {sort} uses the facets index and its pages tile",
+              job_filters.facet_index_hint(p, caps) and whole and pages == whole
+              and len(everything["jobs"]) == everything["total"] == expected(conn, p), repr((whole, pages)))
+    posted = [j["posted_at"] for j in handler.route_jobs({**p, "limit": "500"})["jobs"]]
+    check("and newest first is still newest first", posted == sorted(posted, key=lambda x: x or "", reverse=True))
 
     # The API can ship before the loader's next apply builds the index. A
     # fresh connection's capabilities are read anew (the cache is per
