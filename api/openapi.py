@@ -68,7 +68,7 @@ SEARCH_PARAMS = [
     _q("search_exact",
        "1 to match only the words as typed, with no related titles, prefix or tier handling.",
        schema={"type": "string", "enum": ["1"]}),
-    _q("q", "Legacy title/company search."),
+    _q("q", "Old name for search, answered the same way. Ignored when search is set."),
     _q("keywords",
        "Semicolon-separated terms (e.g., azure;excel;iso). Matches title and description.",
        ),
