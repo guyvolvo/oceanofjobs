@@ -55,6 +55,16 @@ WORKPLACE_LABELS = {"remote": "Remote", "hybrid": "Hybrid", "onsite": "Onsite"}
 _parse = parse_ts
 
 
+def original_posted(job):
+    """When the listing was first posted: the earliest of the employer's
+    date, the date a Workday repost replaced and our first sighting, so a
+    re-dated listing keeps its age and a board read for the first time
+    keeps the employer's date (#140, #141). A Greenhouse last-edit date is
+    never earlier than the real one, so the earliest is still safe."""
+    dates = [d for d in (_parse(job.get(k)) for k in ("posted_at", "first_posted_at", "first_seen")) if d]
+    return min(dates) if dates else None
+
+
 def _head(title, description, canonical, robots=None, ld=None, og_type="article"):
     """Kept under this name: company_page.py and the tests import it."""
     return _head_shared(title, description, canonical, robots=robots, ld=ld, og_type=og_type)
@@ -243,7 +253,7 @@ def json_ld(job, now=None) -> dict:
     the page shows as "Closes …". Google's own guidance is to leave the
     field out rather than invent one; a listing that closes is served
     410 with the markup gone, which is the signal that matters."""
-    posted = _parse(job.get("posted_at")) or _parse(job.get("first_seen"))
+    posted = original_posted(job)
     org = {"@type": "Organization", "name": company_label(job)}
     domain = job.get("company_domain") or ""
     if "." in domain and not domain.endswith(".invalid"):
@@ -311,7 +321,7 @@ def _role_row(j, now, with_company=True) -> str:
     company = (j.get("company_name") or j.get("company_domain") or "").strip()
     city = (j.get("city") or "").split(",")[0].strip() or (j.get("location") or "").split(",")[0].strip()
     bits = [esc(x) for x in ([company] if with_company else []) + [city] if x]
-    when = ago_short(j.get("posted_at") or j.get("first_seen"), now)
+    when = ago_short(original_posted(j), now)
     if when:
         bits.append(esc(when))
     return (f'<a class="pg-row" href="/job/{esc(j["id"])}">{monogram(company, 32, j.get("logo_url"))}'
@@ -338,7 +348,7 @@ def render(job, now=None, extra=None) -> str:
     where = f", {city}" if city else ""
     title = f"{job.get('title', '').strip()} at {company}{where} | Ocean of Jobs"
     closed = _parse(job.get("closed_at"))
-    posted = _parse(job.get("posted_at")) or _parse(job.get("first_seen"))
+    posted = original_posted(job)
     open_ = closed is None
     desc = _meta_description(job)
     ld = json_ld(job, now) if open_ else None
@@ -410,6 +420,11 @@ def render(job, now=None, extra=None) -> str:
     first = _parse(job.get("first_seen"))
     if first:
         seen_bits.append(f"first seen {short_date(first)}")
+    # The board's rule (isReposted): the employer's date over 7 days after
+    # first_seen, never for Greenhouse, whose old rows carry a last-edit date.
+    redated = _parse(job.get("posted_at"))
+    if first and redated and job.get("ats") != "greenhouse" and redated - first > timedelta(days=7):
+        seen_bits.append(f"re-dated by the employer {short_date(redated)}")
     # The board's last good read, not last_seen, which a 304 never moves.
     board_failed = open_ and bool(job.get("board_error"))
     if job.get("confirmed_open_at") and open_ and not board_failed:

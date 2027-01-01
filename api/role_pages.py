@@ -145,8 +145,9 @@ def collect(conn: sqlite3.Connection, clause: str, now: datetime) -> dict[tuple[
         # city lists do not line up with country lists, so a city is only
         # placed when the listing names one country
         city = (row["city"] or "").split(",")[0].strip() if len(codes) == 1 else ""
-        date = str(row["posted_at"] or row["first_seen"] or "")
-        new = str(row["first_seen"] or "") >= cutoff
+        # The earliest date, so a re-dated listing keeps its age and is not new again (#141).
+        date = min(filter(None, (row["posted_at"], row["first_seen"])), default="")
+        new = bool(row["first_seen"]) and date >= cutoff
         places = [("", codes[0] if codes else "")]
         if row["workplace_type"] == "remote":
             places.append(("remote", codes[0] if codes else ""))

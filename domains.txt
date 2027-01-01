@@ -28773,3 +28773,55 @@ clasp-group.com
 frontiermedicines.com
 global-canopy-2.com
 riipen.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+amazing-athletes-2.com
+elevate7.com
+domesresorts.com
+egypteducationplatform.com
+dsisystems.com
+empiria-s-dot-a-hotelsand-resorts.com
+ellison-institute-of-technology.com
+ecp123.com
+apave-cameroun.com
+elevation-capital-3.com
+eightandfour.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+ants-sports.com
+americanconcrete.com
+dreamix-ltd.com
+edgilitysearch.com
+elevate-semiconductor.com
+dz-grinders-llc.com
+disabilityrightsfund.org
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+alabamasolutions.com
+edag-uk.com
+eberlycollardpr.com
+elevation-autism-center.com
+seilabs.io
+eagleseven.com
+energy-trust-of-oregon.com
+aeperkins.co
+twinso.com
+orchestra-bio.com
+elevate-47.com
+ekuenergy.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+verdance.co
+educationperfect.com
+academy-of-medical-sciences.com
+amconindustrial.com
+alliance-for-clinical-trial-in-oncology-foundation.com
+sandstonecoloradomedicaldetox.com
+distillersr-inc.com
+dowjanes.com
+displayr.com
+dry-farm-wines-1.com
+employment-hero.com
+acuityinsights.com
+alloypartners.com
+closedloop.com

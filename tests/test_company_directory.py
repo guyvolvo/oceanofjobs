@@ -77,6 +77,8 @@ with tempfile.TemporaryDirectory() as td:
     conn = sqlite3.connect(db)
     conn.row_factory = sqlite3.Row
     job_filters.register_functions(conn)
+    # acme.com's one role was first seen 5 days ago but posted by the employer 60 days ago (#140).
+    conn.execute("UPDATE jobs SET posted_at = ? WHERE id = 'd1'", (ago(60),))
 
     d = aggregates.company_directory(conn, {"confidence": "verified"})
     by = {c["domain"]: c for c in d["companies"]}
@@ -84,6 +86,8 @@ with tempfile.TemporaryDirectory() as td:
           repr([c["domain"] for c in d["companies"]]))
     check("counts and the week's new ones", by["wiz.io"]["n"] == 4 and by["wiz.io"]["new_7d"] == 3
           and by["monday.com"]["new_7d"] == 0, repr(by["wiz.io"]))
+    check("a role the employer posted before the week is not new, though first seen in it",
+          by["acme.com"]["new_7d"] == 0 and aggregates.company_profile(conn, "acme.com")["new_jobs_7d"] == 0, repr(by["acme.com"]))
     check("name, system and whether a logo exists come from the companies table",
           by["wiz.io"]["name"] == "Wiz" and by["wiz.io"]["ats"] == "greenhouse" and by["wiz.io"]["has_logo"]
           and by["acme.com"]["name"] is None and not by["acme.com"]["has_logo"], repr(by["acme.com"]))

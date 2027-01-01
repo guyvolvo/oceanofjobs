@@ -498,7 +498,8 @@ test("lifetime is computed, prominent, and the permalink comes before the ATS li
   assert.deepEqual(Object.keys(open).slice(0, 7), ["id", "title", "company", "company_domain", "lifetime", "url", "apply_url"]);
   assert.equal(open.lifetime.status, "open");
   assert.equal(open.lifetime.days_listed, 10);
-  assert.match(open.lifetime.summary, /^Open: first seen 2026-10-09 \(10 days listed\), last seen 2026-10-18\.$/);
+  assert.match(open.lifetime.summary, /^Open: posted by the employer on 2026-10-01 \(18 days ago\), first seen by Ocean of Jobs 2026-10-09 \(10 days listed\), last seen 2026-10-18\.$/);
+  assert.equal(open.lifetime.days_since_posted, 18);
   assert.equal(open.lifetime.reappeared_at, null);
   assert.equal(closed.lifetime.status, "closed");
   assert.equal(closed.lifetime.days_listed, 10, "a closed job counts to its closing, not to today");
@@ -565,6 +566,19 @@ test("reposted follows the board's rule: Workday re-dated counts, Greenhouse nev
   assert.doesNotMatch(gh.lifetime.summary, /re-dated/);
   assert.equal(near.lifetime.reposted, false, "6 days is inside the 7-day gap");
   assert.equal(near.lifetime.first_posted_at, null);
+  assert.match(near.lifetime.summary, /^Open: first seen 2026-10-09 /, "an employer date after first_seen does not lead");
+  assert.equal(near.lifetime.days_since_posted, near.lifetime.days_listed);
+});
+
+test("a board read for the first time leads with the employer's earlier date (#140)", async () => {
+  // Check Point's shape: the employer's date months before our first sighting.
+  route("/api/jobs?", 200, { jobs: [job({ id: "cp1", ats: "smartrecruiters", posted_at: "2026-07-16T00:00:00+00:00",
+    first_seen: "2026-10-19T00:00:00+00:00" })], total: 1 });
+  const [cp] = (await call("search_jobs", { country: "IL" })).out.jobs;
+  assert.equal(cp.lifetime.days_listed, 0, "days_listed still counts from first_seen");
+  assert.ok(cp.lifetime.days_since_posted >= 95, String(cp.lifetime.days_since_posted));
+  assert.match(cp.lifetime.summary, /^Open: posted by the employer on 2026-07-16 \(\d+ days ago\), first seen by Ocean of Jobs 2026-10-19 \(0 days listed\)/);
+  assert.equal(cp.lifetime.reposted, false);
 });
 
 test("paging hints stop at the offset cap", async () => {
@@ -644,6 +658,22 @@ test("search_jobs resolves a company name to its domain", async () => {
   assert.equal(new URL(calls.at(-1).url).searchParams.get("company"), "wix.com");
   const none = await (async () => { routes = []; route("/api/companies/search?", 200, { companies: [] }); return call("search_jobs", { company: "Nobody Inc" }); })();
   assert.equal(none.result.isError, true);
+});
+
+test("a partial name match says which company was used, an exact one says nothing", async () => {
+  const found = [{ value: "dealertire.com", n: 305, name: "Dent Wizard International", match: 3 },
+    { value: "chesswizards.com", n: 9, name: null, match: 3 }, { value: "x.com", n: 1, name: "X", match: 3 }];
+  route("/api/companies/search?", 200, { companies: found });
+  route("/api/companies/dealertire.com", 200, { domain: "dealertire.com", name: "Dent Wizard International", ats: "workday", open_jobs: 305, new_jobs_7d: 0, tracked_since: null });
+  route("/api/jobs?", 200, { jobs: [], total: 0 });
+  const want = "\"wizz\" only partly matched, so this used Dent Wizard International (dealertire.com). " +
+    "Other matches: chesswizards.com (chesswizards.com), X (x.com). Pass a domain to pick one.";
+  assert.equal((await call("search_jobs", { company: "wizz" })).out.note, want);
+  assert.equal((await call("get_company", { company: "wizz" })).out.note, want);
+  routes = [];
+  route("/api/companies/search?", 200, { companies: [{ ...found[0], match: 0 }, found[1]] });
+  route("/api/jobs?", 200, { jobs: [], total: 0 });
+  assert.equal((await call("search_jobs", { company: "dent wizard" })).out.note, null);
 });
 
 test("search_jobs says when a company domain is not tracked, and only then", async () => {

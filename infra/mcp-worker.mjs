@@ -93,6 +93,8 @@ const LIFETIME_NOTE =
   "employer's own date where the ATS gives one, and can be missing. reposted is true when that date is more " +
   "than 7 days after first_seen, which means the employer re-dated a listing we already had (never counted " +
   "for Greenhouse). first_posted_at is the employer's earlier date, kept when a Workday listing was re-dated. " +
+  "days_listed counts from first_seen; days_since_posted counts to today from the earliest of first_seen, " +
+  "posted_at and first_posted_at, so a listing the employer posted before we first saw it shows its real age. " +
   "Say a listing was reposted only when lifetime.reposted is true; never infer it from age or from " +
   "reappeared_at alone.";
 
@@ -136,6 +138,7 @@ const JOB_PROPS = {
       summary: { type: "string" },
       status: { type: "string", enum: ["open", "closed"] },
       days_listed: { type: ["integer", "null"] },
+      days_since_posted: { type: ["integer", "null"] },
       first_seen: { type: ["string", "null"] },
       last_seen: { type: ["string", "null"] },
       confirmed_open_at: { type: ["string", "null"] },
@@ -145,7 +148,7 @@ const JOB_PROPS = {
       reposted: { type: "boolean" },
       first_posted_at: { type: ["string", "null"] },
     },
-    required: ["summary", "status", "days_listed", "first_seen", "last_seen", "confirmed_open_at", "closed_at",
+    required: ["summary", "status", "days_listed", "days_since_posted", "first_seen", "last_seen", "confirmed_open_at", "closed_at",
       "reappeared_at", "posted_at", "reposted", "first_posted_at"],
   },
   url: { type: "string", description: "The listing's page on Ocean of Jobs. Show this first." },
@@ -268,7 +271,7 @@ const TOOLS = [
         jobs: { type: "array", items: LISTED_JOB },
         duplicates_folded: { type: "integer", description: "Rows on this page that were the same posting as another, folded into it." },
         more: { type: ["string", "null"] },
-        note: { type: ["string", "null"], description: "Set when total is 0 because Ocean of Jobs doesn't track the company domain given." },
+        note: { type: ["string", "null"], description: "Set when the company name only partly matched, naming the company used and the next matches, or when total is 0 because Ocean of Jobs doesn't track the company domain given." },
       },
       required: ["total", "offset", "jobs", "duplicates_folded", "more", "note"],
     },
@@ -1024,6 +1027,16 @@ function lifetime(job, now = Date.now()) {
   const end = job.closed_at ? Date.parse(job.closed_at) : now;
   const days = Number.isNaN(first) ? null : Math.max(0, Math.floor((end - first) / DAY_MS));
   const span = days === null ? "" : ` (${days} day${days === 1 ? "" : "s"} listed)`;
+  // The employer's own date leads when it is more than a day before our first
+  // sighting, as on a board read for the first time (#140). A Greenhouse
+  // last-edit date is never before the real one, so it is still safe here.
+  const own = Math.min(...[job.posted_at, job.first_posted_at].map((t) => (t ? Date.parse(t) : NaN)).filter((t) => !Number.isNaN(t)));
+  const earliest = Math.min(own, Number.isNaN(first) ? Infinity : first);
+  const sincePosted = Number.isFinite(earliest) ? Math.max(0, Math.floor((now - earliest) / DAY_MS)) : null;
+  const seen = own < first - DAY_MS
+    ? `posted by the employer on ${day(new Date(own).toISOString())} (${sincePosted} day${sincePosted === 1 ? "" : "s"} ago), ` +
+      `first seen by Ocean of Jobs ${day(job.first_seen)}${span}`
+    : `first seen ${day(job.first_seen)}${span}`;
   const back = job.reopened_at ? ` Seen again on ${day(job.reopened_at)} after at least two days missing from the board.` : "";
   const re = reposted(job);
   const confirmed = job.closed_at ? null : minute(job.confirmed_open_at);
@@ -1032,14 +1045,15 @@ function lifetime(job, now = Date.now()) {
     ? ` The employer's board has not been read since ${day(job.board_checked_at)}, so this listing may have closed.`
     : "";
   const summary = (job.closed_at
-    ? `Closed on ${day(job.closed_at)}, first seen ${day(job.first_seen)}${span}.`
-    : `Open: first seen ${day(job.first_seen)}${span}, ` +
+    ? `Closed on ${day(job.closed_at)}, ${seen}.`
+    : `Open: ${seen}, ` +
       (confirmed ? `still listed on the employer's board as of ${confirmed}.` : `last seen ${day(job.last_seen)}.`)) +
     stale + (re ? ` The employer re-dated it on ${day(job.posted_at)}.` : "") + back;
   return {
     summary,
     status: job.closed_at ? "closed" : "open",
     days_listed: days,
+    days_since_posted: sincePosted,
     first_seen: job.first_seen ?? null,
     last_seen: job.last_seen ?? null,
     confirmed_open_at: confirmed ? job.confirmed_open_at : null,
@@ -1147,6 +1161,16 @@ async function findCompanies(name, env, ctx, trace) {
   return (body && body.companies) || [];
 }
 
+// The API ranks name matches 0 to 3, best first (#142). From 2 down the
+// first one only holds the name as a word or as letters, so say which was used.
+function partialMatch(wanted, found) {
+  const [first, ...rest] = found;
+  if (!(first.match >= 2) || !rest.length) return null;
+  const named = (c) => `${c.name || c.value} (${c.value})`;
+  return `"${wanted}" only partly matched, so this used ${named(first)}. ` +
+    `Other matches: ${rest.slice(0, 2).map(named).join(", ")}. Pass a domain to pick one.`;
+}
+
 const SCHEMAS = Object.fromEntries(TOOLS.map((t) => [t.name, t.inputSchema]));
 
 function unknownArgs(name, args) {
@@ -1159,9 +1183,11 @@ async function searchJobs(args, env, ctx, trace, now) {
   const query = str(args, "query");
   let company = str(args, "company");
   const givenDomain = company && looksLikeDomain(company);
+  let note = null;
   if (company && !givenDomain) {
     const found = await findCompanies(company, env, ctx, trace);
     if (!found.length) throw new ToolError(`No company called "${company}" on Ocean of Jobs. Try its domain, e.g. example.com.`);
+    note = partialMatch(company, found);
     company = found[0].value;
   }
   const country = str(args, "country", 20);
@@ -1204,7 +1230,6 @@ async function searchJobs(args, env, ctx, trace, now) {
       ? `${body.total - next} more; call again with offset ${next}.`
       : `${body.total - next} more than this tool pages through; narrow the search or use the REST API at ${SITE}/api/help.`;
   }
-  let note = null;
   if (!body.total && givenDomain) {
     // Only on the empty path: one profile read tells an untracked domain from a company with nothing open.
     const known = await api(`/api/companies/${encodeURIComponent(params.company)}`, {}, env, ctx, trace).catch(() => null);
@@ -1257,9 +1282,11 @@ async function getCompany(args, env, ctx, trace, now) {
   if (!wanted) throw new ToolError("company is required: a name such as Wix or a domain such as wix.com.");
   let domain = wanted.toLowerCase();
   let others = [];
+  let partial = null;
   if (!looksLikeDomain(domain)) {
     const found = await findCompanies(wanted, env, ctx, trace);
     if (!found.length) throw new ToolError(`No company called "${wanted}" on Ocean of Jobs.`);
+    partial = partialMatch(wanted, found);
     domain = found[0].value;
     others = found.slice(1, 6).map((c) => ({ domain: c.value, name: c.name ?? null, open_jobs: c.n ?? 0 }));
   }
@@ -1280,6 +1307,7 @@ async function getCompany(args, env, ctx, trace, now) {
     newest_jobs: listedJobs(recent.body.jobs || [], now),
     other_matches: others,
     ...moved,
+    note: [partial, moved.note].filter(Boolean).join(" ") || null,
   };
 }
 

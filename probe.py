@@ -138,7 +138,7 @@ class Job:
     # intern/junior/mid/senior/staff/principal/lead/manager/director/exec,
     # or None if the posting doesn't state a level. Some ATSes provide a
     # structured field (SmartRecruiters, Comeet); otherwise resolve() falls
-    # back to a title-keyword guess via _classify_seniority().
+    # back to a title-keyword guess via _resolve_seniority().
     seniority: str | None = None
     # remote/hybrid/onsite, or None if unstated. Some ATSes provide a
     # structured field (Ashby, Lever, SmartRecruiters, Recruitee, Comeet);
@@ -673,7 +673,20 @@ _SENIORITY_RULES: list[tuple[str, "re.Pattern[str]"]] = [
         ("junior", ["junior", "jr", "entry level", "entry-level", "new grad", "graduate"]),
         ("intern", ["intern", "internship", "co-op", "coop"]),
     ]
+] + [
+    # Student positions are how Israel hires entry level (#143). The Hebrew
+    # stem has no closing \b so it matches סטודנט/ית and סטודנטים. Not the
+    # jobs that serve students, like Student Support Coordinator.
+    ("intern", re.compile(r"\bstudents?\b(?!\s+(?:support|success|services?|affairs|recruitment))|\bסטודנט",
+                          re.IGNORECASE)),
 ]
+
+# Title levels that beat an intern or junior level from the ATS (#143).
+# Check Point's SmartRecruiters board sends associate and entry_level on
+# team leads and managers.
+_TITLE_OUTRANKS_ATS = {"lead", "manager", "senior", "staff", "principal", "director", "exec"}
+# A title like "Store Manager Trainee" or "Assistant Manager" keeps the ATS level.
+_TRAINEE_TITLE = re.compile(r"\b(?:trainee|assistant|apprentice|in training)\b", re.IGNORECASE)
 
 # Structured level fields from ATSes that provide one, preferred over
 # the title-keyword guess below. Unrecognized values map to None rather
@@ -778,6 +791,20 @@ def _classify_seniority(title: str | None) -> str | None:
         if pattern.search(title):
             return level
     return None
+
+
+def _resolve_seniority(ats_level: str | None, title: str | None) -> str | None:
+    """The ATS's own level, else the title's. A higher title level beats an
+    ATS intern or junior, unless the title also names that level, as in
+    "Junior Sales Manager", or reads as a trainee or assistant."""
+    by_title = _classify_seniority(title)
+    if ats_level is None:
+        return by_title
+    if (ats_level in ("intern", "junior") and by_title in _TITLE_OUTRANKS_ATS
+            and not _TRAINEE_TITLE.search(title)
+            and not any(level == ats_level and p.search(title) for level, p in _SENIORITY_RULES)):
+        return by_title
+    return ats_level
 
 
 # "remote" wins over "hybrid" if a location string somehow states both.
@@ -1007,7 +1034,7 @@ _ROLE_CATEGORY_RULES: list[tuple[str, "re.Pattern[str]"]] = [
 # table above because it wasn't clear which of their 3 listed figures
 # maps to which experience band; better no estimate than a guessed one.
 _SENIORITY_TO_BAND = {
-    "intern": "0-2", "junior": "0-2",
+    "junior": "0-2",
     "mid": "3-5",
     "senior": "6-10", "staff": "6-10", "principal": "6-10",
     "lead": "mgmt", "manager": "mgmt",
@@ -1195,7 +1222,7 @@ def _estimate_salary(title: str | None, description: str | None, seniority: str 
     or None when we would rather say nothing.
 
     None happens for four reasons: no title, no role category the title
-    matches, a director/exec level this source has no row for (see
+    matches, an intern/director/exec level this source has no row for (see
     _SENIORITY_TO_BAND), or a resulting range so wide it would not inform
     anyone (_MAX_ESTIMATE_REL_WIDTH). Never guessed for a job outside
     Israel; callers check that, since all this sees is the text.
@@ -1225,7 +1252,9 @@ def _estimate_salary(title: str | None, description: str | None, seniority: str 
             if cat in _DESCRIPTION_REFINABLE and pattern.search(description):
                 category = cat
                 break
-    if seniority in ("director", "exec"):
+    # Interns too: the table is full-time monthly pay, and student roles
+    # in Israel are part-time (#143).
+    if seniority in ("director", "exec", "intern"):
         return None
 
     band = _SENIORITY_TO_BAND.get(seniority or "") or _UNSTATED_BAND
@@ -4942,8 +4971,7 @@ def _fill_classifications(jobs: list[Job], domain: str | None = None) -> list[Jo
     table has nothing to say about anywhere else.
     """
     for j in jobs:
-        if j.seniority is None:
-            j.seniority = _classify_seniority(j.title)
+        j.seniority = _resolve_seniority(j.seniority, j.title)
         if j.workplace_type is None:
             j.workplace_type = (_classify_workplace(j.location)
                                 or _classify_workplace(j.title, _TITLE_WORKPLACE_RULES))

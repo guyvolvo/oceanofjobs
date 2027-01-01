@@ -355,7 +355,9 @@ def _paths():
             "summary": "Search companies by domain or name",
             "description": (
                 "Minimum 2 characters required. Accepts any /api/jobs filter to count open jobs "
-                "per company under specific conditions.\n\n"
+                "per company under specific conditions. Results are sorted by match, then by open jobs. "
+                "match is 0 when the name or domain equals the search, 1 when it starts with it, "
+                "2 when the search is a whole word in the name, 3 otherwise.\n\n"
                 "```\ncurl \"" + SITE + "/api/companies/search?name=acme&country=US\"\n```"
             ),
             "parameters": [{"name": "name", "in": "query", "required": True,
