@@ -28809,3 +28809,19 @@ twinso.com
 orchestra-bio.com
 elevate-47.com
 ekuenergy.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+verdance.co
+educationperfect.com
+academy-of-medical-sciences.com
+amconindustrial.com
+alliance-for-clinical-trial-in-oncology-foundation.com
+sandstonecoloradomedicaldetox.com
+distillersr-inc.com
+dowjanes.com
+displayr.com
+dry-farm-wines-1.com
+employment-hero.com
+acuityinsights.com
+alloypartners.com
+closedloop.com

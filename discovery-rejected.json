@@ -585,5 +585,33 @@
   "token": "epuki",
   "rejected": "2027-01-01",
   "conflict": "epuki.co.uk held by pinpoint:ttep"
+ },
+ {
+  "domain": "ladder.com",
+  "ats": "ashby",
+  "token": "ladder",
+  "rejected": "2027-01-01",
+  "conflict": "ladder.com held by greenhouse:ladder33"
+ },
+ {
+  "domain": "revel.io",
+  "ats": "greenhouse",
+  "token": "revel",
+  "rejected": "2027-01-01",
+  "conflict": "revel.io held by ashby:revel"
+ },
+ {
+  "domain": "education-first.com",
+  "ats": "workable",
+  "token": "education-first-credit-union",
+  "rejected": "2027-01-01",
+  "conflict": "education-first.com held by workable:education-first"
+ },
+ {
+  "domain": "malengo.org",
+  "ats": "smartrecruiters",
+  "token": "malengo",
+  "rejected": "2027-01-01",
+  "conflict": "malengo.org held by personio:malengo"
  }
 ]
