@@ -23,6 +23,7 @@ All endpoints below are public, free and need no key. Responses are JSON.
 - [GET /api/stats](https://oceanofjobs.com/api/stats): board-wide numbers, including open roles, new and closed listings, top hiring companies, categories and seniority.
 - [GET /api/facets](https://oceanofjobs.com/api/facets): the filter values that currently have listings, including countries and their cities.
 - [GET /api/health](https://oceanofjobs.com/api/health): how fresh the data is. `listing_delay` is the measured time from an employer posting a listing to it appearing here, over the last 7 days.
+- [MCP server](https://oceanofjobs.com/mcp): any AI agent can connect over streamable HTTP with no key. The search tools (search_jobs, get_job, get_company) never ask for sign-in. The account tools ask the user to sign in.
 
 ## Optional
 

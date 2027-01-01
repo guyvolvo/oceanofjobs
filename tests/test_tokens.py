@@ -199,6 +199,8 @@ check("a token reads its own saved list", status.startswith("200") and b'"saved"
 status, _ = call("/api/me/saved/0123456789abcdef", "PUT", auth=live)
 check("a token can save a job", status.startswith("204"), status)
 check("and the row lands under its own user", ("u-serve", "#saved#0123456789abcdef") in table.items)
+status, _ = call("/api/me/hidden/job/0123456789abcdef", "PUT", auth=live)
+check("and hide one", status.startswith("204") and ("u-serve", "#hidden#job#0123456789abcdef") in table.items, status)
 for path, method in (("/api/me/tokens", "GET"), ("/api/me/tokens", "POST"), ("/api/me/dashboard", "GET"),
                      ("/api/me/savedx", "GET"), ("/api/me/alertsx", "GET"), ("/api/me/profilex", "GET")):
     status, _ = call(path, method, auth=live)
@@ -253,6 +255,8 @@ status, body = call("/api/me/saved", auth=reader["token"])
 check("no access to saved jobs means it can't even list them", status.startswith("403") and b"can't see your saved jobs" in body, status)
 status, _ = call("/api/me/apply/queue", auth=reader["token"])
 check("or the queue", status.startswith("403"), status)
+status, body = call("/api/me/hidden/company/wix.com", "PUT", reader["token"])
+check("hiding needs the saved jobs permission too", status.startswith("403") and b"can't change your saved jobs" in body, status)
 status, _ = call("/api/me/profile", "PUT", reader["token"], {"skills": ["Go"]})
 check("a write permission lets it change preferences", status.startswith("200"), status)
 table.items[("u-serve", "#token#" + "0" * 8)] = {"user_id": "u-serve", "alert_id": "#token#" + "0" * 8, "scope": "mcp"}

@@ -188,6 +188,24 @@ def fresh_clause(caps: "SnapshotCaps") -> tuple[str, list]:
     return FRESH_CLAUSE, []
 
 
+# Staffing and IT-services firms. Most of their listings are placements at
+# a client the listing doesn't name, so exclude_staffing=1 leaves them out
+# and every job says staffing: true/false (#142). Hand-kept: the six Israeli
+# firms in companies.yml, plus companies whose own name says staffing or
+# recruitment and that had 20 or more open listings on 2026-12-31.
+STAFFING_DOMAINS = frozenset({
+    "experis.co.il", "matrix.co.il", "yaelgroup.com", "ness-tech.co.il", "comm-it.com", "nogamy.com",
+    "collabera2.com", "healthcarerecruiter.org", "ismira.com", "randstad.com", "cesna-group-2.com",
+    "roberthalf.com", "hudsonmanpower.com", "experts-plus.com", "aditistaffing.com",
+    "davidkennedyrecruitment.com", "advantagemedicalstaffing.com", "manilarecruitment.com",
+    "allegisglobalsolutions.com", "reed.com", "teambuilderrecruiting.com", "bullfinch.com", "iwsllc.net",
+    "hamilton-recruitment.com", "computerswedenrecruitment.com", "smsstaffing.com", "nextgeneration.com",
+    "fullcircle.com",
+})
+# Inlined, not bound: constant, and it keeps the WHERE comparable in facet_index_hint.
+_STAFFING_SQL = ",".join(f"'{d}'" for d in sorted(STAFFING_DOMAINS))
+
+
 def bool_param(params: dict, name: str) -> bool:
     return params.get(name, "").lower() in ("1", "true", "yes")
 
@@ -502,8 +520,8 @@ def count_index_hint(params: dict, caps: "SnapshotCaps") -> str:
 # salary_known: it narrows to the few thousand rows idx_jobs_salary_ils
 # holds, a smaller walk than this index. A search counts too: its MATCH
 # is tested on the rowid every index entry carries (see _SELECTIVE_PARAMS).
-_FACET_INDEX_PARAMS = ("confidence", "roles", "department", "company", "country", "city", "seniority", "workplace",
-                       "max_age_days", "min_age_days", "salary_min", "salary_max", "include_outdated",
+_FACET_INDEX_PARAMS = ("confidence", "roles", "department", "company", "exclude_staffing", "country", "city",
+                       "seniority", "workplace", "max_age_days", "min_age_days", "salary_min", "salary_max", "include_outdated",
                        "search", "search_mode", "search_exact")
 
 
@@ -1026,6 +1044,8 @@ def build_jobs_where(params: dict, has_fts=False,
 
     _add_in_filter(where, args, params, "ats", "ats")
     _add_in_filter(where, args, params, "company", "company_domain")
+    if bool_param(params, "exclude_staffing"):
+        where.append(f"company_domain NOT IN ({_STAFFING_SQL})")
     # "department" is the param/UI name (see CATEGORIES above for why),
     # but it now filters on the normalized category_of(department,
     # title), not the raw column -- _add_in_filter just interpolates
