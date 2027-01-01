@@ -550,5 +550,40 @@
   "token": "watershed",
   "rejected": "2027-01-01",
   "conflict": "watershed.com held by ashby:watershed"
+ },
+ {
+  "domain": "radar.com",
+  "ats": "greenhouse",
+  "token": "radar",
+  "rejected": "2027-01-01",
+  "conflict": "radar.com held by ashby:radar"
+ },
+ {
+  "domain": "kiwi.com",
+  "ats": "ashby",
+  "token": "kiwi",
+  "rejected": "2027-01-01",
+  "conflict": "kiwi.com held by ashby:kiwi-com"
+ },
+ {
+  "domain": "disco.co",
+  "ats": "workable",
+  "token": "disco",
+  "rejected": "2027-01-01",
+  "conflict": "disco.co held by ashby:disco"
+ },
+ {
+  "domain": "amplio.com",
+  "ats": "workable",
+  "token": "amplio",
+  "rejected": "2027-01-01",
+  "conflict": "amplio.com held by personio:amplio"
+ },
+ {
+  "domain": "epuki.co.uk",
+  "ats": "pinpoint",
+  "token": "epuki",
+  "rejected": "2027-01-01",
+  "conflict": "epuki.co.uk held by pinpoint:ttep"
  }
 ]

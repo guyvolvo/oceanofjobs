@@ -28795,3 +28795,17 @@ edgilitysearch.com
 elevate-semiconductor.com
 dz-grinders-llc.com
 disabilityrightsfund.org
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+alabamasolutions.com
+edag-uk.com
+eberlycollardpr.com
+elevation-autism-center.com
+seilabs.io
+eagleseven.com
+energy-trust-of-oregon.com
+aeperkins.co
+twinso.com
+orchestra-bio.com
+elevate-47.com
+ekuenergy.com
