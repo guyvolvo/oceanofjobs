@@ -28825,3 +28825,6 @@ employment-hero.com
 acuityinsights.com
 alloypartners.com
 closedloop.com
+
+# Common Crawl discovery batch (merge_discovered_batch.py)
+i6.com

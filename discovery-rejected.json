@@ -613,5 +613,19 @@
   "token": "malengo",
   "rejected": "2027-01-01",
   "conflict": "malengo.org held by personio:malengo"
+ },
+ {
+  "domain": "fluency.io",
+  "ats": "ashby",
+  "token": "fluency",
+  "rejected": "2027-01-02",
+  "conflict": "fluency.io held by greenhouse:fluency"
+ },
+ {
+  "domain": "everstar.com",
+  "ats": "ashby",
+  "token": "everstar",
+  "rejected": "2027-01-02",
+  "conflict": "everstar.com held by greenhouse:everstar"
  }
 ]
